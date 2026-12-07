@@ -76,9 +76,13 @@ select t.expect_value($$
 
 select '── pour: the till against the shelf ─────────────────────────────';
 
+-- A dish already on the menu is set up as the system: a signed-in person
+-- cannot create one live (0160), and this test is about pour, not approval.
+select t.act_as_nobody();
 select t.fixture($$
   insert into recipes (org_id, name, status)
   select id, 'T-gin and tonic', 'ACTUAL' from organizations where name='Demo Kitchen' limit 1 $$);
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.fixture($$
   insert into recipe_lines (recipe_id, line_number, product_id, nett_qty, nett_unit,
                             gross_qty, gross_unit)

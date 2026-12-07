@@ -2440,3 +2440,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-07 SRF-002 Nesting and cycle guard: done; CST-003 Dependency graph and cycle detection: done (0157; suite 1,902 checks passing)
 - 2026-12-07 IAM-010 Permission change audit: done (0158; suite 1,928 checks passing). IAM-006 partly: role change and removal through server functions
 - 2026-12-07 IAM-006 Server-side membership flows: done (0158, 0159; suite 1,949 checks passing)
+- 2026-12-07 RCP-004 Status workflow and approval: done (0160; suite 1,971 checks passing)
