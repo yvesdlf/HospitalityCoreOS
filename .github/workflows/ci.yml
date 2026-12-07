@@ -40,3 +40,17 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  database:
+    name: Database and RLS tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Pinned: `latest` resolves on every run and that lookup is flaky.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: Start Supabase (database and auth only)
+        run: supabase start -x imgproxy,pooler,studio,storage-api,edge-runtime,realtime,logflare,vector,inbucket,postgres-meta
+      - name: RLS and schema tests
+        run: ./supabase/tests/run.sh "$(supabase status -o json | jq -r .DB_URL)"

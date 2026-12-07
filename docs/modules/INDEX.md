@@ -4,7 +4,7 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done and verified. Agent
 
 | Module | Prefix | Phase | Depends on | Tickets | Done |
 |---|---|---|---|---|---|
-| [Platform foundation](platform-foundation/SPEC.md) | PLT | P1 Foundation | - | 10 | 2 |
+| [Platform foundation](platform-foundation/SPEC.md) | PLT | P1 Foundation | - | 10 | 3 |
 | [Identity, roles and permissions](identity-rbac/SPEC.md) | IAM | P1 Foundation | platform-foundation | 10 | 0 |
 | [Audit and versioning](audit-versioning/SPEC.md) | AUD | P1 Foundation | platform-foundation, identity-rbac | 6 | 0 |
 | [Products and ingredients](products/SPEC.md) | PRD | P1 Foundation | platform-foundation, identity-rbac | 7 | 0 |

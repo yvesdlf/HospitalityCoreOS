@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PLT-001 Monorepo and CI: done`
 
-## [ ] PLT-002 Tenancy base schema and RLS
-- Priority: P0 | Size: L | Status: not started
+## [x] PLT-002 Tenancy base schema and RLS
+- Priority: P0 | Size: L | Status: done
 - Depends on: none
 - Acceptance: organizations, locations, memberships; cross-org read and write fail in tests
 - Tests: unit tests; RLS tests if a table is touched
