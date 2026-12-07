@@ -7,6 +7,8 @@ Ideas from open-source projects are welcome; their code is not copied in.
 | Package | Used in | Why | Licence |
 |---|---|---|---|
 | @supabase/supabase-js | apps/web | Supabase client (auth, Postgres, storage) | MIT |
+| i18next | apps/web | Translation runtime (PLT-006) | MIT |
+| react-i18next | apps/web | React bindings for i18next | MIT |
 | react | apps/web | UI library | MIT |
 | react-dom | apps/web | React renderer for the browser | MIT |
 | @eslint/js | apps/web (dev) | ESLint recommended rules | MIT |

@@ -14,6 +14,19 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      // PLT-006: every user-visible string goes through i18n (t("key")).
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXText[value=/\\p{L}/u]",
+          message: "Hard-coded text: use t(\"key\") from react-i18next and add it to src/i18n/locales.",
+        },
+        {
+          selector:
+            "JSXAttribute[name.name=/^(alt|title|placeholder|aria-label|aria-description|label)$/] > Literal",
+          message: "Hard-coded label: use t(\"key\") from react-i18next and add it to src/i18n/locales.",
+        },
+      ],
     },
   },
 );

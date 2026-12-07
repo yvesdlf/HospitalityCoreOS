@@ -42,8 +42,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PLT-005 Sign-in page: done`
 
-## [ ] PLT-006 i18n layer
-- Priority: P1 | Size: M | Status: not started
+## [x] PLT-006 i18n layer
+- Priority: P1 | Size: M | Status: done
 - Depends on: none
 - Acceptance: react-i18next; en and id catalogs; lint rule blocks hard-coded strings
 - Tests: unit tests; RLS tests if a table is touched
