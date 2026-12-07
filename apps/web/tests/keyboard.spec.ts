@@ -227,6 +227,10 @@ test.describe("dashboard drill-through", () => {
 
   test("a link to an unknown tab or a bad period falls back, not over", async ({ page }) => {
     await page.goto("/reports?tab=nonsense&from=2024-02-30x&to=2024-01-01");
+    // The page asks twenty report queries at once before drawing any tab; on a
+    // cold CI database that took longer than an assertion's five seconds, and
+    // the test failed on "no Trend tab" while the page was still loading.
+    await ready(page, "Reports");
     await expect(page.getByRole("tab", { name: "Trend", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#period-from")).toHaveCount(0);
   });
