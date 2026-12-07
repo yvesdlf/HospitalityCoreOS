@@ -122,6 +122,20 @@ describe("who may approve", () => {
     expect(c.reason).toMatch(/selling price/);
   });
 
+  it("lets the named executive chef approve, with a chef's role", () => {
+    const kitchen = { approverEmail: "exec@venue.test", deputyEmail: "sous@venue.test", me: "Exec@Venue.test" };
+    expect(canTransition(recipe({ status: "PENDING" }), "ACTUAL", "CHEF", kitchen).allowed).toBe(true);
+    expect(canTransition(recipe({ status: "PENDING" }), "ACTUAL", "CHEF", { ...kitchen, me: "sous@venue.test" }).allowed).toBe(true);
+  });
+
+  it("refuses everybody else once an executive chef is named, the owner included", () => {
+    const kitchen = { approverEmail: "exec@venue.test", deputyEmail: null, me: "owner@venue.test" };
+    const c = canTransition(recipe({ status: "PENDING" }), "ACTUAL", "OWNER", kitchen);
+    expect(c.allowed).toBe(false);
+    expect(c.needsApprover).toBe(true);
+    expect(c.reason).toMatch(/exec@venue.test/);
+  });
+
   it("does not gate the other transitions on approval", () => {
     expect(canTransition(recipe({ status: "ACTUAL" }), "UPDATE", "CHEF").allowed).toBe(true);
     expect(canTransition(recipe({ status: "NEW" }), "DISCONTINUED", "CHEF").allowed).toBe(true);

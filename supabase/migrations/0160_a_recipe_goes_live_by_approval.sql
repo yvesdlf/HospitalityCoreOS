@@ -17,18 +17,19 @@
 -- Now:
 --   recipes_status_workflow   before insert or update: the transition must be
 --                             one the workflow allows; going live needs the
---                             content, the authority in approval_policies
---                             (document type RECIPE) and somebody other than
---                             the person who submitted it
+--                             content, the kitchen's named approver (the
+--                             executive chef) or their deputy, and somebody
+--                             other than the person who submitted it
 --   recipes_status_logged     after: writes the status event itself
 --   set_recipe_status         carries a note; the screen calls it and waits
 --
--- Approval authority comes from approval_policies, the same table purchasing
--- reads: a venue that adds a RECIPE row changes who approves recipes the way
--- it changes who approves orders. With no row the rule is ADMIN, which is what
--- the screen required. No row is seeded: Purchasing's settings list every
--- policy row as an order threshold awaiting confirmation (0150), and a recipe
--- has no amount to put a threshold on.
+-- Approval is the executive chef's: the person named as the kitchen
+-- department's approver (department_approvers, the row hiring already routes
+-- to), or their deputy. This is a sign-off with a record, not the purchasing
+-- engine. Recipes have no amount for that engine's thresholds, and the owner
+-- asked for the kitchen to formalise its own edits. A venue that has named no
+-- kitchen approver falls back to a role: a RECIPE row in approval_policies if
+-- there is one, otherwise ADMIN.
 --
 -- Writes with no signed-in user (the seed, migrations, imports run at the
 -- console) are not checked: there is nobody to hold to the workflow, and the
@@ -54,6 +55,9 @@ declare
   caller_role public.org_role;
   needed public.org_role;
   submitter uuid;
+  kitchen_approver text;
+  kitchen_deputy text;
+  caller_email text;
   rank_of jsonb := '{"VIEWER":0,"CHEF":1,"ADMIN":2,"OWNER":3}'::jsonb;
 begin
   if auth.uid() is null then
@@ -116,17 +120,43 @@ begin
       using errcode = 'check_violation';
   end if;
 
-  select m.role into caller_role from public.organization_members m
-   where m.organization_id = new.org_id and m.user_id = auth.uid();
-  select p.required_role into needed from public.approval_policies p
-   where p.org_id = new.org_id and p.document_type = 'RECIPE'
-   order by p.min_amount desc limit 1;
-  needed := coalesce(needed, 'ADMIN');
-  if caller_role is null
-     or (rank_of ->> caller_role::text)::int < (rank_of ->> needed::text)::int then
-    raise exception 'approving a recipe onto the menu requires the % role', needed
-      using errcode = 'insufficient_privilege',
-            hint = 'Approval authority is set by the venue''s approval policy.';
+  /*
+   * Who signs a dish off is the kitchen's call, not the office's. The owner's
+   * direction (2026-12-07): approval comes from the executive chef, and the
+   * point is that every edit and change is formally recorded. So where the
+   * venue names an approver for its kitchen department — the same row hiring
+   * routes to, with its deputy for when the executive chef is away — only
+   * those two people approve, whatever their role. An executive chef is
+   * usually a CHEF member, not an admin.
+   *
+   * A venue that has named nobody falls back to a role: the RECIPE row in
+   * approval_policies if it has one, ADMIN if not, which is what the screen
+   * required before. Otherwise a new venue could approve nothing at all.
+   */
+  select lower(a.approver_email), lower(a.deputy_email) into kitchen_approver, kitchen_deputy
+    from public.department_approvers a
+    join public.departments d on d.id = a.department_id
+   where a.org_id = new.org_id and d.code = 'KITCHEN';
+  caller_email := lower(coalesce(auth.jwt() ->> 'email', ''));
+  if kitchen_approver is not null then
+    if caller_email not in (kitchen_approver, coalesce(kitchen_deputy, '')) then
+      raise exception 'only the kitchen''s approver (%) or their deputy can approve a recipe onto the menu', kitchen_approver
+        using errcode = 'insufficient_privilege',
+              hint = 'The kitchen''s approver is set in Administration, under departments.';
+    end if;
+  else
+    select m.role into caller_role from public.organization_members m
+     where m.organization_id = new.org_id and m.user_id = auth.uid();
+    select p.required_role into needed from public.approval_policies p
+     where p.org_id = new.org_id and p.document_type = 'RECIPE'
+     order by p.min_amount desc limit 1;
+    needed := coalesce(needed, 'ADMIN');
+    if caller_role is null
+       or (rank_of ->> caller_role::text)::int < (rank_of ->> needed::text)::int then
+      raise exception 'approving a recipe onto the menu requires the % role', needed
+        using errcode = 'insufficient_privilege',
+              hint = 'Or name an approver for the kitchen department, as the venue''s executive chef.';
+    end if;
   end if;
 
   -- Nobody approves their own work. The submitter is whoever moved it into
@@ -191,3 +221,20 @@ revoke execute on function public.recipe_status_workflow(), public.log_recipe_st
 revoke execute on function public.set_recipe_status(uuid, public.recipe_status, text) from public, anon;
 grant execute on function public.set_recipe_status(uuid, public.recipe_status, text) to authenticated;
 grant execute on function public.recipe_status_allowed(public.recipe_status, public.recipe_status) to authenticated;
+
+/*
+ * Who signs dishes off at the caller's venue, so the recipe screen can offer
+ * the approval to the executive chef and say who it is to everybody else.
+ * Its own function because department_approvers is Administration's table,
+ * and a cook who cannot read it still needs to know whom to ask.
+ */
+create or replace function public.recipe_approvers()
+returns table (approver_email text, deputy_email text)
+language sql stable security definer set search_path = '' as $$
+  select lower(a.approver_email), lower(a.deputy_email)
+    from public.department_approvers a
+    join public.departments d on d.id = a.department_id
+   where a.org_id = public.auth_default_org_id() and d.code = 'KITCHEN'
+$$;
+revoke execute on function public.recipe_approvers() from public, anon;
+grant execute on function public.recipe_approvers() to authenticated;
