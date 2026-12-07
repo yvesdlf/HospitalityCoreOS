@@ -196,7 +196,7 @@ jobs:
         run: >
           pnpm --filter web exec playwright test
           accessibility.spec.ts keyboard.spec.ts screen-reader.spec.ts
-          live-catalogue.spec.ts waste-factor.spec.ts viewer.spec.ts where-used.spec.ts
+          live-catalogue.spec.ts waste-factor.spec.ts viewer.spec.ts where-used.spec.ts batch-scaling.spec.ts
           --project=desktop
 
       # The visual suite, which until now CI did not run at all — the
