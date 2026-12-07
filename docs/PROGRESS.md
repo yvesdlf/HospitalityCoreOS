@@ -2434,3 +2434,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-07 PLT-010 SECURITY.md and dependency register: done
 - 2026-12-07 CulinaryCoreOS eff248e ported in with fresh history
 - 2026-12-07 PLT-003 Design tokens package: done (package and tests; the app switches to it in PLT-004)
+- 2026-12-07 PLT-002 Tenancy base schema and RLS: done (met by the ported schema; evidence in the ticket)

@@ -10,14 +10,15 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PLT-001 Monorepo and CI: done`
 
-## [ ] PLT-002 Tenancy base schema and RLS
-- Priority: P0 | Size: L | Status: not started
+## [x] PLT-002 Tenancy base schema and RLS
+- Priority: P0 | Size: L | Status: done
 - Depends on: none
 - Acceptance: organizations, locations, memberships; cross-org read and write fail in tests
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `PLT-002 Tenancy base schema and RLS: done`
 
+- Evidence: ported from CulinaryCoreOS. Tables `organizations`, `organization_members` (0004), `locations` (0055) under `business_units` (0058); org_id stamped by trigger, RLS through security-definer helpers. Cross-organisation reads and writes are refused in supabase/tests 06, 07, 11, 14, 20 and 24, and over Realtime by apps/web/scripts/realtime-probe.mjs (CI). Note: memberships are called `organization_members`.
 ## [x] PLT-003 Design tokens package
 - Priority: P0 | Size: M | Status: done
 - Depends on: none
