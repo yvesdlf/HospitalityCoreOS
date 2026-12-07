@@ -59,7 +59,7 @@ export function WhereUsed({ entityId, draft }: Props) {
         <CardDescription>
           {total === 0
             ? "Nothing depends on this yet, so changing it affects no dish."
-            : `Changing this re-costs ${total} ${total === 1 ? "item" : "items"}: ${direct} ${direct === 1 ? "uses" : "use"} it directly, the rest through a preparation.` +
+            : `Changing this re-costs ${total} ${total === 1 ? "item" : "items"}, ${howReached(direct, total)}.` +
               (moving > 0 ? ` Saving your changes moves the cost of ${moving}.` : "")}
         </CardDescription>
       </CardHeader>
@@ -76,6 +76,12 @@ export function WhereUsed({ entityId, draft }: Props) {
       )}
     </Card>
   );
+}
+
+function howReached(direct: number, total: number): string {
+  if (direct === total) return total === 1 ? "which uses it directly" : "all of which use it directly";
+  if (direct === 0) return "all through another preparation";
+  return `${direct} directly and ${total - direct} through another preparation`;
 }
 
 function UsedList({ title, items, href }: { title: string; items: UsedBy[]; href: (id: string) => string }) {
