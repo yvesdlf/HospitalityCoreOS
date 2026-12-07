@@ -29,7 +29,7 @@
 | AUD-005 | Audit and versioning | Audit search and export | P1 | M | P1 Foundation | [ ] |
 | AUD-006 | Audit and versioning | Change notifications | P2 | S | P1 Foundation | [ ] |
 | PRD-001 | Products and ingredients | Product schema and CRUD | P0 | L | P1 Foundation | [ ] |
-| PRD-002 | Products and ingredients | Unit conversion engine | P0 | M | P1 Foundation | [ ] |
+| PRD-002 | Products and ingredients | Unit conversion engine | P0 | M | P1 Foundation | [x] |
 | PRD-003 | Products and ingredients | Waste factor with history | P0 | S | P1 Foundation | [ ] |
 | PRD-004 | Products and ingredients | Status workflow | P0 | M | P1 Foundation | [ ] |
 | PRD-005 | Products and ingredients | Bulk import from workbook CSV | P0 | L | P1 Foundation | [ ] |

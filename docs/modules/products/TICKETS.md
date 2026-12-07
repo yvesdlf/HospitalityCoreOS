@@ -10,13 +10,14 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRD-001 Product schema and CRUD: done`
 
-## [ ] PRD-002 Unit conversion engine
-- Priority: P0 | Size: M | Status: not started
+## [x] PRD-002 Unit conversion engine
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Chains (ea > bunch > g) work; missing path warns
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `PRD-002 Unit conversion engine: done`
+- Evidence: engine/unit-conversion.ts chains single steps: physics, the product's own rows in either direction, and density. The shortest chain wins, and direct routes are tried first. A product row that restates physics is never a step. A missing path is still refused, with unresolvedMessage naming both units. 0162 mirrors the engine in SQL (normalise_unit, unit_factor), and recipe_lines_needing_conversion now lists only lines nothing connects, so the report and the screen agree (8 lines on the demo seed before and after). Unit tests cover ea > bunch > g, bunch > g > kg, bottle > ml > kg through density, the mistyped kilogram and the refusal; removing chaining turns 4 red. supabase/tests/101 has 6 checks; restoring 0090's view turns its report check red.
 
 ## [ ] PRD-003 Waste factor with history
 - Priority: P0 | Size: S | Status: not started
