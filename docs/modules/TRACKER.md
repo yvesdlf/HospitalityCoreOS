@@ -22,7 +22,7 @@
 | IAM-008 | Identity, roles and permissions | VIEWER UI | P0 | S | P1 Foundation | [ ] |
 | IAM-009 | Identity, roles and permissions | MFA and Apple sign-in | P1 | M | P1 Foundation | [ ] |
 | IAM-010 | Identity, roles and permissions | Permission change audit | P0 | S | P1 Foundation | [ ] |
-| AUD-001 | Audit and versioning | Audit log table and trigger helper | P0 | M | P1 Foundation | [ ] |
+| AUD-001 | Audit and versioning | Audit log table and trigger helper | P0 | M | P1 Foundation | [x] |
 | AUD-002 | Audit and versioning | Entity version store | P0 | M | P1 Foundation | [ ] |
 | AUD-003 | Audit and versioning | Version compare view | P1 | M | P1 Foundation | [ ] |
 | AUD-004 | Audit and versioning | Revert as new version | P1 | S | P1 Foundation | [ ] |
@@ -84,10 +84,10 @@
 | SUP-003 | Suppliers | Catalog import | P1 | L | P2 Operations | [ ] |
 | SUP-004 | Suppliers | Price comparison view | P1 | S | P2 Operations | [ ] |
 | SUP-005 | Suppliers | Scorecard | P2 | M | P2 Operations | [ ] |
-| PUR-001 | Purchasing and receiving | PO and requisition flow | P1 | L | P2 Operations | [ ] |
-| PUR-002 | Purchasing and receiving | Approval thresholds | P1 | M | P2 Operations | [ ] |
+| PUR-001 | Purchasing and receiving | PO and requisition flow | P1 | L | P2 Operations | [x] |
+| PUR-002 | Purchasing and receiving | Approval thresholds | P1 | M | P2 Operations | [x] |
 | PUR-003 | Purchasing and receiving | Receiving | P1 | L | P2 Operations | [ ] |
-| PUR-004 | Purchasing and receiving | Three-way match | P2 | L | P2 Operations | [ ] |
+| PUR-004 | Purchasing and receiving | Three-way match | P2 | L | P2 Operations | [x] |
 | PUR-005 | Purchasing and receiving | Auto-reorder drafts | P1 | M | P2 Operations | [ ] |
 | PUR-006 | Purchasing and receiving | RFQ and comparison grid | P2 | M | P2 Operations | [ ] |
 | PUR-007 | Purchasing and receiving | Tax configuration | P1 | M | P2 Operations | [ ] |
@@ -137,17 +137,17 @@
 | HSK-004 | Housekeeping (hotel module) | Inspection checklists | P3 | M | P4 Scale | [ ] |
 | HSK-005 | Housekeeping (hotel module) | Productivity KPI | P3 | S | P4 Scale | [ ] |
 | INS-001 | Insights and reporting | Metrics layer and METRICS.md | P1 | L | P2 Operations | [ ] |
-| INS-002 | Insights and reporting | sales_lines and CSV import | P1 | L | P2 Operations | [ ] |
+| INS-002 | Insights and reporting | sales_lines and CSV import | P1 | L | P2 Operations | [x] |
 | INS-003 | Insights and reporting | Theoretical consumption posting | P1 | L | P2 Operations | [ ] |
 | INS-004 | Insights and reporting | Role dashboards | P2 | L | P2 Operations | [ ] |
 | INS-005 | Insights and reporting | Daily flash report | P2 | M | P2 Operations | [ ] |
-| INS-006 | Insights and reporting | Forecast | P2 | L | P2 Operations | [ ] |
+| INS-006 | Insights and reporting | Forecast | P2 | L | P2 Operations | [x] |
 | INS-007 | Insights and reporting | Metric alerts | P2 | M | P2 Operations | [ ] |
 | INS-008 | Insights and reporting | Report builder and exports | P3 | L | P2 Operations | [ ] |
 | INS-009 | Insights and reporting | BI API | P3 | M | P2 Operations | [ ] |
 | NOT-001 | Notifications, tasks and checklists | notify() function | P1 | L | P2 Operations | [ ] |
 | NOT-002 | Notifications, tasks and checklists | Inbox, push, email, digest | P1 | L | P2 Operations | [ ] |
-| NOT-003 | Notifications, tasks and checklists | Tasks table and UI | P1 | M | P2 Operations | [ ] |
+| NOT-003 | Notifications, tasks and checklists | Tasks table and UI | P1 | M | P2 Operations | [x] |
 | NOT-004 | Notifications, tasks and checklists | My day screen | P2 | M | P2 Operations | [ ] |
 | NOT-005 | Notifications, tasks and checklists | Checklist builder | P1 | L | P2 Operations | [ ] |
 | NOT-006 | Notifications, tasks and checklists | Checklist versioning and runs | P1 | M | P2 Operations | [ ] |
@@ -162,7 +162,7 @@
 | INT-001 | Integrations hub | Adapter interface and run log | P1 | L | P3 Intelligence | [ ] |
 | INT-002 | Integrations hub | Webhook emitter | P1 | M | P3 Intelligence | [ ] |
 | INT-003 | Integrations hub | Simphony adapter | P2 | L | P3 Intelligence | [ ] |
-| INT-004 | Integrations hub | Accounting CSV journal | P2 | M | P3 Intelligence | [ ] |
+| INT-004 | Integrations hub | Accounting CSV journal | P2 | M | P3 Intelligence | [x] |
 | INT-005 | Integrations hub | Xero and QuickBooks adapters | P3 | L | P3 Intelligence | [ ] |
 | INT-006 | Integrations hub | WhatsApp supplier orders | P3 | L | P3 Intelligence | [ ] |
 | INT-007 | Integrations hub | SevenRooms adapter | P3 | L | P3 Intelligence | [ ] |

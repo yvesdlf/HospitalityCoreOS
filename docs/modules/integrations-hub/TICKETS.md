@@ -26,13 +26,15 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INT-003 Simphony adapter: done`
 
-## [ ] INT-004 Accounting CSV journal
-- Priority: P2 | Size: M | Status: not started
+## [x] INT-004 Accounting CSV journal
+- Priority: P2 | Size: M | Status: done
 - Depends on: platform-foundation, insights-reporting
 - Acceptance: Per posted document; mapping config
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `INT-004 Accounting CSV journal: done`
+- Evidence (audit 2026-12-07, ported code): 0145: ledger_accounts, account_mappings (config), invoice_posting_lines, accounting_exports/items, accounting_export_journal; UI purchasing/accounting-tab.tsx:256 CSV download; tests 84_every_line_knows_its_account.sql (unmapped refused, journal balances 1160000=1160000, same invoice not exported twice, retry after FAILED).
+- Scope note: Scope note: covers approved supplier invoices only; takings, payroll and GRN are not journaled.
 
 ## [ ] INT-005 Xero and QuickBooks adapters
 - Priority: P3 | Size: L | Status: not started

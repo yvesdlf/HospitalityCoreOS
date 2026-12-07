@@ -18,13 +18,15 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `NOT-002 Inbox, push, email, digest: done`
 
-## [ ] NOT-003 Tasks table and UI
-- Priority: P1 | Size: M | Status: not started
+## [x] NOT-003 Tasks table and UI
+- Priority: P1 | Size: M | Status: done
 - Depends on: identity-rbac
 - Acceptance: Create from alerts; overdue flags
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `NOT-003 Tasks table and UI: done`
+- Evidence (audit 2026-12-07, ported code): Shared front door: requests table (0066) with owner, respond_by, answeredLate; UI pages/requests.tsx (late banner :111-130); overdue/escalation 16_escalation.sql, 73_the_front_door_and_who_answered.sql; created from alerts: HACCP breach opens a request (0072; 19_hygiene_by_unit.sql:78), checklist failure (0102; 44_checklists.sql:107).
+- Scope note: Note: implemented as "requests", not a table named tasks, and requests are intake rather than personal to-dos; judged to satisfy the acceptance text.
 
 ## [ ] NOT-004 My day screen
 - Priority: P2 | Size: M | Status: not started
