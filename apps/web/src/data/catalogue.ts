@@ -564,6 +564,14 @@ export async function setRecipeStatus(
   if (error) throw new Error(error.message);
 }
 
+/** The kitchen's executive chef and deputy, who sign dishes off (0160). */
+export async function fetchRecipeApprovers(): Promise<{ approverEmail: string | null; deputyEmail: string | null }> {
+  const { data, error } = await requireSupabase().rpc("recipe_approvers");
+  if (error) fail("fetchRecipeApprovers", error);
+  const row = (data ?? [])[0] as { approver_email?: string; deputy_email?: string | null } | undefined;
+  return { approverEmail: row?.approver_email ?? null, deputyEmail: row?.deputy_email ?? null };
+}
+
 export async function fetchStatusHistory(recipeId: string): Promise<StatusEvent[]> {
   const { data, error } = await requireSupabase()
     .from("recipe_status_events")
