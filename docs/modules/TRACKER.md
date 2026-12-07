@@ -2,7 +2,7 @@
 
 | ID | Module | Ticket | Priority | Size | Phase | Status |
 |---|---|---|---|---|---|---|
-| PLT-001 | Platform foundation | Monorepo and CI | P0 | M | P1 Foundation | [ ] |
+| PLT-001 | Platform foundation | Monorepo and CI | P0 | M | P1 Foundation | [x] |
 | PLT-002 | Platform foundation | Tenancy base schema and RLS | P0 | L | P1 Foundation | [ ] |
 | PLT-003 | Platform foundation | Design tokens package | P0 | M | P1 Foundation | [ ] |
 | PLT-004 | Platform foundation | App shell | P0 | L | P1 Foundation | [ ] |
@@ -11,7 +11,7 @@
 | PLT-007 | Platform foundation | Offline sync ADR and spike | P1 | L | P1 Foundation | [ ] |
 | PLT-008 | Platform foundation | Capacitor iOS shell | P1 | M | P1 Foundation | [ ] |
 | PLT-009 | Platform foundation | Observability | P1 | S | P1 Foundation | [ ] |
-| PLT-010 | Platform foundation | SECURITY.md and dependency register | P0 | S | P1 Foundation | [ ] |
+| PLT-010 | Platform foundation | SECURITY.md and dependency register | P0 | S | P1 Foundation | [x] |
 | IAM-001 | Identity, roles and permissions | Permission model audit | P0 | M | P1 Foundation | [ ] |
 | IAM-002 | Identity, roles and permissions | Per-area permission seed | P0 | M | P1 Foundation | [ ] |
 | IAM-003 | Identity, roles and permissions | Cost and price isolation migrations | P0 | L | P1 Foundation | [ ] |
