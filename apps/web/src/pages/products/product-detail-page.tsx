@@ -42,6 +42,8 @@ import {
   describeCascade,
 } from "@/stores/cascade-actions";
 import { createProduct } from "@/stores/persistence";
+import { refPercentChanged, refPercentWarning } from "@/engine/waste-factor";
+import { askChangeReason } from "@/lib/change-reason";
 import { PRODUCT_CATEGORIES, PRODUCT_STATUSES, UNITS } from "@/lib/constants";
 
 // ── Empty product template ───────────────────────────────────────────────────
@@ -337,9 +339,29 @@ function ProductDetailForm() {
         return;
       }
     } else {
+      // Ref% is the trim every new recipe line takes from this product, so the
+      // database asks why it moved (0164). Asked here, before the save, so a
+      // blank answer stops the save rather than being refused after it.
+      let refReason: string | undefined;
+      const before = existing?.yield_?.refPercent;
+      const after = data.yield_?.refPercent;
+      if (refPercentChanged(before, after)) {
+        const asked = askChangeReason(
+          `Ref% for ${form.name.trim()} goes from ${before ?? 0}% to ${after ?? 0}%. ` +
+            "Every new recipe line that uses it starts from this figure; lines already in dishes keep their own." +
+            (refPercentWarning(after) ? ` ${refPercentWarning(after)}` : ""),
+          undefined,
+          "the product's waste factor history",
+        );
+        if (!asked) {
+          toast.error("Not saved: a change to Ref% needs a reason");
+          return;
+        }
+        refReason = asked;
+      }
       // Cascading update: a price change here re-costs every sub-recipe and
       // recipe built on this product.
-      const affected = updateProductAndCascade(id!, data);
+      const affected = updateProductAndCascade(id!, data, refReason);
       const cascadeNote = describeCascade(affected);
       toast.success("Product updated", {
         description: cascadeNote ?? undefined,
@@ -835,7 +857,18 @@ function ProductDetailForm() {
                           parseFloat(e.target.value) || 0,
                         )
                       }
+                      aria-describedby={refPercentWarning(form.yield_.refPercent) ? "ref-percent-warning" : undefined}
                     />
+                    {refPercentWarning(form.yield_.refPercent) && (
+                      <p
+                        id="ref-percent-warning"
+                        role="status"
+                        className="mt-1 flex items-start gap-1.5 text-xs text-status-warning"
+                      >
+                        <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                        {refPercentWarning(form.yield_.refPercent)}
+                      </p>
+                    )}
                   </FormField>
 
                   <FormField label="Yield %">

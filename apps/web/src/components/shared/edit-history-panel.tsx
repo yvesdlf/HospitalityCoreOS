@@ -225,6 +225,9 @@ export function EditHistoryPanel({
                     {fieldLabel(table, r.fieldName ?? "")}
                   </span>
                 )}
+                {r.reason && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">Why: {r.reason}</p>
+                )}
               </TableCell>
               {r.action !== "UPDATE" ? (
                 <TableCell colSpan={2} className="text-sm text-muted-foreground">

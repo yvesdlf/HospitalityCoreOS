@@ -32,6 +32,8 @@ export interface EditHistoryEntry {
   /** Null where the edit was made with no session — a seed, or a migration. */
   changedByEmail: string | null;
   changedAt: string;
+  /** Why it changed, where the change had to say (a product's Ref%, 0164). */
+  reason: string | null;
 }
 
 /**
@@ -58,6 +60,7 @@ export async function fetchEditHistory(
     .order("changed_at", { ascending: false })
     .limit(limit);
   if (error) fail("fetchEditHistory", error);
+  const reasons = table === "products" ? await fetchRefPercentReasons(recordId) : new Map();
   return (data ?? []).map((r: any) => ({
     id: r.id,
     action: r.action,
@@ -67,7 +70,23 @@ export async function fetchEditHistory(
     valuesWithheld: r.values_withheld === true,
     changedByEmail: r.changed_by_email ?? null,
     changedAt: r.changed_at,
+    reason: r.field_name === "ref_percent" ? (reasons.get(r.changed_at) ?? null) : null,
   }));
+}
+
+/*
+ * A Ref% change and its reason are written by two triggers in one statement
+ * (0126 and 0164), so they carry the same transaction time, to the
+ * microsecond. That is the join: there is no key between the two ledgers,
+ * because neither may be rewritten to add one.
+ */
+async function fetchRefPercentReasons(productId: string): Promise<Map<string, string>> {
+  const { data, error } = await requireSupabase()
+    .from("ref_percent_changes")
+    .select("reason, changed_at")
+    .eq("product_id", productId);
+  if (error) fail("fetchRefPercentReasons", error);
+  return new Map((data ?? []).map((r: any) => [r.changed_at, r.reason]));
 }
 
 /** Which tables keep a history at all, so a screen can decide to offer the tab. */
@@ -122,5 +141,6 @@ export async function fetchVenueEditHistory(opts?: {
     valuesWithheld: r.values_withheld === true,
     changedByEmail: r.changed_by_email ?? null,
     changedAt: r.changed_at,
+    reason: null,
   }));
 }

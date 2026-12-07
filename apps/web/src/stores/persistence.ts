@@ -194,14 +194,23 @@ export async function createProduct(
   return saved;
 }
 
-export function saveProduct(id: string, changes: Partial<Product>): Dependents {
+export function saveProduct(
+  id: string,
+  changes: Partial<Product>,
+  /** Why Ref% moved. The database refuses the change without it (0164). */
+  refPercentReason?: string,
+): Dependents {
   useProductStore.getState().update(id, changes);
+  const row = repo.productChangesToRow(changes);
+  // Write-only: the trigger moves it to ref_percent_changes and clears it, so
+  // it is never read back and never resent by a later save.
+  if (refPercentReason) row.ref_percent_reason = refPercentReason;
   // One request. The product's own row is part of the cascade payload, so it
   // commits with everything it re-costs or not at all.
   return applyAndPersistCascade(id, {
     entity: "product",
     id,
-    row: repo.productChangesToRow(changes),
+    row,
   });
 }
 
