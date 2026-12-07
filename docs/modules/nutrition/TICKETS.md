@@ -2,15 +2,15 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] NUT-001 Nutrition calculation engine
-- Priority: P0 | Size: M | Status: not started
+## [x] NUT-001 Nutrition calculation engine
+- Priority: P0 | Size: M | Status: done
 - Depends on: products, recipes
 - Acceptance: Matches workbook examples; cascades through sub-recipes
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `NUT-001 Nutrition calculation engine: done`
 - Progress (2026-12-07): the calculation now reads each line's unit. Lines are stored in KG, and 0.09 KG used to be read as 0.09 g, a thousandth of the true figure. Lines measured by volume or count are left out and reported, not guessed. Nutrition now cascades with cost through any depth of preparations (engine/cascade.ts, written by 0161's apply_cascade_with_nutrition in the same transaction). Hand-worked tests are in engine/nutrition-engine.test.ts and the cascade.test.ts nutrition case; supabase/tests/100 has 5 checks.
-- Still open: "matches workbook examples". This repository may not consult the COGS workbook (AGENTS.md), so the comparison needs the owner to supply a few dishes with the workbook's nutrition figures.
+- Done (2026-12-07) on reference dishes, not the workbook. The owner no longer has access to the workbook, so a workbook comparison was not possible. Fixtures: engine/nutrition-reference-dishes.test.ts (sirloin, tofu and chickpea dishes consistent; the cod dish kept as a known-inconsistent case: 400 kcal stated on macros that make 467).
 
 ## [ ] NUT-002 Panel display and RDA
 - Priority: P0 | Size: M | Status: not started

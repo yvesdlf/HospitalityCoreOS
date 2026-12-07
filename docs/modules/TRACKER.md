@@ -62,7 +62,7 @@
 | RCP-008 | Recipes | Kitchen and manager PDFs | P0 | M | P1 Foundation | [ ] |
 | RCP-009 | Recipes | Search and filters | P1 | M | P1 Foundation | [ ] |
 | RCP-010 | Recipes | Workbook import | P0 | L | P1 Foundation | [ ] |
-| NUT-001 | Nutrition | Nutrition calculation engine | P0 | M | P1 Foundation | [ ] |
+| NUT-001 | Nutrition | Nutrition calculation engine | P0 | M | P1 Foundation | [x] |
 | NUT-002 | Nutrition | Panel display and RDA | P0 | M | P1 Foundation | [ ] |
 | NUT-003 | Nutrition | Label formats | P1 | L | P1 Foundation | [ ] |
 | NUT-004 | Nutrition | Claims validation | P2 | M | P1 Foundation | [ ] |
