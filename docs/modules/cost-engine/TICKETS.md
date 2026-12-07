@@ -10,7 +10,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `CST-001 Extract cost-engine package: done`
 
-## [ ] CST-002 Core formulas with decimal.js
+## [x] CST-002 Core formulas with decimal.js
 - Priority: P0 | Size: M | Status: not started
 - Depends on: platform-foundation
 - Acceptance: All Appendix A formulas covered; rounding tests

@@ -43,6 +43,15 @@ import {
 } from "@/stores/cascade-actions";
 import { createProduct } from "@/stores/persistence";
 import { refPercentChanged, refPercentWarning } from "@/engine/waste-factor";
+import {
+  calculateCostPerGrossUnit,
+  calculateKcal,
+  calculateRefPercent,
+  calculateTotalWeight,
+  calculateWasteAmount,
+  calculateYieldPercent,
+  toDecimal,
+} from "@/engine/cost-engine";
 import { askChangeReason } from "@/lib/change-reason";
 import { PRODUCT_CATEGORIES, PRODUCT_STATUSES, UNITS } from "@/lib/constants";
 
@@ -182,8 +191,8 @@ function ProductDetailForm() {
     ) => {
       setForm((prev) => {
         const packing = { ...prev.packing, [key]: value };
-        // Auto-calculate totalQty
-        packing.totalQty = packing.packQty * packing.unitsPerPack;
+        // Appendix A.1, in decimal: 0.1 * 3 is 0.30000000000000004 in floats.
+        packing.totalQty = calculateTotalWeight(packing.packQty, packing.unitsPerPack).toNumber();
         return { ...prev, packing };
       });
     },
@@ -197,8 +206,8 @@ function ProductDetailForm() {
         // Auto-calculate buyingPricePerUnit
         const totalQty = prev.packing.totalQty;
         if (totalQty > 0) {
-          const ppPack = parseFloat(cost.buyingPricePerPack) || 0;
-          cost.buyingPricePerUnit = (ppPack / totalQty).toFixed(5);
+          // Money, so decimal (AGENTS.md §3). The engine treats junk as zero.
+          cost.buyingPricePerUnit = calculateCostPerGrossUnit(cost.buyingPricePerPack, totalQty).toFixed(5);
         }
         return { ...prev, cost };
       });
@@ -221,19 +230,20 @@ function ProductDetailForm() {
           const waste = key === "wasteQty" ? numVal : y.wasteQty;
           y.grossQty = gross;
           y.wasteQty = waste;
-          y.nettQty = gross - waste;
-          y.refPercent = gross > 0 ? round2((waste / gross) * 100) : 0;
-          y.yieldPercent = round2(100 - y.refPercent);
+          // Shown, so subtracted in decimal: 4 - 20.87 is -16.869999999999997.
+          y.nettQty = toDecimal(gross).minus(toDecimal(waste)).toNumber();
+          y.refPercent = round2(calculateRefPercent(waste, gross).toNumber());
+          y.yieldPercent = round2(calculateYieldPercent(y.refPercent).toNumber());
         } else if (key === "refPercent") {
           y.refPercent = numVal;
-          y.yieldPercent = round2(100 - numVal);
-          y.wasteQty = round2((numVal / 100) * y.grossQty);
-          y.nettQty = round2(y.grossQty - y.wasteQty);
+          y.yieldPercent = round2(calculateYieldPercent(numVal).toNumber());
+          y.wasteQty = round2(calculateWasteAmount(y.grossQty, y.yieldPercent).toNumber());
+          y.nettQty = round2(toDecimal(y.grossQty).minus(toDecimal(y.wasteQty)).toNumber());
         } else if (key === "yieldPercent") {
           y.yieldPercent = numVal;
-          y.refPercent = round2(100 - numVal);
-          y.wasteQty = round2((y.refPercent / 100) * y.grossQty);
-          y.nettQty = round2(y.grossQty - y.wasteQty);
+          y.refPercent = round2(calculateYieldPercent(numVal).toNumber());
+          y.wasteQty = round2(calculateWasteAmount(y.grossQty, numVal).toNumber());
+          y.nettQty = round2(toDecimal(y.grossQty).minus(toDecimal(y.wasteQty)).toNumber());
         }
 
         return { ...prev, yield_: y };
@@ -247,7 +257,7 @@ function ProductDetailForm() {
       setForm((prev) => {
         const n = { ...prev.nutrition, [key]: value };
         // Auto-calculate kcal from macros
-        n.kcal = round2(n.fatG * 9 + n.carbsG * 4 + n.proteinG * 4);
+        n.kcal = round2(calculateKcal(n.fatG, n.carbsG, n.proteinG).toNumber());
         return { ...prev, nutrition: n };
       });
     },
