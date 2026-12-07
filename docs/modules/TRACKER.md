@@ -37,7 +37,7 @@
 | PRD-007 | Products and ingredients | Export | P2 | S | P1 Foundation | [ ] |
 | CST-001 | Cost engine (Culinary Core OS module 1) | Extract cost-engine package | P0 | L | P1 Foundation | [ ] |
 | CST-002 | Cost engine (Culinary Core OS module 1) | Core formulas with decimal.js | P0 | M | P1 Foundation | [ ] |
-| CST-003 | Cost engine (Culinary Core OS module 1) | Dependency graph and cycle detection | P0 | M | P1 Foundation | [ ] |
+| CST-003 | Cost engine (Culinary Core OS module 1) | Dependency graph and cycle detection | P0 | M | P1 Foundation | [x] |
 | CST-004 | Cost engine (Culinary Core OS module 1) | Cascade propagation | P0 | L | P1 Foundation | [ ] |
 | CST-005 | Cost engine (Culinary Core OS module 1) | Margin hierarchy | P1 | S | P1 Foundation | [ ] |
 | CST-006 | Cost engine (Culinary Core OS module 1) | Cascade preview report | P1 | M | P1 Foundation | [ ] |
@@ -46,7 +46,7 @@
 | CST-009 | Cost engine (Culinary Core OS module 1) | Docs and diagrams | P1 | S | P1 Foundation | [ ] |
 | CST-010 | Cost engine (Culinary Core OS module 1) | Release v0.1.0 gate | P0 | M | P1 Foundation | [ ] |
 | SRF-001 | Sub-recipes | Sub-recipe schema and editor | P0 | L | P1 Foundation | [ ] |
-| SRF-002 | Sub-recipes | Nesting and cycle guard | P0 | M | P1 Foundation | [ ] |
+| SRF-002 | Sub-recipes | Nesting and cycle guard | P0 | M | P1 Foundation | [x] |
 | SRF-003 | Sub-recipes | Batch scaling and prep sheet | P0 | M | P1 Foundation | [ ] |
 | SRF-004 | Sub-recipes | Where-used and impact | P0 | M | P1 Foundation | [ ] |
 | SRF-005 | Sub-recipes | Shelf life and expiry alerts | P1 | M | P1 Foundation | [ ] |

@@ -10,13 +10,14 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SRF-001 Sub-recipe schema and editor: done`
 
-## [ ] SRF-002 Nesting and cycle guard
-- Priority: P0 | Size: M | Status: not started
+## [x] SRF-002 Nesting and cycle guard
+- Priority: P0 | Size: M | Status: done
 - Depends on: products, cost-engine
 - Acceptance: Cycle rejected with clear message
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `SRF-002 Nesting and cycle guard: done`
+- Evidence: migration 0157 trigger sub_recipe_lines_guard_nesting refuses a line that would make a preparation part of itself at any depth, naming the loop ("T-Jus" cannot use "T-Sauce": that would make it part of itself (T-Jus → T-Sauce → T-Demi → T-Jus)); edits too. supabase/tests/96_a_preparation_cannot_contain_itself.sql; dropping the trigger turns 6 checks red.
 
 ## [ ] SRF-003 Batch scaling and prep sheet
 - Priority: P0 | Size: M | Status: not started
