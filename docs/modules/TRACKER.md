@@ -48,7 +48,7 @@
 | SRF-001 | Sub-recipes | Sub-recipe schema and editor | P0 | L | P1 Foundation | [ ] |
 | SRF-002 | Sub-recipes | Nesting and cycle guard | P0 | M | P1 Foundation | [x] |
 | SRF-003 | Sub-recipes | Batch scaling and prep sheet | P0 | M | P1 Foundation | [ ] |
-| SRF-004 | Sub-recipes | Where-used and impact | P0 | M | P1 Foundation | [ ] |
+| SRF-004 | Sub-recipes | Where-used and impact | P0 | M | P1 Foundation | [x] |
 | SRF-005 | Sub-recipes | Shelf life and expiry alerts | P1 | M | P1 Foundation | [ ] |
 | SRF-006 | Sub-recipes | Index and bulk status | P1 | S | P1 Foundation | [ ] |
 | SRF-007 | Sub-recipes | Workbook import | P0 | L | P1 Foundation | [ ] |

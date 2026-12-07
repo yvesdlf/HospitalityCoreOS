@@ -15,8 +15,10 @@ import { Link } from "react-router-dom";
 import { Network } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getDependents } from "@/engine/cascade";
-import { formatPercent } from "@/lib/format";
+import { whereUsed, type Draft, type UsedBy } from "@/engine/where-used";
+import { formatCurrency, formatPercent } from "@/lib/format";
+import { venue } from "@/lib/venue";
+import { useProductStore } from "@/stores/product-store";
 import { useRecipeStore } from "@/stores/recipe-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 
@@ -25,29 +27,27 @@ interface Props {
   entityId: string;
   /** Excluded from its own dependents list. */
   selfId?: string;
+  /**
+   * The entity as it stands in the editor, unsaved. Given it, each item says
+   * what saving would do to its cost (SRF-004).
+   */
+  draft?: Draft;
 }
 
-export function WhereUsed({ entityId, selfId }: Props) {
+export function WhereUsed({ entityId, draft }: Props) {
+  const products = useProductStore((s) => s.products);
   const recipes = useRecipeStore((s) => s.recipes);
   const subRecipes = useSubRecipeStore((s) => s.subRecipes);
 
-  const used = useMemo(() => {
-    const dependents = getDependents(entityId, { subRecipes, recipes });
-    const byId = new Map(subRecipes.map((s) => [s.id, s]));
-    return {
-      subRecipes: dependents.subRecipeIds
-        .filter((id) => id !== selfId)
-        .map((id) => byId.get(id))
-        .filter((s): s is NonNullable<typeof s> => Boolean(s))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-      recipes: dependents.recipeIds
-        .map((id) => recipes.find((r) => r.id === id))
-        .filter((r): r is NonNullable<typeof r> => Boolean(r))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    };
-  }, [entityId, selfId, recipes, subRecipes]);
-
-  const total = used.subRecipes.length + used.recipes.length;
+  const used = useMemo(
+    () => whereUsed(entityId, { products, subRecipes, recipes }, draft),
+    [entityId, products, recipes, subRecipes, draft],
+  );
+  const preparations = used.filter((u) => u.kind === "preparation");
+  const dishes = used.filter((u) => u.kind === "dish");
+  const total = used.length;
+  const direct = used.filter((u) => u.direct).length;
+  const moving = used.filter((u) => u.delta && !u.delta.isZero()).length;
 
   return (
     <Card>
@@ -59,56 +59,68 @@ export function WhereUsed({ entityId, selfId }: Props) {
         <CardDescription>
           {total === 0
             ? "Nothing depends on this yet, so changing it affects no dish."
-            : `Changing this re-costs ${total} ${total === 1 ? "item" : "items"}, including everything nested above it.`}
+            : `Changing this re-costs ${total} ${total === 1 ? "item" : "items"}: ${direct} ${direct === 1 ? "uses" : "use"} it directly, the rest through a preparation.` +
+              (moving > 0 ? ` Saving your changes moves the cost of ${moving}.` : "")}
         </CardDescription>
       </CardHeader>
 
       {total > 0 && (
         <CardContent className="space-y-4">
-          {used.subRecipes.length > 0 && (
-            <div>
-              <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Preparations ({used.subRecipes.length})
-              </h3>
-              <ul className="space-y-1 text-sm">
-                {used.subRecipes.map((s) => (
-                  <li key={s.id}>
-                    <Link
-                      to={`/sub-recipes/${s.id}`}
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {s.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {preparations.length > 0 && (
+            <UsedList title="Preparations" items={preparations} href={(id) => `/sub-recipes/${id}`} />
           )}
-
-          {used.recipes.length > 0 && (
-            <div>
-              <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Dishes ({used.recipes.length})
-              </h3>
-              <ul className="space-y-1 text-sm">
-                {used.recipes.map((r) => (
-                  <li key={r.id} className="flex items-baseline justify-between gap-3">
-                    <Link
-                      to={`/recipes/${r.id}`}
-                      className="min-w-0 truncate underline-offset-4 hover:underline"
-                    >
-                      {r.name}
-                    </Link>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {formatPercent(r.pricing.foodCostPercent)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {dishes.length > 0 && (
+            <UsedList title="Dishes" items={dishes} href={(id) => `/recipes/${id}`} />
           )}
         </CardContent>
       )}
     </Card>
+  );
+}
+
+function UsedList({ title, items, href }: { title: string; items: UsedBy[]; href: (id: string) => string }) {
+  const currency = venue().currency;
+  return (
+    <div>
+      <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {title} ({items.length})
+      </h3>
+      <ul className="space-y-1.5 text-sm">
+        {items.map((u) => {
+          const moved = u.delta && !u.delta.isZero();
+          return (
+            <li key={u.id} className="flex items-baseline justify-between gap-3">
+              <div className="min-w-0">
+                <Link to={href(u.id)} className="block truncate underline-offset-4 hover:underline">
+                  {u.name}
+                </Link>
+                <span className="text-xs text-muted-foreground">
+                  {u.direct ? "Uses it directly" : `Through ${u.via ?? "another preparation"}`}
+                </span>
+              </div>
+              <span className="shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                {moved ? (
+                  <>
+                    {/* Written as a signed amount, so the direction is in the
+                        text and not only in a colour. */}
+                    <span className="font-medium text-foreground">
+                      {u.delta!.isPositive() ? "+" : "−"}
+                      {formatCurrency(u.delta!.abs(), currency)}
+                    </span>
+                    {u.foodCostPercentAfter != null && (
+                      <span className="block">
+                        {formatPercent(u.foodCostPercent ?? 0)} → {formatPercent(u.foodCostPercentAfter)}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  u.foodCostPercent != null && formatPercent(u.foodCostPercent)
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

@@ -317,6 +317,13 @@ function ProductDetailForm() {
         ? "/collections"
         : `/sub-recipes/${id}`;
 
+  // The product as it stands in the form, so Where used can say what saving
+  // the new price would do to each dish before it is saved.
+  const whereUsedDraft = useMemo(
+    () => (existing ? { product: { ...existing, ...form } as Product } : undefined),
+    [existing, form],
+  );
+
   const handleSave = useCallback(async () => {
     if (!form.name.trim()) {
       toast.error("Product name is required");
@@ -1145,7 +1152,7 @@ function ProductDetailForm() {
       {!isNew && existing && (
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <PriceImpact product={existing} />
-          <WhereUsed entityId={existing.id} />
+          <WhereUsed entityId={existing.id} draft={whereUsedDraft} />
         </div>
       )}
     </div>
