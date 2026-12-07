@@ -1,0 +1,43 @@
+# Tickets: Housekeeping (hotel module)
+
+Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
+
+## [ ] HSK-001 Extract requirements
+- Priority: P2 | Size: S | Status: not started
+- Depends on: notifications-tasks, people
+- Acceptance: This SPEC completed from the Gap Brief; reviewed
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `HSK-001 Extract requirements: done`
+
+## [ ] HSK-002 Room status board
+- Priority: P3 | Size: L | Status: not started
+- Depends on: notifications-tasks, people
+- Acceptance: Status per room, filters, offline
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `HSK-002 Room status board: done`
+
+## [ ] HSK-003 Cleaning tasks
+- Priority: P3 | Size: M | Status: not started
+- Depends on: notifications-tasks, people
+- Acceptance: Assignment from shared tasks engine
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `HSK-003 Cleaning tasks: done`
+
+## [ ] HSK-004 Inspection checklists
+- Priority: P3 | Size: M | Status: not started
+- Depends on: notifications-tasks, people
+- Acceptance: Template versions; failures create tasks
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `HSK-004 Inspection checklists: done`
+
+## [ ] HSK-005 Productivity KPI
+- Priority: P3 | Size: S | Status: not started
+- Depends on: notifications-tasks, people
+- Acceptance: Rooms per attendant hour in insights
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `HSK-005 Productivity KPI: done`

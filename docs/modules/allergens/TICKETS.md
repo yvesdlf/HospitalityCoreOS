@@ -1,0 +1,51 @@
+# Tickets: Allergens
+
+Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
+
+## [ ] ALG-001 Allergen model and declarations
+- Priority: P0 | Size: M | Status: not started
+- Depends on: products, recipes
+- Acceptance: Three states per allergen; custom allergens allowed
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `ALG-001 Allergen model and declarations: done`
+
+## [ ] ALG-002 Inheritance engine
+- Priority: P0 | Size: L | Status: not started
+- Depends on: products, recipes
+- Acceptance: Through sub-recipes with yield; removal rules tested
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `ALG-002 Inheritance engine: done`
+
+## [ ] ALG-003 Offline allergen cache
+- Priority: P0 | Size: M | Status: not started
+- Depends on: products, recipes
+- Acceptance: Works with no connection on iOS
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `ALG-003 Offline allergen cache: done`
+
+## [ ] ALG-004 Allergen filter and badges
+- Priority: P0 | Size: M | Status: not started
+- Depends on: products, recipes
+- Acceptance: High-contrast station mode
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `ALG-004 Allergen filter and badges: done`
+
+## [ ] ALG-005 Menu matrix PDF
+- Priority: P1 | Size: M | Status: not started
+- Depends on: products, recipes
+- Acceptance: Dishes by allergens, branded
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `ALG-005 Menu matrix PDF: done`
+
+## [ ] ALG-006 Change alerts
+- Priority: P1 | Size: S | Status: not started
+- Depends on: products, recipes
+- Acceptance: Head chef notified; menu matrix flagged for re-issue
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `ALG-006 Change alerts: done`
