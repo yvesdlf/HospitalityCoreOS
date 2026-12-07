@@ -1,0 +1,83 @@
+# Tickets: Cost engine (Culinary Core OS module 1)
+
+Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
+
+## [ ] CST-001 Extract cost-engine package
+- Priority: P0 | Size: L | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Standalone package with README, example and tests; clean install works
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-001 Extract cost-engine package: done`
+
+## [ ] CST-002 Core formulas with decimal.js
+- Priority: P0 | Size: M | Status: not started
+- Depends on: platform-foundation
+- Acceptance: All Appendix A formulas covered; rounding tests
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-002 Core formulas with decimal.js: done`
+
+## [ ] CST-003 Dependency graph and cycle detection
+- Priority: P0 | Size: M | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Cycles rejected at save; depth limit configurable
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-003 Dependency graph and cycle detection: done`
+
+## [ ] CST-004 Cascade propagation
+- Priority: P0 | Size: L | Status: not started
+- Depends on: platform-foundation
+- Acceptance: 1000 affected recipes under 10 s in benchmark; idempotent
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-004 Cascade propagation: done`
+
+## [ ] CST-005 Margin hierarchy
+- Priority: P1 | Size: S | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Recipe over category over organisation precedence
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-005 Margin hierarchy: done`
+
+## [ ] CST-006 Cascade preview report
+- Priority: P1 | Size: M | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Old and new cost per affected item before commit
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-006 Cascade preview report: done`
+
+## [ ] CST-007 Cost snapshots
+- Priority: P1 | Size: M | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Daily immutable snapshots; compare any two
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-007 Cost snapshots: done`
+
+## [ ] CST-008 Unit conversion tests
+- Priority: P0 | Size: S | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Fixtures for g, kg, ml, l, ea, bunch chains
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-008 Unit conversion tests: done`
+
+## [ ] CST-009 Docs and diagrams
+- Priority: P1 | Size: S | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Archify dependency-graph diagram in README
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-009 Docs and diagrams: done`
+
+## [ ] CST-010 Release v0.1.0 gate
+- Priority: P0 | Size: M | Status: not started
+- Depends on: platform-foundation
+- Acceptance: Secret scan, licence check, fresh history, clean-install test pass
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `CST-010 Release v0.1.0 gate: done`

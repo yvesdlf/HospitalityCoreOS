@@ -1,0 +1,91 @@
+# Tickets: Asset management
+
+Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
+
+## [ ] AST-001 Audit existing asset features
+- Priority: P0 | Size: S | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Report of what 0055 and the maintenance page already cover; reuse list
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-001 Audit existing asset features: done`
+
+## [ ] AST-002 Unify HACCP equipment with assets
+- Priority: P1 | Size: L | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: One record; migration plan reviewed; STOP for approval
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-002 Unify HACCP equipment with assets: done`
+
+## [ ] AST-003 QR tags and labels
+- Priority: P1 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Print label with code; scan opens asset on iOS
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-003 QR tags and labels: done`
+
+## [ ] AST-004 Asset documents
+- Priority: P1 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Upload manuals and certificates; expiry alerts; signed URLs
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-004 Asset documents: done`
+
+## [ ] AST-005 Calibration schedule
+- Priority: P1 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Due list, record result, failure raises incident
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-005 Calibration schedule: done`
+
+## [ ] AST-006 Warranty and contract alerts
+- Priority: P1 | Size: S | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Alerts at 90, 30 and 7 days to the owner
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-006 Warranty and contract alerts: done`
+
+## [ ] AST-007 Whole-life cost view
+- Priority: P2 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Purchase plus repairs plus energy per asset; replace signal
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-007 Whole-life cost view: done`
+
+## [ ] AST-008 Depreciation schedule export
+- Priority: P2 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Straight-line and declining; CSV for accountant; tests
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-008 Depreciation schedule export: done`
+
+## [ ] AST-009 Spare parts link
+- Priority: P2 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Part stock and reorder from asset page
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-009 Spare parts link: done`
+
+## [ ] AST-010 Disposal and write-off
+- Priority: P2 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Approval, reason, audit; SOD test
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-010 Disposal and write-off: done`
+
+## [ ] AST-011 Annual asset audit
+- Priority: P2 | Size: M | Status: not started
+- Depends on: documents-sop, haccp, purchasing
+- Acceptance: Walk-round checklist, missing and found, variance report
+- Tests: unit tests; RLS tests if a table is touched
+- Security: state impact in the PR
+- PROGRESS line: `AST-011 Annual asset audit: done`
