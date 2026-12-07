@@ -67,7 +67,10 @@ export function StatusHistory({ recipeId }: { recipeId: string }) {
                     {label(e.toStatus as RecipeStatus)}
                   </span>
                 </p>
-                <p className="text-xs text-muted-foreground">
+                {/* Server-dated, so the visual suite's frozen clock cannot hold it
+                    still: since 0160 the seed's own dishes carry an event stamped
+                    when the seed ran. */}
+                <p className="text-xs text-muted-foreground" data-testid="drifting-date">
                   {/* Who and when, which is the whole point of the record. */}
                   {e.actorEmail ?? "unknown"} ·{" "}
                   {new Date(e.createdAt).toLocaleString("id-ID")}
