@@ -10,7 +10,7 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done and verified. Agent
 | [Products and ingredients](products/SPEC.md) | PRD | P1 Foundation | platform-foundation, identity-rbac | 7 | 0 |
 | [Cost engine (Culinary Core OS module 1)](cost-engine/SPEC.md) | CST | P1 Foundation | platform-foundation | 10 | 1 |
 | [Sub-recipes](sub-recipes/SPEC.md) | SRF | P1 Foundation | products, cost-engine | 7 | 1 |
-| [Recipes](recipes/SPEC.md) | RCP | P1 Foundation | products, sub-recipes, cost-engine | 10 | 1 |
+| [Recipes](recipes/SPEC.md) | RCP | P1 Foundation | products, sub-recipes, cost-engine | 10 | 0 |
 | [Nutrition](nutrition/SPEC.md) | NUT | P1 Foundation | products, recipes | 6 | 0 |
 | [Allergens](allergens/SPEC.md) | ALG | P1 Foundation | products, recipes | 6 | 0 |
 | [Menu and engineering](menu/SPEC.md) | MNU | P2 Operations | recipes, insights-reporting | 5 | 0 |

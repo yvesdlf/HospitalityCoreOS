@@ -26,14 +26,15 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-003 Cost summary panel: done`
 
-## [x] RCP-004 Status workflow and approval
-- Priority: P0 | Size: M | Status: done
+## [ ] RCP-004 Status workflow and approval
+- Priority: P0 | Size: M | Status: in progress
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Pending to Actual through approval engine; SOD enforced
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `RCP-004 Status workflow and approval: done`
-- Evidence: 0160 moves the workflow into the database. recipes_status_workflow refuses any move the workflow lacks (no draft straight onto the menu, nothing created live by a signed-in user), refuses going live without a price, an ingredient, a name and a method, takes approval authority from approval_policies (document type RECIPE, ADMIN when the venue has none), and refuses approval by whoever sent the dish for approval or opened the revision. The history is written by the database, not the client. The screen calls set_recipe_status and waits. supabase/tests/99_a_recipe_goes_live_by_approval.sql (22 checks); dropping the workflow trigger turns 10 red and the history trigger 5. Reading taken: "through the approval engine" means the engine's policy table and its segregation-of-duties rule; recipe decisions are recorded in recipe_status_events, not approval_events, whose rules are written for documents with an amount.
+- Progress (2026-12-07): 0160 enforces the workflow in the database. It refuses any move the workflow does not have: no draft straight onto the menu, no dish created live by a signed-in user, and no archived draft restored straight to the menu. Going live needs a price, an ingredient, a name and a method. Approval authority comes from approval_policies (document type RECIPE, ADMIN when the venue has none). Approval by whoever sent the dish for approval or opened the revision is refused. The database writes the history. supabase/tests/99 (26 checks); dropping the workflow trigger turns 10 red.
+- Still open: the acceptance says "through approval engine". Recipe decisions are recorded in recipe_status_events, not in approval_events, because that engine's rules (0021, 0085) are written for documents that have an amount. No screen creates a RECIPE policy row yet. The open question for the owner is whether recipes should share the approval engine, which means making it generic over document types.
 
 ## [ ] RCP-005 Scaling and reverse scaling
 - Priority: P1 | Size: M | Status: not started

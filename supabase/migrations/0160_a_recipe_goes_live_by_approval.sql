@@ -88,6 +88,21 @@ begin
     return new;
   end if;
 
+  -- Archived is not a dead end, because a seasonal dish comes back. But it
+  -- must not be a side door: draft, archive, restore would put a dish nobody
+  -- reviewed on the menu in two moves. Only a dish that was live before may
+  -- return straight to the menu. Anything else goes back to draft. A live dish
+  -- from before 0160 has no events, but archiving it now logs ACTUAL as where
+  -- it came from.
+  if old.status = 'DISCONTINUED' and not exists (
+       select 1 from public.recipe_status_events e
+        where e.recipe_id = new.id
+          and (e.to_status = 'ACTUAL' or e.from_status in ('ACTUAL', 'UPDATE'))) then
+    raise exception 'this recipe has never been approved onto the menu'
+      using errcode = 'check_violation',
+            hint = 'Bring it back as a draft and send it for approval.';
+  end if;
+
   -- RCP-BR-009 and the method rule from status-workflow.ts. Without a price
   -- the food cost is reported as 0%, a dish that looks perfectly profitable.
   if coalesce(new.menu_price, 0) <= 0 then missing := missing || 'a selling price'::text; end if;
