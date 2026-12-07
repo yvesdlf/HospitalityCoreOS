@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | PLT-001 | Platform foundation | Monorepo and CI | P0 | M | P1 Foundation | [x] |
 | PLT-002 | Platform foundation | Tenancy base schema and RLS | P0 | L | P1 Foundation | [ ] |
-| PLT-003 | Platform foundation | Design tokens package | P0 | M | P1 Foundation | [ ] |
+| PLT-003 | Platform foundation | Design tokens package | P0 | M | P1 Foundation | [x] |
 | PLT-004 | Platform foundation | App shell | P0 | L | P1 Foundation | [ ] |
 | PLT-005 | Platform foundation | Sign-in page | P0 | S | P1 Foundation | [ ] |
 | PLT-006 | Platform foundation | i18n layer | P1 | M | P1 Foundation | [ ] |
