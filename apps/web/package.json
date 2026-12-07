@@ -13,6 +13,7 @@
   "dependencies": {
     "@hcos/shared": "workspace:*",
     "@hcos/tokens": "workspace:^",
+    "@sentry/react": "^11.23.0",
     "@supabase/supabase-js": "^2.45.0",
     "i18next": "^25",
     "react": "^18.3.0",

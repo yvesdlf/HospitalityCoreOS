@@ -8,3 +8,4 @@ One line per finished ticket, newest last.
 - 2026-12-07 PLT-002 Tenancy base schema and RLS: done
 - 2026-12-07 PLT-003 Design tokens package: done
 - 2026-12-07 PLT-006 i18n layer: done
+- 2026-12-07 PLT-009 Observability: done
