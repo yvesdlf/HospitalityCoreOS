@@ -238,6 +238,10 @@ test.describe("dashboard drill-through", () => {
 
 test.describe("what each person sees first", () => {
   test("a dashboard section can be hidden for yourself and brought back", async ({ page }) => {
+    // Four full dashboard loads, each waiting for the network to settle. On CI
+    // that ran past the default 30 s on the last reload, after every assertion
+    // had passed (December 7, PR 7, twice).
+    test.setTimeout(60_000);
     await page.goto("/");
     await ready(page, "Dashboard");
     await expect(page.getByText("Ingredients in your catalogue")).toBeVisible();
