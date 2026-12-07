@@ -18,7 +18,7 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done and verified. Agent
 | [Purchasing and receiving](purchasing/SPEC.md) | PUR | P2 Operations | suppliers, inventory, identity-rbac | 9 | 3 |
 | [Inventory](inventory/SPEC.md) | INV | P2 Operations | products, recipes, purchasing | 7 | 0 |
 | [Production and prep](production/SPEC.md) | PRO | P2 Operations | recipes, sub-recipes, inventory | 5 | 0 |
-| [HACCP and food safety](haccp/SPEC.md) | HAC | P2 Operations | notifications-tasks, identity-rbac | 8 | 0 |
+| [HACCP and food safety](haccp/SPEC.md) | HAC | P2 Operations | notifications-tasks, identity-rbac | 8 | 1 |
 | [Daily logs](daily-logs/SPEC.md) | LOG | P2 Operations | insights-reporting, notifications-tasks, integrations-hub | 9 | 0 |
 | [People (rostering, time, leave, payroll export)](people/SPEC.md) | PPL | P3 Intelligence | identity-rbac, insights-reporting | 9 | 0 |
 | [Housekeeping (hotel module)](housekeeping/SPEC.md) | HSK | P4 Scale | notifications-tasks, people | 5 | 0 |
