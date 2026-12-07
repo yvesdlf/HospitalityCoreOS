@@ -259,3 +259,24 @@ describe("cascade re-costing", () => {
     expect(out.subRecipes).toHaveLength(2);
   });
 });
+
+describe("nutrition cascades with the cost", () => {
+  it("reaches a dish through two preparations when a product's figures change", () => {
+    // beef (per 100 g: 200 kcal) -> STOCK (1 KG beef in a 1 KG batch)
+    // -> SAUCE (0.5 KG stock in a 1 KG batch) -> dish (0.2 KG sauce, 2 portions).
+    // Sauce is 100 kcal per 100 g; the dish has 200 kcal, 100 per portion.
+    const beef = { ...product("beef", "1"), nutrition: { ...product("beef", "1").nutrition, kcal: 200 } };
+    const stock = { ...sub("STOCK", [line({ productId: "beef", nettQty: 1, nettUnit: "KG" })]), batchYield: { qty: 1, unit: "KG" } };
+    const sauce = { ...sub("SAUCE", [line({ subRecipeId: "STOCK", nettQty: 0.5, nettUnit: "KG" })]), batchYield: { qty: 1, unit: "KG" } };
+    const dish = { ...recipe("DISH", [line({ subRecipeId: "SAUCE", nettQty: 0.2, nettUnit: "KG" })]), portion: { yieldQty: 2, yieldUnit: "por" } };
+
+    const first = cascadeFrom("beef", { products: [beef], subRecipes: [stock, sauce], recipes: [dish] });
+    expect(first.subRecipes.find((s) => s.id === "SAUCE")?.nutritionPer100g.kcal).toBeCloseTo(100);
+    expect(first.recipes[0].nutritionPerPortion.kcal).toBeCloseTo(100);
+
+    // The label is corrected to 300 kcal. Nobody re-opens the sauce or the dish.
+    const corrected = { ...beef, nutrition: { ...beef.nutrition, kcal: 300 } };
+    const second = cascadeFrom("beef", { products: [corrected], subRecipes: first.subRecipes, recipes: first.recipes });
+    expect(second.recipes[0].nutritionPerPortion.kcal).toBeCloseTo(150);
+  });
+});

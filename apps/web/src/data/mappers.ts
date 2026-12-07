@@ -59,7 +59,7 @@ function nutritionFromRow(row: Record<string, Numeric>): NutritionPer100g {
   };
 }
 
-function nutritionToRow(n: NutritionPer100g): Record<string, number> {
+export function nutritionToRow(n: NutritionPer100g): Record<string, number> {
   return {
     fat_g: n.fatG,
     carbs_g: n.carbsG,

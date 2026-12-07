@@ -11,7 +11,7 @@
 
 import { requireSupabase } from "@/lib/supabase";
 import { fail, fetchAllPages, ConflictError } from "./_shared";
-import { lineToRow, productFromRow, productToRow, recipeFromRow, recipeToRow, subRecipeFromRow, subRecipeToRow } from "./mappers";
+import { lineToRow, nutritionToRow, productFromRow, productToRow, recipeFromRow, recipeToRow, subRecipeFromRow, subRecipeToRow } from "./mappers";
 import type { Collection, Product, Recipe, SubRecipe } from "@ccos/shared";
 
 // ── Products ────────────────────────────────────────────────────────────────
@@ -367,7 +367,10 @@ export async function persistCascade(
 ): Promise<void> {
   if (subRecipes.length === 0 && recipes.length === 0 && !primary) return;
 
-  const { error } = await requireSupabase().rpc("apply_cascade", {
+  // The wrapper (0161) runs apply_cascade unchanged and writes the nutrition
+  // each item carries in the same transaction, so cost and nutrition land
+  // together or not at all.
+  const { error } = await requireSupabase().rpc("apply_cascade_with_nutrition", {
     p_primary: primary
       ? {
           entity: primary.entity,
@@ -382,6 +385,7 @@ export async function persistCascade(
       total_cost: s.totalCost,
       cost_per_unit: s.costPerUnit,
       allergens: s.allergens,
+      ...(s.nutritionPer100g ? { nutrition: nutritionToRow(s.nutritionPer100g) } : {}),
       lines: linesToJson(s.ingredientLines),
     })),
     p_recipes: recipes.map((r) => ({
@@ -402,6 +406,7 @@ export async function persistCascade(
       nuts_free: r.dietaryFlags.nutsFree,
       soy_free: r.dietaryFlags.soyFree,
       sulfites_free: r.dietaryFlags.sulfitesFree,
+      ...(r.nutritionPerPortion ? { nutrition: nutritionToRow(r.nutritionPerPortion) } : {}),
       lines: linesToJson(r.ingredientLines),
     })),
   });
