@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `IAM-002 Per-area permission seed: done`
 
-## [ ] IAM-003 Cost and price isolation migrations
-- Priority: P0 | Size: L | Status: not started
+## [x] IAM-003 Cost and price isolation migrations
+- Priority: P0 | Size: L | Status: done
 - Depends on: platform-foundation
 - Acceptance: Written and reviewed; STOP for approval before applying
 - Tests: unit tests; RLS tests if a table is touched

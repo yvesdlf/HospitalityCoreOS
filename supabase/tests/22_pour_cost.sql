@@ -34,10 +34,12 @@ select '── pour: twenty-eight measures out of a bottle ───────
  */
 select t.fixture($$
   insert into products (org_id, category, name, pack_qty, pack_unit, units_per_pack,
-                        units_per_pack_unit, total_unit, stock_unit,
-                        buying_price_per_pack, nett_price_per_unit)
-  select id, 'Beverage', 'T-gin', 1, 'bottle', 700, 'ml', 'ml', 'ml', 350000, 500
+                        units_per_pack_unit, total_unit, stock_unit)
+  select id, 'Beverage', 'T-gin', 1, 'bottle', 700, 'ml', 'ml', 'ml'
     from organizations where name='Demo Kitchen' limit 1 $$);
+select t.fixture($$
+  insert into product_costs (product_id, buying_price_per_pack, nett_price_per_unit)
+  select id, 350000, 500 from products where name='T-gin' $$);
 
 select t.expect_rows($$
   insert into product_pour (product_id, measure_size)
@@ -140,10 +142,12 @@ select '── pour: a difference that cannot be computed says why ────�
  */
 select t.fixture($$
   insert into products (org_id, category, name, pack_qty, pack_unit, units_per_pack,
-                        units_per_pack_unit, total_unit, stock_unit,
-                        buying_price_per_pack, nett_price_per_unit)
-  select id, 'Beverage', 'T-vermouth', 1, 'bottle', 750, 'ml', 'ml', 'ml', 150000, 200
+                        units_per_pack_unit, total_unit, stock_unit)
+  select id, 'Beverage', 'T-vermouth', 1, 'bottle', 750, 'ml', 'ml', 'ml'
     from organizations where name='Demo Kitchen' limit 1 $$);
+select t.fixture($$
+  insert into product_costs (product_id, buying_price_per_pack, nett_price_per_unit)
+  select id, 150000, 200 from products where name='T-vermouth' $$);
 select t.fixture($$
   insert into product_pour (product_id, measure_size)
   select id, 50 from products where name='T-vermouth' $$);

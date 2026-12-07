@@ -11,14 +11,15 @@ begin;
 
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
-insert into products (id, org_id, name, category, pack_unit, status,
-                      gross_unit, stock_unit, gross_price_per_unit)
-values ('b0000000-0000-4000-8000-00000000d001', :'demo', 'T-Saffron',
-        'Store', 'g', 'ACTIVE', 'g', 'g', 50),
-       ('b0000000-0000-4000-8000-00000000d002', :'demo', 'T-Flour',
-        'Store', 'kg', 'ACTIVE', 'g', 'g', 0.002),
-       ('b0000000-0000-4000-8000-00000000d003', :'demo', 'T-Vinegar',
-        'Store', 'l', 'ACTIVE', 'ml', 'ml', 0.004);
+insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit) values
+  ('b0000000-0000-4000-8000-00000000d001', :'demo', 'T-Saffron', 'Store', 'g', 'ACTIVE', 'g', 'g'),
+  ('b0000000-0000-4000-8000-00000000d002', :'demo', 'T-Flour', 'Store', 'kg', 'ACTIVE', 'g', 'g'),
+  ('b0000000-0000-4000-8000-00000000d003', :'demo', 'T-Vinegar', 'Store', 'l', 'ACTIVE', 'ml', 'ml');
+-- What it costs lives apart from what it is (0166).
+insert into product_costs (product_id, gross_price_per_unit) values
+  ('b0000000-0000-4000-8000-00000000d001', 50),
+  ('b0000000-0000-4000-8000-00000000d002', 0.002),
+  ('b0000000-0000-4000-8000-00000000d003', 0.004);
 
 -- Opening stock: 100 saffron, 5000 flour, 2000 vinegar.
 insert into stock_movements (org_id, product_id, kind, quantity, unit, occurred_at)

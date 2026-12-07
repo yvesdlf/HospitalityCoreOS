@@ -15,12 +15,11 @@ values ('b0000000-0000-4000-8000-000000010001', :'demo', 'T-Beef-P',
         'Butchery', 'kg', 'ACTIVE', 'g', 'g');
 insert into suppliers (id, org_id, name)
 values ('b0000000-0000-4000-8000-000000010002', :'demo', 'T-Meat-Co');
-insert into product_suppliers (id, org_id, product_id, supplier_id,
-                               pack_qty, pack_unit, pack_price, price_per_unit)
-values ('b0000000-0000-4000-8000-000000010003', :'demo',
-        'b0000000-0000-4000-8000-000000010001',
-        'b0000000-0000-4000-8000-000000010002',
-        1000, 'g', 100, 0.1);
+insert into product_suppliers (id, org_id, product_id, supplier_id, pack_qty, pack_unit) values
+  ('b0000000-0000-4000-8000-000000010003', :'demo', 'b0000000-0000-4000-8000-000000010001', 'b0000000-0000-4000-8000-000000010002', 1000, 'g');
+-- What it costs lives apart from what it is (0166).
+insert into product_supplier_costs (product_supplier_id, pack_price, price_per_unit) values
+  ('b0000000-0000-4000-8000-000000010003', 100, 0.1);
 
 select '── the default threshold reached every venue' as "──";
 
@@ -44,8 +43,8 @@ select t.expect_rows($$
 select t.expect_value($$select price_per_unit::text from supplier_prices
                          where pack_price = 104$$,
   'per-unit is derived from the pack on record', '0.10400');
-select t.expect_value($$select price_per_unit::text from product_suppliers
-                         where id = 'b0000000-0000-4000-8000-000000010003'$$,
+select t.expect_value($$select price_per_unit::text from product_supplier_costs
+                         where product_supplier_id = 'b0000000-0000-4000-8000-000000010003'$$,
   'and the current price follows it', '0.10400');
 select t.expect_value($$select recorded_by_email from supplier_prices
                          where pack_price = 104$$,
@@ -64,8 +63,8 @@ select t.expect_rows($$
   insert into supplier_prices (product_supplier_id, pack_price, valid_from, source)
   values ('b0000000-0000-4000-8000-000000010003', 80, current_date - 300, 'import')$$,
   'last year''s price can be loaded', 1);
-select t.expect_value($$select price_per_unit::text from product_suppliers
-                         where id = 'b0000000-0000-4000-8000-000000010003'$$,
+select t.expect_value($$select price_per_unit::text from product_supplier_costs
+                         where product_supplier_id = 'b0000000-0000-4000-8000-000000010003'$$,
   'and the current price is untouched by it', '0.10400');
 
 select '── a large move tells somebody' as "──";

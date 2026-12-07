@@ -49,19 +49,29 @@ export async function fetchEditHistory(
   recordId: string,
   limit = 100,
 ): Promise<EditHistoryEntry[]> {
+  /*
+   * A product's price moved to `product_costs` in 0166, keyed by the product's
+   * id, so its edits are read beside the product's own. Only the edits: the
+   * cost row being created or removed with the product is the product's own
+   * insert or delete said twice. Readers without Costs get none of them back.
+   */
+  const tables = table === "products" ? ["products", "product_costs"] : [table];
   const { data, error } = await requireSupabase()
     .from("field_changes")
     .select(
-      "id, action, field_name, old_value, new_value, values_withheld," +
+      "id, table_name, action, field_name, old_value, new_value, values_withheld," +
         " changed_by_email, changed_at",
     )
-    .eq("table_name", table)
+    .in("table_name", tables)
     .eq("record_id", recordId)
     .order("changed_at", { ascending: false })
     .limit(limit);
   if (error) fail("fetchEditHistory", error);
   const reasons = table === "products" ? await fetchRefPercentReasons(recordId) : new Map();
-  return (data ?? []).map((r: any) => ({
+  const rows = (data ?? []).filter(
+    (r: any) => r.table_name === table || r.action === "UPDATE",
+  );
+  return rows.map((r: any) => ({
     id: r.id,
     action: r.action,
     fieldName: r.field_name ?? null,

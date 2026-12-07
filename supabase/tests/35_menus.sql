@@ -10,10 +10,11 @@ begin;
 
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
-insert into recipes (id, org_id, name, category, status, yield_qty, yield_unit,
-                     menu_price, total_cost)
-values ('b0000000-0000-4000-8000-00000000f101', :'demo', 'T-Burger', 'Mains',
-        'ACTUAL', 1, 'portion', 90000, 27000);
+insert into recipes (id, org_id, name, category, status, yield_qty, yield_unit, menu_price) values
+  ('b0000000-0000-4000-8000-00000000f101', :'demo', 'T-Burger', 'Mains', 'ACTUAL', 1, 'portion', 90000);
+-- What it costs lives apart from what it is (0166).
+insert into recipe_costs (recipe_id, total_cost) values
+  ('b0000000-0000-4000-8000-00000000f101', 27000);
 
 insert into business_units (id, org_id, code, name)
 values ('b0000000-0000-4000-8000-00000000f110', :'demo', 'T-REST', 'T-Restaurant'),

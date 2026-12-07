@@ -10,12 +10,13 @@ begin;
 
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
-insert into products (id, org_id, name, category, pack_unit, status,
-                      gross_unit, stock_unit, gross_price_per_unit)
-values ('b0000000-0000-4000-8000-000000040001', :'demo', 'T-Truffle',
-        'Store', 'g', 'ACTIVE', 'g', 'g', 500),
-       ('b0000000-0000-4000-8000-000000040002', :'demo', 'T-Sticks',
-        'Store', 'box', 'ACTIVE', 'ea', 'ea', 0.01);
+insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit) values
+  ('b0000000-0000-4000-8000-000000040001', :'demo', 'T-Truffle', 'Store', 'g', 'ACTIVE', 'g', 'g'),
+  ('b0000000-0000-4000-8000-000000040002', :'demo', 'T-Sticks', 'Store', 'box', 'ACTIVE', 'ea', 'ea');
+-- What it costs lives apart from what it is (0166).
+insert into product_costs (product_id, gross_price_per_unit) values
+  ('b0000000-0000-4000-8000-000000040001', 500),
+  ('b0000000-0000-4000-8000-000000040002', 0.01);
 
 -- Both were used by sales. Only the sticks were ever counted.
 insert into stock_movements (org_id, product_id, kind, quantity, unit, reason, occurred_at)

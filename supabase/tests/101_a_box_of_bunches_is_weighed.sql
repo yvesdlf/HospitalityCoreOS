@@ -10,8 +10,11 @@
 begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
-insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit, gross_price_per_unit)
-values ('c0000000-0000-4000-8000-0000000000f1', :'demo', 'T-Mint', 'Produce', 'bunch', 'ACTIVE', 'g', 'g', 0.05);
+insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit) values
+  ('c0000000-0000-4000-8000-0000000000f1', :'demo', 'T-Mint', 'Produce', 'bunch', 'ACTIVE', 'g', 'g');
+-- What it costs lives apart from what it is (0166).
+insert into product_costs (product_id, gross_price_per_unit) values
+  ('c0000000-0000-4000-8000-0000000000f1', 0.05);
 insert into product_unit_conversions (org_id, product_id, from_unit, to_unit, factor) values
   (:'demo', 'c0000000-0000-4000-8000-0000000000f1', 'box', 'bunch', 5),
   (:'demo', 'c0000000-0000-4000-8000-0000000000f1', 'bunch', 'g', 80),

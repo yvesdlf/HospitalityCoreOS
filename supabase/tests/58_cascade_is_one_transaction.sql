@@ -19,21 +19,23 @@ begin;
 
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
-insert into products (id, org_id, name, category, pack_unit, status,
-                      total_unit, gross_price_per_unit)
-values ('b0000000-0000-4000-8000-000000580001', :'demo', 'T-Cascade-Flour',
-        'Dry', 'kg', 'ACTIVE', 'kg', 10000);
+insert into products (id, org_id, name, category, pack_unit, status, total_unit) values
+  ('b0000000-0000-4000-8000-000000580001', :'demo', 'T-Cascade-Flour', 'Dry', 'kg', 'ACTIVE', 'kg');
+-- What it costs lives apart from what it is (0166).
+insert into product_costs (product_id, gross_price_per_unit) values
+  ('b0000000-0000-4000-8000-000000580001', 10000);
 
-insert into sub_recipes (id, org_id, name, category, status,
-                         batch_yield_qty, batch_yield_unit, total_cost, version)
-values ('b0000000-0000-4000-8000-000000580010', :'demo', 'T-Cascade-Dough',
-        'Bakery', 'ACTUAL', 10, 'kg', 50000, 1);
+insert into sub_recipes (id, org_id, name, category, status, batch_yield_qty, batch_yield_unit, version) values
+  ('b0000000-0000-4000-8000-000000580010', :'demo', 'T-Cascade-Dough', 'Bakery', 'ACTUAL', 10, 'kg', 1);
+-- What it costs lives apart from what it is (0166).
+insert into sub_recipe_costs (sub_recipe_id, total_cost) values
+  ('b0000000-0000-4000-8000-000000580010', 50000);
 
-insert into sub_recipe_lines
-  (org_id, sub_recipe_id, line_number, product_id, nett_qty, nett_unit,
-   gross_qty, gross_unit, cost_per_unit, line_cost)
-values (:'demo', 'b0000000-0000-4000-8000-000000580010', 1,
-        'b0000000-0000-4000-8000-000000580001', 5, 'kg', 5, 'kg', 10000, 50000);
+insert into sub_recipe_lines (org_id, sub_recipe_id, line_number, product_id, nett_qty, nett_unit, gross_qty, gross_unit) values
+  (:'demo', 'b0000000-0000-4000-8000-000000580010', 1, 'b0000000-0000-4000-8000-000000580001', 5, 'kg', 5, 'kg');
+-- What it costs lives apart from what it is (0166).
+insert into sub_recipe_line_costs (sub_recipe_id, line_number, cost_per_unit, line_cost) values
+  ('b0000000-0000-4000-8000-000000580010', 1, 10000, 50000);
 
 set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
@@ -60,13 +62,13 @@ select t.expect_ok($$
   'a price rise and the dough it re-costs, in one call');
 
 select t.expect_value($$
-  select gross_price_per_unit::text from products
-   where id = 'b0000000-0000-4000-8000-000000580001'$$,
+  select gross_price_per_unit::text from product_costs
+   where product_id = 'b0000000-0000-4000-8000-000000580001'$$,
   'the ingredient carries the new price', '12000.00000');
 
 select t.expect_value($$
-  select total_cost::text from sub_recipes
-   where id = 'b0000000-0000-4000-8000-000000580010'$$,
+  select total_cost::text from sub_recipe_costs
+   where sub_recipe_id = 'b0000000-0000-4000-8000-000000580010'$$,
   'and the dough carries the cost derived from it', '60000.00000');
 
 select '── a refusal leaves nothing behind' as "──";
@@ -90,8 +92,8 @@ select t.expect_fail($$
   'a cascade naming a row that is not writable is refused');
 
 select t.expect_value($$
-  select gross_price_per_unit::text from products
-   where id = 'b0000000-0000-4000-8000-000000580001'$$,
+  select gross_price_per_unit::text from product_costs
+   where product_id = 'b0000000-0000-4000-8000-000000580001'$$,
   'and the ingredient price did not move with it', '12000.00000');
 
 select '── the version check still holds' as "──";
@@ -107,8 +109,8 @@ select t.expect_refused($$
   'changed by somebody else');
 
 select t.expect_value($$
-  select total_cost::text from sub_recipes
-   where id = 'b0000000-0000-4000-8000-000000580010'$$,
+  select total_cost::text from sub_recipe_costs
+   where sub_recipe_id = 'b0000000-0000-4000-8000-000000580010'$$,
   'and the figure is untouched', '60000.00000');
 
 select t.expect_ok($$
@@ -179,8 +181,8 @@ select t.expect_ok($$
       'row', jsonb_build_object('not_a_column', 1, 'gross_price_per_unit', 13000)))$$,
   'an unknown key is ignored, as it was before');
 select t.expect_value($$
-  select gross_price_per_unit::text from products
-   where id = 'b0000000-0000-4000-8000-000000580001'$$,
+  select gross_price_per_unit::text from product_costs
+   where product_id = 'b0000000-0000-4000-8000-000000580001'$$,
   'and the keys that are columns still land', '13000.00000');
 
 reset role;

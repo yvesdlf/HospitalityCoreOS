@@ -63,7 +63,7 @@ begin
       p.category,
       row_number() over (
         partition by p.category
-        order by p.gross_price_per_unit desc nulls last, p.name
+        order by (select c.gross_price_per_unit from public.product_costs c where c.product_id = p.id) desc nulls last, p.name
       ) as rank
     from public.products p
     where p.org_id = org
@@ -155,7 +155,7 @@ begin
     'RECEIPT'::public.stock_movement_kind,
     round((p.par_level * (0.25 + ((hashtext(p.id::text) & 255) / 255.0) * 0.85))::numeric, 2),
     coalesce(p.stock_unit, p.total_unit, 'EA'),
-    p.gross_price_per_unit,
+    (select c.gross_price_per_unit from public.product_costs c where c.product_id = p.id),
     'Opening stock',
     'Seeded opening balance',
     now() - interval '3 days',
