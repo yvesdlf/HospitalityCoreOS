@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] PLT-001 Monorepo and CI
-- Priority: P0 | Size: M | Status: not started
+## [x] PLT-001 Monorepo and CI
+- Priority: P0 | Size: M | Status: done
 - Depends on: none
 - Acceptance: pnpm workspaces; lint, type-check, unit tests and secret scan run on every PR
 - Tests: unit tests; RLS tests if a table is touched
@@ -74,8 +74,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PLT-009 Observability: done`
 
-## [ ] PLT-010 SECURITY.md and dependency register
-- Priority: P0 | Size: S | Status: not started
+## [x] PLT-010 SECURITY.md and dependency register
+- Priority: P0 | Size: S | Status: done
 - Depends on: none
 - Acceptance: SECURITY.md published; DEPENDENCIES.md lists each package and licence
 - Tests: unit tests; RLS tests if a table is touched
