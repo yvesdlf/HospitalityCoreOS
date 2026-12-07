@@ -16,8 +16,10 @@ interface NutritionPanelProps {
   portions: number;
   /** If true, show "per 100g" instead of "per portion" — requires `batchQty`. */
   per100g?: boolean;
-  /** Batch yield quantity (grams) — the basis for the per-100g calculation. */
+  /** Batch yield quantity — the basis for the per-100g calculation. */
   batchQty?: number;
+  /** The batch's unit. Without it the batch is taken to be in grams. */
+  batchUnit?: string;
 }
 
 export function NutritionPanel({
@@ -25,6 +27,7 @@ export function NutritionPanel({
   portions,
   per100g = false,
   batchQty,
+  batchUnit,
 }: NutritionPanelProps) {
   const getProduct = useProductStore((s) => s.getById);
   const getSubRecipe = useSubRecipeStore((s) => s.getById);
@@ -34,9 +37,9 @@ export function NutritionPanel({
   const nutrition = useMemo(() => {
     const sources = { getProduct, getSubRecipe };
     return per100g
-      ? deriveSubRecipeNutrition(lines, batchQty ?? 0, sources)
+      ? deriveSubRecipeNutrition(lines, batchQty ?? 0, sources, batchUnit)
       : deriveRecipeNutrition(lines, portions, sources);
-  }, [lines, portions, per100g, batchQty, getProduct, getSubRecipe]);
+  }, [lines, portions, per100g, batchQty, batchUnit, getProduct, getSubRecipe]);
 
   /*
    * Every imported ingredient arrived with no nutrition data, so this panel
@@ -78,8 +81,12 @@ export function NutritionPanel({
               // partial: a figure covering 2 of 9 ingredients is a floor, not a
               // total, and reads as a total unless it says otherwise.
               <p className="rounded-md bg-status-warning-soft px-3 py-2 text-xs text-foreground/80">
-                Based on {coverage.withData} of {coverage.total} ingredients —
-                the rest have no nutrition data, so these figures are a minimum.
+                Based on {coverage.withData} of {coverage.total} ingredients.{" "}
+                {coverage.unmeasured > 0 &&
+                  `${coverage.unmeasured} ${coverage.unmeasured === 1 ? "is" : "are"} measured by volume or count, which has no weight to read. `}
+                {coverage.total - coverage.withData - coverage.unmeasured > 0 &&
+                  `${coverage.total - coverage.withData - coverage.unmeasured} ${coverage.total - coverage.withData - coverage.unmeasured === 1 ? "has" : "have"} no nutrition data. `}
+                These figures are a minimum.
               </p>
             )}
 
