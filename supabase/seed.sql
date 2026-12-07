@@ -55,6 +55,43 @@ insert into organization_members (organization_id, user_id, role) values
   ('a7d63561-c014-53f4-9bd1-4273d5625836', '11111111-1111-4111-8111-111111111111', 'OWNER')
 on conflict (organization_id, user_id) do update set role = 'OWNER';
 
+-- Demo viewer -------------------------------------------------------------
+-- A read-only member, so the browser suite can check what a viewer is shown
+-- (IAM-008, tests/viewer.spec.ts) against the same venue the owner sees.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new,
+  email_change_token_current, email_change, phone_change,
+  phone_change_token, reauthentication_token
+) values (
+  '00000000-0000-0000-0000-000000000000',
+  '22222222-2222-4222-8222-222222222222', 'authenticated', 'authenticated', 'viewer@culinarycore.local',
+  crypt('demo-password-123', gen_salt('bf')),
+  now(), now(), now(),
+  '{"provider":"email","providers":["email"]}', '{}',
+  '', '', '', '', '', '', '', ''
+) on conflict (id) do nothing;
+
+insert into auth.identities (
+  provider_id, user_id, identity_data, provider,
+  last_sign_in_at, created_at, updated_at
+) values (
+  '22222222-2222-4222-8222-222222222222', '22222222-2222-4222-8222-222222222222',
+  jsonb_build_object('sub', '22222222-2222-4222-8222-222222222222', 'email', 'viewer@culinarycore.local', 'email_verified', true),
+  'email', now(), now(), now()
+) on conflict (provider, provider_id) do nothing;
+
+delete from organizations
+ where slug <> 'demo'
+   and id in (select organization_id from organization_members
+              where user_id = '22222222-2222-4222-8222-222222222222');
+
+insert into organization_members (organization_id, user_id, role) values
+  ('a7d63561-c014-53f4-9bd1-4273d5625836', '22222222-2222-4222-8222-222222222222', 'VIEWER')
+on conflict (organization_id, user_id) do update set role = 'VIEWER';
+
 -- Products
 insert into products (id, category, supplier, name, brand, pack_qty, pack_unit, units_per_pack, units_per_pack_unit, total_qty, total_unit, buying_price_per_pack, buying_price_per_unit, gross_price_per_unit, nett_price_per_unit, gross_qty, gross_unit, waste_qty, waste_unit, nett_qty, nett_unit, ref_percent, yield_percent, status, fat_g, carbs_g, protein_g, vit_a_mg, vit_c_mg, calcium_mg, iron_mg, sodium_mg, kcal, allergens, org_id) values
   ('0ea4c89b-e9b8-569c-a127-2085667cb022', 'Dairy', 'Dairy Supplier', 'Butter (Unsalted)', 'Lurpak', 1, 'blk', 10000, 'g', 10000, 'g', 755510, 75.55100, 75.55100, 75.55100, 1000, 'g', 0, 'g', 1000, 'g', 0, 100, 'ACTIVE', 81, 0.1, 0.9, 0.68, 0, 24, 0, 11, 717, '{"dairy"}', 'a7d63561-c014-53f4-9bd1-4273d5625836'),

@@ -7,7 +7,7 @@ import type { IngredientLine, RecipeStatus, Preparation, Recipe } from "@ccos/sh
 import { EMPTY_PREPARATION } from "@ccos/shared";
 import { useCatalogueLoaded } from "@/hooks/use-catalogue-loaded";
 import { PageHeader } from "@/components/layout/page-header";
-import { PermissionGate } from "@/components/shared/permission-gate";
+import { PermissionGate, useCanWrite } from "@/components/shared/permission-gate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,6 +109,8 @@ function RecipeDetailForm() {
   const [taxPercent, setTaxPercent] = useState(
     existing?.taxPercent ?? DEFAULT_TAX_PERCENT,
   );
+  // A viewer is offered nothing that adds, removes or reorders (IAM-008).
+  const canEdit = useCanWrite();
   const [lines, setLines] = useState<IngredientLine[]>(
     existing?.ingredientLines ?? [],
   );
@@ -445,11 +447,11 @@ function RecipeDetailForm() {
           {/* Ingredient lines */}
           <div>
             <h2 className="mb-3 text-sm font-medium">Ingredients</h2>
-            <IngredientLinesTable lines={lines} onChange={setLines} />
+            <IngredientLinesTable lines={lines} onChange={setLines} readOnly={!canEdit} />
 
           {/* Below the ingredients, because that is the order a sheet reads
               and the order someone writes a recipe in. */}
-          <MethodEditor value={preparation} onChange={setPreparation} />
+          <MethodEditor value={preparation} onChange={setPreparation} readOnly={!canEdit} />
           </div>
         </div>
 
