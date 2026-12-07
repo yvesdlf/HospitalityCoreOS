@@ -19,10 +19,13 @@
 -- percentages. A selling price is printed on the menu; the percentages are the
 -- chef's parameters, not money.
 --
--- The line tables are keyed on (parent, line_number), not on the line's id.
--- A save deletes a recipe's lines and inserts them again (apply_cascade, and
--- the editor), so a key on the line id would take the costs with it on every
--- save — and, worse, on a save by somebody who may not write them back.
+-- The line tables are keyed on (parent, line_number), not on the line's id,
+-- with a foreign key to that pair that cascades. A save deletes a recipe's
+-- lines and inserts them again (apply_cascade, and the editor), and the line
+-- costs go with them: they are rewritten by the same save (write_line_costs).
+-- A save by somebody who may not write them leaves the lines uncosted and the
+-- dish marked stale, which is the honest state — a figure kept from before
+-- would describe lines that are no longer there.
 --
 -- ── Who writes a cost ──────────────────────────────────────────────────────
 -- Costs are computed in the browser (engine/cost-engine.ts) and sent with the
@@ -668,8 +671,10 @@ begin
       'PRICE_MOVED'::public.notification_kind,
       case when moved > 0 then 'Price up ' else 'Price down ' end
         || abs(moved) || '% — ' || label,
-      label || ' moved from ' || previous || ' to ' || now_per_unit
-        || ' per unit, ' || moved || '%. Dishes using it have been re-costed.',
+      -- The figures stay out of the message. It goes to every chef, and a
+      -- notification is not behind the Costs section; the percentage says
+      -- what matters and the price is one click away for whoever may read it.
+      label || ' moved by ' || moved || '% per unit. Dishes using it have been re-costed.',
       'CHEF'::public.org_role,
       null,
       'product_suppliers',
@@ -738,6 +743,16 @@ begin
                  and public.can_write_section('SUPPLIERS', parent_org));
 
   if not allowed then
+    -- The stale mark is a write too. It is only the consequence of a save the
+    -- caller was entitled to make, so somebody who cannot edit the dish (or
+    -- the supplier link) does not get to flag it either.
+    if not public.can_write_section(
+             case when p_table = 'product_suppliers' then 'SUPPLIERS' else 'RECIPES' end,
+             parent_org) then
+      raise exception 'you do not have edit access to %',
+        case when p_table = 'product_suppliers' then 'Suppliers' else 'Recipes' end
+        using errcode = 'insufficient_privilege';
+    end if;
     if cost_table in ('recipe_costs', 'sub_recipe_costs') then
       execute format(
         'insert into public.%I (%I, org_id, needs_recost) values ($1, $2, true)
@@ -853,20 +868,24 @@ begin
      or public.can_write_section('COSTS', row_org) then
     return null;
   end if;
+  -- Only while the dish still exists. Deleting a dish deletes its lines by
+  -- cascade, and a stale mark for a dish that is gone would fail its own
+  -- parent lookup and take the delete down with it.
   execute format(
-    'insert into public.%I (%I, org_id, needs_recost) values ($1, $2, true)
-     on conflict (%I) do update set needs_recost = true',
-    tg_argv[0], tg_argv[1], tg_argv[1]) using parent, row_org;
+    'insert into public.%1$I (%2$I, org_id, needs_recost)
+     select $1, $2, true where exists (select 1 from public.%3$I where id = $1)
+     on conflict (%2$I) do update set needs_recost = true',
+    tg_argv[0], tg_argv[1], tg_argv[2]) using parent, row_org;
   return null;
 end;
 $$;
 
 create trigger recipe_lines_mark_stale
   after insert or update or delete on public.recipe_lines
-  for each row execute function public.lines_mark_parent_stale('recipe_costs', 'recipe_id');
+  for each row execute function public.lines_mark_parent_stale('recipe_costs', 'recipe_id', 'recipes');
 create trigger sub_recipe_lines_mark_stale
   after insert or update or delete on public.sub_recipe_lines
-  for each row execute function public.lines_mark_parent_stale('sub_recipe_costs', 'sub_recipe_id');
+  for each row execute function public.lines_mark_parent_stale('sub_recipe_costs', 'sub_recipe_id', 'sub_recipes');
 
 -- ── 7 · The cascade writes through the same door ───────────────────────────
 
@@ -1218,12 +1237,18 @@ begin
 
   if assignments is null then
     -- Nothing of the row's own to write, but the save is still a save of
-    -- this row at this version.
+    -- this row at this version, and it moves the version on: a second save
+    -- from the same stale screen must then be refused, as it would be had the
+    -- figures still been columns here.
     if p_expected_version is null then
-      return 1;
+      execute format('update public.%I set version = version + 1 where id = $1', p_table)
+        using p_id;
+    else
+      execute format(
+        'update public.%I set version = version + 1 where id = $1 and version = $2', p_table)
+        using p_id, p_expected_version;
     end if;
-    execute format('select count(*)::int from public.%I where id = $1 and version = $2', p_table)
-       into affected using p_id, p_expected_version;
+    get diagnostics affected = row_count;
     return affected;
   end if;
 
@@ -1240,3 +1265,44 @@ begin
   get diagnostics affected = row_count;
   return affected;
 end $$;
+
+-- ── 11 · A re-cost by a colleague still reaches an open screen ─────────────
+
+/*
+ * 0127 pushes a change to products, recipes and sub-recipes to every open
+ * catalogue. A re-cost now writes only the cost rows, so without these the
+ * figures on a colleague's screen would stay old until something else about
+ * the dish changed. Realtime applies RLS to each event, so a reader without
+ * Costs is sent nothing.
+ *
+ * Rewritten in full because the list is the whole of the function; 0127
+ * says to do exactly this when a table is added, and the realtime probe is
+ * the check that would see one lost.
+ */
+create or replace function public.publish_catalogue_changes()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  t text;
+  n integer := 0;
+begin
+  foreach t in array array['products', 'recipes', 'sub_recipes',
+                           'product_costs', 'recipe_costs', 'sub_recipe_costs'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+    execute format('alter table public.%I replica identity full', t);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+revoke all on function public.publish_catalogue_changes() from anon, authenticated;
+select public.publish_catalogue_changes();

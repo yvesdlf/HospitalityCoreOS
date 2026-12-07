@@ -188,6 +188,11 @@ begin
      and current_setting('ccos.seeding_access_for', true) = new.user_id::text then
     return new;
   end if;
+  -- The grants of somebody leaving the venue go with them (§5).
+  if tg_op = 'DELETE'
+     and current_setting('hcos.removing_member', true) = old.user_id::text then
+    return old;
+  end if;
 
   select s.granted_by_superior into by_superior
     from public.app_sections s where s.code = section;
@@ -216,6 +221,27 @@ begin
   is_owner := exists (
     select 1 from public.organization_members m
      where m.organization_id = row_org and m.user_id = caller and m.role = 'OWNER');
+
+  /*
+   * Taking access away is not what the rule guards. Removing somebody from
+   * the venue, or making them a viewer (0163 lowers their WRITE to READ),
+   * runs through this guard for every grant they hold, and an administrator
+   * who could do both before 0165 must still be able to: otherwise a member
+   * nobody's superior is around to downgrade keeps their costing until one
+   * is. So a removal, or a lowering of the same grant, is accepted from the
+   * superior, an owner, or anybody who may write Administration.
+   */
+  if tg_op = 'DELETE'
+     or (tg_op = 'UPDATE'
+         and new.user_id = old.user_id
+         and new.business_unit_id is not distinct from old.business_unit_id
+         and new.level < old.level) then
+    if is_owner
+       or public.can_write_section('ADMIN', row_org, row_unit)
+       or public.direct_superior_of(row_org, old.user_id) = caller then
+      return coalesce(new, old);
+    end if;
+  end if;
 
   for target in
     select distinct u from unnest(array[new.user_id, old.user_id]) as u where u is not null
@@ -249,3 +275,38 @@ begin
   return coalesce(new, old);
 end;
 $$;
+
+-- ── 5 · Somebody who leaves takes their grants with them ───────────────────
+
+/*
+ * Removing a member deleted their membership and left every row of theirs in
+ * member_access. Nothing read them while they were out, because every policy
+ * also asks for the venue. But admitting them again seeds by role with
+ * `on conflict do nothing`, so the old rows came back to life: a cook removed
+ * and re-invited would return holding the Costs (or Pay) their previous
+ * superior had granted, with nobody having granted it this time. Found
+ * writing 104's removal check, which expected the grants gone and found 20.
+ *
+ * The deletes are the venue's, not the remover's: an administrator removing
+ * somebody is not thereby their superior, so the guard is told this one
+ * person's rows are leaving, the same way 0081 tells it who is being seeded.
+ * The reason the removal carried (0158) is the reason logged for each revoke.
+ */
+create or replace function public.forget_member_access()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform set_config('hcos.removing_member', old.user_id::text, true);
+  delete from public.member_access
+   where org_id = old.organization_id and user_id = old.user_id;
+  perform set_config('hcos.removing_member', '', true);
+  return null;
+end;
+$$;
+
+create trigger organization_members_forget_access
+  after delete on public.organization_members
+  for each row execute function public.forget_member_access();
