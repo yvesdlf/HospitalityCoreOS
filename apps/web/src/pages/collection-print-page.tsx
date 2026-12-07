@@ -20,11 +20,13 @@ import { useRecipeStore } from "@/stores/recipe-store";
 import { fetchCollections } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { formatCurrency, formatPercent } from "@/lib/format";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { useNow } from "@/lib/today";
 import { VenueLogo } from "@/components/shared/venue-logo";
 import { useLocaleStore } from "@/stores/locale-store";
 
 export function CollectionPrintPage() {
+  const canSeeCosts = useCanSeeCosts();
   const { id } = useParams<{ id: string }>();
   /*
    * Read once, and the same value in both places on the sheet.
@@ -126,7 +128,7 @@ export function CollectionPrintPage() {
                     {formatCurrency(r.pricing.menuPrice)}
                   </td>
                   <td className="py-1.5 text-right tabular-nums">
-                    {formatPercent(r.pricing.foodCostPercent)}
+                    {canSeeCosts ? formatPercent(r.pricing.foodCostPercent) : "—"}
                   </td>
                 </tr>
               ))}

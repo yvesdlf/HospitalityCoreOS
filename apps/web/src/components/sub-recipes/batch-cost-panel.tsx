@@ -11,6 +11,7 @@ import {
 import { venue } from "@/lib/venue";
 import { formatPercent, formatWeight } from "@/lib/format";
 import { Calculator } from "lucide-react";
+import { HiddenCostsNotice, NeedsRecostNotice, useCanSeeCosts } from "@/components/shared/hidden-cost";
 
 interface BatchCostPanelProps {
   lines: IngredientLine[];
@@ -19,6 +20,8 @@ interface BatchCostPanelProps {
   wastePercent: number;
   inflationPercent: number;
   currency?: string;
+  /** The stored figures predate a change by somebody without Costs (0166). */
+  needsRecost?: boolean;
 }
 
 export function BatchCostPanel({
@@ -28,7 +31,9 @@ export function BatchCostPanel({
   wastePercent,
   inflationPercent,
   currency = venue().currency,
+  needsRecost,
 }: BatchCostPanelProps) {
+  const canSee = useCanSeeCosts();
   const summary = useMemo(() => {
     // Stored strings go straight to the engine, which parses exact decimals.
     const totalCost = calculateRecipeTotalCost(lines);
@@ -63,7 +68,13 @@ export function BatchCostPanel({
           Batch Cost
         </CardTitle>
       </CardHeader>
+      {!canSee ? (
+        <CardContent>
+          <HiddenCostsNotice />
+        </CardContent>
+      ) : (
       <CardContent className="space-y-2">
+        <NeedsRecostNotice show={needsRecost} />
         <Row label="Total cost">
           <CurrencyDisplay value={summary.totalCost} currency={currency} />
         </Row>
@@ -103,6 +114,7 @@ export function BatchCostPanel({
           />
         </Row>
       </CardContent>
+      )}
     </Card>
   );
 }

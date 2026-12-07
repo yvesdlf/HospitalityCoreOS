@@ -463,6 +463,7 @@ function RecipeDetailForm() {
             wastePercent={wastePercent}
             inflationPercent={inflationPercent}
             taxPercent={taxPercent}
+            needsRecost={existing?.needsRecost}
           />
           <NutritionPanel lines={lines} portions={yieldQty} />
           <AllergenPanel lines={lines} />

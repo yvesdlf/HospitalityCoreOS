@@ -320,11 +320,11 @@ function Analysis({ menu }: { menu: ReturnType<typeof engineerMenu> }) {
         <span>
           Total contribution{" "}
           <span className="font-medium text-foreground">
-            <CurrencyDisplay value={menu.totalContribution} />
+            <CurrencyDisplay cost value={menu.totalContribution} />
           </span>
         </span>
         <span>
-          Profitable above <CurrencyDisplay value={menu.averageContribution} />{" "}
+          Profitable above <CurrencyDisplay cost value={menu.averageContribution} />{" "}
           per plate, popular above{" "}
           {menu.popularityThresholdPercent.toFixed(1)}% of covers
         </span>
@@ -362,13 +362,13 @@ function Analysis({ menu }: { menu: ReturnType<typeof engineerMenu> }) {
                     {d.menuMixPercent.toFixed(1)}%
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    <CurrencyDisplay value={d.contributionMargin} />
+                    <CurrencyDisplay cost value={d.contributionMargin} />
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground">
                     {d.foodCostPercent.toFixed(1)}%
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">
-                    <CurrencyDisplay value={d.totalContribution} />
+                    <CurrencyDisplay cost value={d.totalContribution} />
                   </TableCell>
                 </TableRow>
               );

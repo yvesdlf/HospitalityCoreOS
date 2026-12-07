@@ -18,9 +18,14 @@ import { RecipeAllergenMatrix } from "@/components/recipes/recipe-allergen-matri
 import { nutritionCoverage, deriveRecipeNutrition } from "@/engine/nutrition-engine";
 import { resolveAllergens } from "@/lib/allergens";
 import { formatCurrency, formatPercent, formatNumber } from "@/lib/format";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { AllergenGlyph } from "@/components/shared/allergen-glyph";
 
 export function RecipeSheet({ recipe }: { recipe: Recipe }) {
+  const canSeeCosts = useCanSeeCosts();
+  // Zero is what a hidden cost arrives as; on paper that reads as free.
+  const costText = (v: Parameters<typeof formatCurrency>[0]) =>
+    canSeeCosts ? formatCurrency(v) : "—";
   const products = useProductStore((s) => s.products);
   const subRecipes = useSubRecipeStore((s) => s.subRecipes);
   const getProduct = useProductStore((s) => s.getById);
@@ -153,7 +158,7 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
                   )}
                 </td>
                 <td className="py-1.5 text-right tabular-nums">
-                  {formatCurrency(l.lineCost)}
+                  {costText(l.lineCost)}
                 </td>
               </tr>
             ))}
@@ -203,13 +208,13 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
           <h2 className="text-sm font-semibold uppercase tracking-wide">Cost</h2>
           <dl className="mt-2 space-y-1 text-sm">
             {[
-              ["Ingredients", formatCurrency(recipe.pricing.totalCost)],
-              ["Waste", formatCurrency(recipe.pricing.wasteAmount)],
-              ["Inflation", formatCurrency(recipe.pricing.inflationAmount)],
-              ["Total cost", formatCurrency(recipe.pricing.totalCog)],
+              ["Ingredients", costText(recipe.pricing.totalCost)],
+              ["Waste", costText(recipe.pricing.wasteAmount)],
+              ["Inflation", costText(recipe.pricing.inflationAmount)],
+              ["Total cost", costText(recipe.pricing.totalCog)],
               ["Menu price (excl. tax)", formatCurrency(recipe.pricing.menuPrice)],
               ["Guest price (incl. tax)", formatCurrency(recipe.pricing.priceInclTax)],
-              ["Food cost", formatPercent(recipe.pricing.foodCostPercent)],
+              ["Food cost", canSeeCosts ? formatPercent(recipe.pricing.foodCostPercent) : "—"],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{k}</dt>

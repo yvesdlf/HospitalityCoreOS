@@ -347,6 +347,7 @@ export function ProductsPage() {
                 {/* Unit Cost */}
                 <TableCell className="text-right">
                   <CurrencyDisplay
+                    cost
                     value={product.cost.nettPricePerUnit}
                     decimals={4}
                   />

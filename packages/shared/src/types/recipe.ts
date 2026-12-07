@@ -93,6 +93,12 @@ export interface SubRecipe {
 
   preparation: Preparation;
 
+  /**
+   * The figures were last written before something they depend on changed,
+   * by somebody without the Costs section (0166). Absent means current.
+   */
+  needsRecost?: boolean;
+
   version: number; // per SRS 4.16 Version Control & Audit
   createdAt: string;
   updatedAt: string;
@@ -162,6 +168,8 @@ export interface Recipe {
 
   preparation: Preparation;
 
+  /** See SubRecipe.needsRecost. */
+  needsRecost?: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;

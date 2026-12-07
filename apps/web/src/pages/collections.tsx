@@ -35,11 +35,13 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { createZip, downloadZip, safeFilename } from "@/lib/zip";
 import { renderRecipeSheet, renderSubRecipeSheet } from "@/lib/recipe-sheet";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 
 export function CollectionsPage() {
   const recipes = useRecipeStore((s) => s.recipes);
   const products = useProductStore((s) => s.products);
   const subRecipes = useSubRecipeStore((s) => s.subRecipes);
+  const canSeeCosts = useCanSeeCosts();
 
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,7 +133,7 @@ export function CollectionsPage() {
     const folder = safeFilename(active.name);
     const entries = activeRecipes.map((r) => ({
       name: `${folder}/${safeFilename(r.name)}.html`,
-      content: renderRecipeSheet(r, { products, subRecipes }),
+      content: renderRecipeSheet(r, { products, subRecipes, hideCosts: !canSeeCosts }),
     }));
 
     /*
@@ -146,13 +148,13 @@ export function CollectionsPage() {
     for (const sub of subRecipes.filter((s) => needed.has(s.id))) {
       entries.push({
         name: `${folder}/preparations/${safeFilename(sub.name)}.html`,
-        content: renderSubRecipeSheet(sub, { products, subRecipes }),
+        content: renderSubRecipeSheet(sub, { products, subRecipes, hideCosts: !canSeeCosts }),
       });
     }
     // An index, so the folder is navigable rather than a pile of files.
     entries.push({
       name: `${folder}/index.html`,
-      content: renderRecipeSheet(null, { products, subRecipes }, {
+      content: renderRecipeSheet(null, { products, subRecipes, hideCosts: !canSeeCosts }, {
         title: active.name,
         links: activeRecipes.map((r) => ({
           href: `${safeFilename(r.name)}.html`,

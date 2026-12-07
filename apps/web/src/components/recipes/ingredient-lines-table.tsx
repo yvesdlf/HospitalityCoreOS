@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useProductStore } from "@/stores/product-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { calculateLineCost } from "@/engine/cost-engine";
+import { HiddenCost, useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { COST_DECIMALS } from "@/lib/constants";
 import { Trash2 } from "lucide-react";
@@ -31,6 +32,7 @@ export function IngredientLinesTable({
   onChange,
   readOnly = false,
 }: IngredientLinesTableProps) {
+  const canSee = useCanSeeCosts();
   const getProduct = useProductStore((s) => s.getById);
   const getSubRecipe = useSubRecipeStore((s) => s.getById);
 
@@ -204,10 +206,12 @@ export function IngredientLinesTable({
                     same decimal separator as every other number on the page —
                     "120000.0000" beside "Rp 10.800,00" reads as unfinished.
                   */}
-                  {formatNumber(line.costPerUnit, 4)}
+                  {canSee ? formatNumber(line.costPerUnit, 4) : <HiddenCost />}
                 </TableCell>
                 <TableCell className="text-right tabular-nums font-medium">
-                  {formatCurrency(parseFloat(line.lineCost), undefined, COST_DECIMALS)}
+                  {canSee
+                    ? formatCurrency(parseFloat(line.lineCost), undefined, COST_DECIMALS)
+                    : <HiddenCost />}
                 </TableCell>
                 {!readOnly && (
                   <TableCell>

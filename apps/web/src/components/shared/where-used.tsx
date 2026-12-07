@@ -17,6 +17,7 @@ import { Network } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { whereUsed, type Draft, type UsedBy } from "@/engine/where-used";
 import { formatCurrency, formatPercent } from "@/lib/format";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { venue } from "@/lib/venue";
 import { useProductStore } from "@/stores/product-store";
 import { useRecipeStore } from "@/stores/recipe-store";
@@ -85,6 +86,7 @@ function howReached(direct: number, total: number): string {
 }
 
 function UsedList({ title, items, href }: { title: string; items: UsedBy[]; href: (id: string) => string }) {
+  const canSeeCosts = useCanSeeCosts();
   const currency = venue().currency;
   return (
     <div>
@@ -105,7 +107,8 @@ function UsedList({ title, items, href }: { title: string; items: UsedBy[]; href
                 </span>
               </div>
               <span className="shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                {moved ? (
+                {/* Without Costs every figure here is computed from zeros (IAM-003). */}
+                {!canSeeCosts ? null : moved ? (
                   <>
                     {/* Written as a signed amount, so the direction is in the
                         text and not only in a colour. */}

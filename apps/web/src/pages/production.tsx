@@ -603,7 +603,7 @@ function PullList({ plan }: { plan: ReturnType<typeof planProduction> }) {
         <span className="text-muted-foreground">
           {plan.pull.length} ingredients,{" "}
           <span className="font-medium text-foreground">
-            <CurrencyDisplay value={plan.totalCost} />
+            <CurrencyDisplay cost value={plan.totalCost} />
           </span>{" "}
           at current prices
         </span>
@@ -651,7 +651,7 @@ function PullList({ plan }: { plan: ReturnType<typeof planProduction> }) {
                   )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  <CurrencyDisplay value={l.estimatedCost} />
+                  <CurrencyDisplay cost value={l.estimatedCost} />
                 </TableCell>
               </TableRow>
             ))}
@@ -1103,7 +1103,7 @@ function RecordDialog({
 
           {proposal && proposal.consumption.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              <CurrencyDisplay value={completionCost({ ...proposal, consumption })} /> at
+              <CurrencyDisplay cost value={completionCost({ ...proposal, consumption })} /> at
               current prices. Every line below goes on the stock ledger as usage, so the
               shelf drops by what was really taken.
             </p>
@@ -1202,12 +1202,12 @@ function VarianceReport({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
               label="Used more than expected"
-              value={<CurrencyDisplay value={summary.overCost} />}
+              value={<CurrencyDisplay cost value={summary.overCost} />}
               detail={`${summary.over} ingredient${summary.over === 1 ? "" : "s"} over tolerance`}
             />
             <SummaryCard
               label="Net difference"
-              value={<CurrencyDisplay value={summary.netCost} />}
+              value={<CurrencyDisplay cost value={summary.netCost} />}
               detail="Overruns and shortfalls netted off — read it beside the figure on the left"
             />
             <SummaryCard
@@ -1291,7 +1291,7 @@ function VarianceReport({
                         {row.varianceCost === null ? (
                           "—"
                         ) : (
-                          <CurrencyDisplay value={row.varianceCost} />
+                          <CurrencyDisplay cost value={row.varianceCost} />
                         )}
                       </TableCell>
                       <TableCell>

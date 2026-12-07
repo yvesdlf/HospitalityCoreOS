@@ -186,10 +186,10 @@ export function SubRecipesPage() {
                     {formatWeight(sub.batchYield.qty, sub.batchYield.unit)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <CurrencyDisplay value={sub.totalCost} />
+                    <CurrencyDisplay cost value={sub.totalCost} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <CurrencyDisplay value={sub.costPerUnit} decimals={4} />
+                    <CurrencyDisplay cost value={sub.costPerUnit} decimals={4} />
                   </TableCell>
                 </TableRow>
               ))}

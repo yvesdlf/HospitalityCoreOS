@@ -60,7 +60,7 @@ ${
 ${sub.ingredientLines
   .map(
     (l) => `    <tr><td class="num">${esc(formatNumber(l.nettQty))} ${esc(l.nettUnit)}</td>` +
-      `<td>${esc(nameOf(l))}</td><td class="num">${esc(formatCurrency(l.lineCost))}</td></tr>`,
+      `<td>${esc(nameOf(l))}</td><td class="num">${esc(costText(sources, l.lineCost))}</td></tr>`,
   )
   .join("\n")}
   </tbody>
@@ -76,9 +76,9 @@ ${
 <h2>Batch cost</h2>
 <div class="cols">
   <dl>
-    <div><dt>Ingredients</dt><dd>${esc(formatCurrency(sub.totalCost))}</dd></div>
+    <div><dt>Ingredients</dt><dd>${esc(costText(sources, sub.totalCost))}</dd></div>
     <div><dt>Batch yield</dt><dd>${esc(formatNumber(sub.batchYield.qty))} ${esc(sub.batchYield.unit)}</dd></div>
-    <div><dt>Cost per unit</dt><dd>${esc(formatCurrency(sub.costPerUnit))}</dd></div>
+    <div><dt>Cost per unit</dt><dd>${esc(costText(sources, sub.costPerUnit))}</dd></div>
   </dl>
 </div>`,
   );
@@ -155,6 +155,16 @@ ${body}
 interface Sources {
   products: Product[];
   subRecipes: SubRecipe[];
+  /**
+   * The person exporting may not see costs (IAM-003). Their figures arrive as
+   * zero, and a printed "Rp 0" on a sheet that leaves the building is a false
+   * statement about the dish; a dash is not.
+   */
+  hideCosts?: boolean;
+}
+
+function costText(sources: Sources, v: Parameters<typeof formatCurrency>[0]): string {
+  return sources.hideCosts ? "—" : formatCurrency(v);
 }
 
 interface IndexOptions {
@@ -233,19 +243,19 @@ ${index.links
       (l) => `    <tr>
       <td class="num">${esc(formatNumber(l.nettQty))} ${esc(l.nettUnit)}</td>
       <td>${esc(nameOf(l))}${l.subRecipeId ? "*" : ""}</td>
-      <td class="num">${esc(formatCurrency(l.lineCost))}</td>
+      <td class="num">${esc(costText(sources, l.lineCost))}</td>
     </tr>`,
     )
     .join("\n");
 
   const cost = [
-    ["Ingredients", formatCurrency(recipe.pricing.totalCost)],
-    ["Waste", formatCurrency(recipe.pricing.wasteAmount)],
-    ["Inflation", formatCurrency(recipe.pricing.inflationAmount)],
-    ["Total cost", formatCurrency(recipe.pricing.totalCog)],
+    ["Ingredients", costText(sources, recipe.pricing.totalCost)],
+    ["Waste", costText(sources, recipe.pricing.wasteAmount)],
+    ["Inflation", costText(sources, recipe.pricing.inflationAmount)],
+    ["Total cost", costText(sources, recipe.pricing.totalCog)],
     ["Menu price (excl. tax)", formatCurrency(recipe.pricing.menuPrice)],
     ["Guest price (incl. tax)", formatCurrency(recipe.pricing.priceInclTax)],
-    ["Food cost", formatPercent(recipe.pricing.foodCostPercent)],
+    ["Food cost", sources.hideCosts ? "—" : formatPercent(recipe.pricing.foodCostPercent)],
   ]
     .map(([k, v]) => `    <div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
     .join("\n");

@@ -379,7 +379,7 @@ export function RecipeImportDialog() {
                       {r.lines.length}
                     </TableCell>
                     <TableCell className="text-right">
-                      <CurrencyDisplay value={r.totalCost} />
+                      <CurrencyDisplay cost value={r.totalCost} />
                     </TableCell>
                     <TableCell className="text-right">
                       {r.menuPrice ? (
