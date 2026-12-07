@@ -314,9 +314,17 @@ export function SettingsPage() {
                         {canManage && !i.acceptedAt && !i.revokedAt && (
                           <Button size="sm" variant="ghost"
                             onClick={async () => {
-                              await revokeInvitation(i.id);
-                              toast.success("Invitation revoked");
-                              await load();
+                              const reason = askChangeReason(`Withdraw the invitation to ${i.email}.`);
+                              if (!reason) { toast.info("Not withdrawn: withdrawing an invitation needs a reason"); return; }
+                              try {
+                                await revokeInvitation(i.id, reason);
+                                toast.success("Invitation revoked");
+                                await load();
+                              } catch (err) {
+                                toast.error("Could not revoke", {
+                                  description: err instanceof Error ? err.message : String(err),
+                                });
+                              }
                             }}>
                             Revoke
                           </Button>
@@ -450,9 +458,11 @@ function InviteDialog({ myRole, onClose, onDone }: {
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button disabled={!valid || busy} onClick={async () => {
+            const reason = askChangeReason(`Invite ${email.trim().toLowerCase()} as ${role.toLowerCase()}.`);
+            if (!reason) { toast.info("Not sent: an invitation needs a reason"); return; }
             setBusy(true);
             try {
-              await inviteToOrg(email, role);
+              await inviteToOrg(email, role, reason);
               toast.success(`${email.trim().toLowerCase()} invited`);
               await onDone();
             } catch (err) {

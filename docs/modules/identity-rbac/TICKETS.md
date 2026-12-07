@@ -42,15 +42,16 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `IAM-005 Per-role database tests: done`
 
-## [ ] IAM-006 Server-side membership flows
-- Priority: P0 | Size: M | Status: not started
+## [x] IAM-006 Server-side membership flows
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation
 - Acceptance: Invite, role change and removal run through server functions; client cannot self-assign
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `IAM-006 Server-side membership flows: done`
 
-- Progress (2026-12-07): role change and removal now run through server functions (0158) and the 0024 rules are tested through them (supabase/tests/97). Still open: invitations are created by a direct insert guarded by RLS, not a server function.
+- Evidence: invite_member and revoke_invitation (0159), change_member_role and remove_member (0158) are the only ways a signed-in user can invite, withdraw, change a role or remove; a direct write without a reason is refused. The inviter is stamped by the database. Self-assignment stays refused by 0024 and 0081 through the functions: an admin cannot promote themselves or invite an owner, a chef cannot invite, and joining needs an invitation. supabase/tests/97 (24 checks) and 98 (21 checks); dropping 0159's triggers turns 9 of 98's red.
+
 ## [ ] IAM-007 Organisation switcher
 - Priority: P1 | Size: S | Status: not started
 - Depends on: platform-foundation

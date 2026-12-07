@@ -5,7 +5,7 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done and verified. Agent
 | Module | Prefix | Phase | Depends on | Tickets | Done |
 |---|---|---|---|---|---|
 | [Platform foundation](platform-foundation/SPEC.md) | PLT | P1 Foundation | - | 10 | 4 |
-| [Identity, roles and permissions](identity-rbac/SPEC.md) | IAM | P1 Foundation | platform-foundation | 10 | 1 |
+| [Identity, roles and permissions](identity-rbac/SPEC.md) | IAM | P1 Foundation | platform-foundation | 10 | 2 |
 | [Audit and versioning](audit-versioning/SPEC.md) | AUD | P1 Foundation | platform-foundation, identity-rbac | 6 | 1 |
 | [Products and ingredients](products/SPEC.md) | PRD | P1 Foundation | platform-foundation, identity-rbac | 7 | 0 |
 | [Cost engine (Culinary Core OS module 1)](cost-engine/SPEC.md) | CST | P1 Foundation | platform-foundation | 10 | 1 |

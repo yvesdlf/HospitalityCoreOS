@@ -17,7 +17,7 @@
 | IAM-003 | Identity, roles and permissions | Cost and price isolation migrations | P0 | L | P1 Foundation | [ ] |
 | IAM-004 | Identity, roles and permissions | Payroll table isolation | P0 | L | P1 Foundation | [ ] |
 | IAM-005 | Identity, roles and permissions | Per-role database tests | P0 | L | P1 Foundation | [ ] |
-| IAM-006 | Identity, roles and permissions | Server-side membership flows | P0 | M | P1 Foundation | [ ] |
+| IAM-006 | Identity, roles and permissions | Server-side membership flows | P0 | M | P1 Foundation | [x] |
 | IAM-007 | Identity, roles and permissions | Organisation switcher | P1 | S | P1 Foundation | [ ] |
 | IAM-008 | Identity, roles and permissions | VIEWER UI | P0 | S | P1 Foundation | [ ] |
 | IAM-009 | Identity, roles and permissions | MFA and Apple sign-in | P1 | M | P1 Foundation | [ ] |

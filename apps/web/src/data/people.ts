@@ -65,26 +65,17 @@ export async function fetchInvitations(): Promise<Invitation[]> {
  * The database refuses an admin inviting an owner, so a rejection here is the
  * policy speaking and its message is worth showing as written.
  */
-export async function inviteToOrg(email: string, role: OrgRole): Promise<void> {
-  const db = requireSupabase();
-  const { data: auth } = await db.auth.getUser();
-  const { data: orgId, error: orgError } = await db.rpc("auth_default_org_id");
-  if (orgError) fail("inviteToOrg(org)", orgError);
-  const { error } = await db.from("organization_invitations").insert({
-    organization_id: orgId,
-    email: email.trim().toLowerCase(),
-    role,
-    invited_by: auth.user?.id ?? null,
-    invited_by_email: auth.user?.email ?? null,
+export async function inviteToOrg(email: string, role: OrgRole, reason: string): Promise<void> {
+  // invite_member (0159) stamps the venue and the inviter itself; the client
+  // used to send both, and nothing checked the inviter it claimed.
+  const { error } = await requireSupabase().rpc("invite_member", {
+    p_email: email, p_role: role, p_reason: reason,
   });
   if (error) fail("inviteToOrg", error);
 }
 
-export async function revokeInvitation(id: string): Promise<void> {
-  const { error } = await requireSupabase()
-    .from("organization_invitations")
-    .update({ revoked_at: new Date().toISOString() })
-    .eq("id", id);
+export async function revokeInvitation(id: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("revoke_invitation", { p_id: id, p_reason: reason });
   if (error) fail("revokeInvitation", error);
 }
 

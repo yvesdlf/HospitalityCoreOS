@@ -507,8 +507,10 @@ export function AdministrationPage() {
                             variant="ghost"
                             disabled={!canAdminister}
                             onClick={async () => {
+                              const reason = askChangeReason(`Withdraw the invitation to ${i.email}.`);
+                              if (!reason) { toast.info("Not withdrawn: withdrawing an invitation needs a reason"); return; }
                               try {
-                                await revokeInvitation(i.id);
+                                await revokeInvitation(i.id, reason);
                                 toast.success("Invitation revoked");
                                 await load();
                               } catch (err) {
@@ -994,9 +996,11 @@ function InviteDialog({
   const [sending, setSending] = useState(false);
 
   async function send() {
+    const reason = askChangeReason(`Invite ${email.trim().toLowerCase()} as ${role.toLowerCase()}.`);
+    if (!reason) { toast.info("Not sent: an invitation needs a reason"); return; }
     setSending(true);
     try {
-      await inviteToOrg(email.trim(), role);
+      await inviteToOrg(email.trim(), role, reason);
       toast.success("Invitation sent", {
         description: `${email} can now sign up and join this venue.`,
       });
