@@ -9,8 +9,9 @@ pnpm workspace · React 18 · TypeScript · Vite 5 · Tailwind CSS 4 · Supabase
 ```
 apps/web/          the web app
 packages/shared/   framework-free shared code (@hcos/shared)
+packages/tokens/   design tokens, generated tokens.css, contrast tests (@hcos/tokens)
 supabase/          local Supabase config and migrations
-docs/              decisions and progress
+docs/              module specs (docs/modules), decisions and progress
 ```
 
 ## Getting started

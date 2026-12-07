@@ -1,1 +1,8 @@
 @import "tailwindcss";
+@import "@hcos/tokens/tokens.css";
+
+html {
+  font-family: var(--font-sans);
+  background: var(--color-canvas-base);
+  color: var(--color-text-primary);
+}

@@ -19,10 +19,11 @@ Ideas from open-source projects are welcome; their code is not copied in.
 | eslint-plugin-react-refresh | apps/web (dev) | Fast refresh safety | MIT |
 | globals | apps/web (dev) | Browser globals for ESLint | MIT |
 | tailwindcss | apps/web (dev) | CSS framework | MIT |
-| typescript | apps/web, packages/shared (dev) | Type checker | Apache-2.0 |
+| typescript | apps/web, packages/shared, packages/tokens (dev) | Type checker | Apache-2.0 |
 | typescript-eslint | apps/web (dev) | TypeScript rules for ESLint | MIT |
+| @types/node | packages/tokens (dev) | Node types for the CSS generator and tests | MIT |
 | vite | apps/web (dev) | Dev server and bundler | MIT |
-| vitest | apps/web (dev) | Unit test runner | MIT |
+| vitest | apps/web, packages/tokens (dev) | Unit test runner | MIT |
 
 ## CI actions
 | Action | Why | Licence |
