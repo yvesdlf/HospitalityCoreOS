@@ -7,6 +7,7 @@ Ideas from open-source projects are welcome; their code is not copied in.
 | Package | Used in | Why | Licence |
 |---|---|---|---|
 | @supabase/supabase-js | apps/web | Supabase client (auth, Postgres, storage) | MIT |
+| @sentry/react | apps/web | Error tracking, loaded only when VITE_SENTRY_DSN is set (PLT-009) | MIT |
 | i18next | apps/web | Translation runtime (PLT-006) | MIT |
 | react-i18next | apps/web | React bindings for i18next | MIT |
 | react | apps/web | UI library | MIT |

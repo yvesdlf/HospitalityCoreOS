@@ -66,8 +66,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PLT-008 Capacitor iOS shell: done`
 
-## [ ] PLT-009 Observability
-- Priority: P1 | Size: S | Status: not started
+## [x] PLT-009 Observability
+- Priority: P1 | Size: S | Status: done
 - Depends on: none
 - Acceptance: Error tracking and correlation IDs on API and Edge Functions
 - Tests: unit tests; RLS tests if a table is touched
