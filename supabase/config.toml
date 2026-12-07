@@ -1,0 +1,21 @@
+# Local Supabase config. Ports are offset from CulinaryCoreOS (5432x) so both stacks can run at once.
+project_id = "hospitalitycoreos"
+
+[api]
+enabled = true
+port = 55321
+
+[db]
+port = 55322
+shadow_port = 55320
+
+[studio]
+enabled = true
+port = 55323
+
+[inbucket]
+enabled = true
+port = 55324
+
+[analytics]
+enabled = false

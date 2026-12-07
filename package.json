@@ -1,0 +1,15 @@
+{
+  "name": "hospitalitycoreos",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Hospitality Core OS (HCOS): hospitality operating platform. Working name.",
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test"
+  },
+  "engines": { "node": ">=20" }
+}
