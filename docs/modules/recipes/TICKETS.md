@@ -18,7 +18,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-002 Ingredient line grid: done`
 
-## [ ] RCP-003 Cost summary panel
+## [x] RCP-003 Cost summary panel
 - Priority: P0 | Size: M | Status: not started
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Matches Appendix A.3 examples; colour bands for food cost

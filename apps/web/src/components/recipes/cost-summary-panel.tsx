@@ -5,16 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { FoodCostIndicator } from "@/components/shared/food-cost-indicator";
 import { COST_DECIMALS } from "@/lib/constants";
-import {
-  calculateRecipeTotalCost,
-  calculatePercentAmount,
-  calculateTotalCog,
-  calculatePriceInclTax,
-  calculateFoodCostPercent,
-  calculateContributionMargin,
-  calculateRecommendedPrice,
-  roundToNearest,
-} from "@/engine/cost-engine";
+import { summariseRecipeCost } from "@/engine/cost-summary";
 import { priceRoundingStep } from "@/lib/constants";
 import { venue } from "@/lib/venue";
 import { useFoodCostTarget } from "@/stores/venue-store";
@@ -41,48 +32,18 @@ export function CostSummaryPanel({
 }: CostSummaryPanelProps) {
   const { target } = useFoodCostTarget();
   const summary = useMemo(() => {
-    // Pass the stored strings straight through — the engine parses them as
+    // The stored strings go straight through — the engine parses them as
     // exact decimals, so nothing goes via float on the way in.
-    const totalCost = calculateRecipeTotalCost(lines);
-    const wasteAmount = calculatePercentAmount(totalCost, wastePercent);
-    const inflationAmount = calculatePercentAmount(totalCost, inflationPercent);
-    const totalWithMargin = calculateTotalCog(
-      totalCost,
-      wastePercent,
-      inflationPercent,
-    );
-    const priceInclTax = calculatePriceInclTax(menuPrice, taxPercent);
-    const foodCostPercent = calculateFoodCostPercent(totalWithMargin, menuPrice);
-    const contributionMargin = calculateContributionMargin(
-      menuPrice,
-      totalWithMargin,
-    );
-    // Suggested prices are rounded for the currency (to the thousand in
-    // rupiah, the half-unit otherwise) — they are a starting point for setting
-    // a menu price, and menus are quoted in round numbers. The first is at the
-    // venue's own target; 30% stays as the conventional ceiling to compare.
-    const step = priceRoundingStep(currency);
-    const recommended25 = roundToNearest(
-      calculateRecommendedPrice(totalWithMargin, target),
-      step,
-    );
-    const recommended30 = roundToNearest(
-      calculateRecommendedPrice(totalWithMargin, 30),
-      step,
-    );
-
+    const s = summariseRecipeCost({
+      lines, menuPrice, wastePercent, inflationPercent, taxPercent,
+      targetPercent: target, priceStep: priceRoundingStep(currency),
+    });
     return {
-      totalCost,
-      wasteAmount,
-      inflationAmount,
-      marginAmount: totalWithMargin.minus(totalCost),
-      totalWithMargin,
+      ...s,
+      marginAmount: s.totalWithMargin.minus(s.totalCost),
       priceExclVat: menuPrice,
-      priceInclTax,
-      foodCostPercent,
-      contributionMargin,
-      recommended25,
-      recommended30,
+      recommended25: s.recommendedAtTarget,
+      recommended30: s.recommendedAt30,
     };
   }, [lines, menuPrice, wastePercent, inflationPercent, taxPercent, target, currency]);
 
