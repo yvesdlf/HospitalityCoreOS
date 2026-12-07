@@ -38,6 +38,8 @@ select (select count(*) from pg_class where relnamespace = 'public'::regnamespac
   as schema_at_start \gset
 
 begin;
+-- These grants set up the scenario, so they carry a reason the way Settings does (0158).
+select set_config('hcos.change_reason', 'T-test scenario', true);
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 
 select '── contract: the department is one row ──────────────────────────';

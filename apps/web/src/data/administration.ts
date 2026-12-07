@@ -142,13 +142,17 @@ export async function setSectionAccess(
   userId: string,
   sectionCode: string,
   level: AccessLevel,
-  businessUnitId: string | null = null,
+  businessUnitId: string | null,
+  reason: string,
 ): Promise<void> {
+  // The five-argument form (0158) logs the change with its reason; the
+  // database refuses a grant or revoke from a person without one.
   const { error } = await requireSupabase().rpc("set_section_access", {
     p_user: userId,
     p_section: sectionCode,
     p_level: level,
     p_unit: businessUnitId,
+    p_reason: reason,
   });
   if (error) fail("setSectionAccess", error);
 }

@@ -119,28 +119,23 @@ export async function acceptInvitation(id: string): Promise<void> {
   if (error) fail("acceptInvitation", error);
 }
 
-/** Change somebody's role. Guarded by trigger — see migration 0024. */
-export async function setMemberRole(userId: string, role: OrgRole): Promise<void> {
-  const db = requireSupabase();
-  const { data: orgId, error: orgError } = await db.rpc("auth_default_org_id");
-  if (orgError) fail("setMemberRole(org)", orgError);
-  const { error } = await db
-    .from("organization_members")
-    .update({ role })
-    .eq("user_id", userId)
-    .eq("organization_id", orgId);
+/**
+ * Change somebody's role. Runs through change_member_role (0158), which logs
+ * who did it and why; 0024's trigger still decides whether it is allowed.
+ * A direct UPDATE is refused without a reason, so there is no other way in.
+ */
+export async function setMemberRole(userId: string, role: OrgRole, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("change_member_role", {
+    p_user: userId, p_role: role, p_reason: reason,
+  });
   if (error) fail("setMemberRole", error);
 }
 
-export async function removeMember(userId: string): Promise<void> {
-  const db = requireSupabase();
-  const { data: orgId, error: orgError } = await db.rpc("auth_default_org_id");
-  if (orgError) fail("removeMember(org)", orgError);
-  const { error } = await db
-    .from("organization_members")
-    .delete()
-    .eq("user_id", userId)
-    .eq("organization_id", orgId);
+/** Remove somebody from the venue, saying why (0158). */
+export async function removeMember(userId: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("remove_member", {
+    p_user: userId, p_reason: reason,
+  });
   if (error) fail("removeMember", error);
 }
 

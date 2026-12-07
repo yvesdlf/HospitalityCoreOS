@@ -6,6 +6,8 @@
 -- ---------------------------------------------------------------------------
 
 begin;
+-- These grants set up the scenario, so they carry a reason the way Settings does (0158).
+select set_config('hcos.change_reason', 'T-test scenario', true);
 
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
