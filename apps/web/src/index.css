@@ -1,1 +1,377 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ---------------------------------------------------------------------------
+   CulinaryCoreOS design tokens — Design Bible §3
+   ---------------------------------------------------------------------------
+   Semantic tokens only in feature code (Bible §3.1, §14.5, §18.3). The
+   primitive palette exists solely to build these; never reach past a semantic
+   name to a raw hex or a Tailwind palette class like `text-amber-700`.
+
+   Typography (§4): SF Pro where licensed on Apple platforms, Inter as the
+   cross-platform fallback. Inter is what actually ships until an SF Pro
+   licence decision is made.
+
+   Note the navigation surface is deliberately dark in BOTH themes — Graphite
+   900 in light mode, per the primitive palette's "Light-theme navigation".
+   --------------------------------------------------------------------------- */
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: "SF Pro Display", "SF Pro Text", 'Inter Variable', Inter,
+      ui-sans-serif, system-ui, sans-serif;
+
+    /* shadcn aliases, mapped onto the semantic tokens (§3.5) */
+    --color-background: var(--surface-base);
+    --color-foreground: var(--text-primary);
+    --color-card: var(--surface-raised);
+    --color-card-foreground: var(--text-primary);
+    --color-popover: var(--surface-overlay);
+    --color-popover-foreground: var(--text-primary);
+    --color-primary: var(--action-primary);
+    --color-primary-foreground: var(--text-inverse);
+    --color-secondary: var(--action-secondary);
+    --color-secondary-foreground: var(--text-primary);
+    --color-muted: var(--surface-muted);
+    --color-muted-foreground: var(--text-secondary);
+    --color-accent: var(--surface-muted);
+    --color-accent-foreground: var(--text-primary);
+    --color-destructive: var(--status-danger);
+    --color-border: var(--border-subtle);
+    --color-input: var(--border-subtle);
+    --color-ring: var(--action-primary);
+
+    /* Status — each carries a foreground, a soft fill and a border so a badge
+       never has to reach for a raw palette value (§7 "not colour alone" still
+       applies: pair these with text or an icon). */
+    --color-status-success: var(--status-success);
+    --color-status-success-soft: var(--status-success-soft);
+    --color-status-success-border: var(--status-success-border);
+    --color-status-warning: var(--status-warning);
+    --color-status-warning-soft: var(--status-warning-soft);
+    --color-status-warning-border: var(--status-warning-border);
+    --color-status-danger: var(--status-danger);
+    --color-status-danger-soft: var(--status-danger-soft);
+    --color-status-danger-border: var(--status-danger-border);
+    --color-status-info: var(--status-info);
+    --color-status-info-soft: var(--status-info-soft);
+    --color-status-info-border: var(--status-info-border);
+    --color-status-neutral: var(--text-secondary);
+    --color-status-neutral-soft: var(--surface-muted);
+    --color-status-neutral-border: var(--border-subtle);
+    --color-ai-accent: var(--ai-accent);
+
+    /* Module markers (§3.3) — classification aid, never the sole meaning */
+    --color-module-recipes: #6f8a68;
+    --color-module-ingredients: #78826a;
+    --color-module-subrecipes: #5e7461;
+    --color-module-inventory: #3a6ea5;
+    --color-module-purchasing: #b86b4b;
+    --color-module-production: #7c3a3a;
+    --color-module-reports: #5d5faf;
+    --color-module-ai: #a97d2d;
+
+    --color-text-muted: var(--text-muted);
+    --color-border-strong: var(--border-strong);
+
+    --color-sidebar: var(--surface-nav);
+    --color-sidebar-foreground: var(--nav-text);
+    --color-sidebar-muted: var(--nav-text-muted);
+    --color-sidebar-primary: var(--action-primary);
+    --color-sidebar-primary-foreground: var(--text-inverse);
+    --color-sidebar-accent: var(--nav-accent);
+    --color-sidebar-accent-foreground: var(--nav-text);
+    --color-sidebar-border: var(--nav-border);
+    --color-sidebar-ring: var(--action-primary);
+
+    --color-chart-1: var(--module-recipes);
+    --color-chart-2: #3a6ea5;
+    --color-chart-3: #b86b4b;
+    --color-chart-4: #5d5faf;
+    --color-chart-5: #a97d2d;
+
+    /* Elevation (DOC4 Appendix A, `--cc-shadow-sm` … `-xl`).
+       Four steps were specified and none of them were ever wired up, so the
+       whole app was flat and every surface read as the same sheet of paper.
+       Mapped onto Tailwind's own `shadow-*` names deliberately: the popovers,
+       sheets and menus that already say `shadow-md` then move onto the
+       specified scale instead of the framework default, which is the only way
+       elevation stays one system rather than two. Indirected through
+       `--elevation-*` so each theme can carry its own values. */
+    --shadow-sm: var(--elevation-sm);
+    --shadow-md: var(--elevation-md);
+    --shadow-lg: var(--elevation-lg);
+    --shadow-xl: var(--elevation-xl);
+
+    /* Radius (§5): 12 px controls, 16 px dialogs */
+    --radius-sm: calc(var(--radius) * 0.66);
+    --radius-md: calc(var(--radius) * 0.83);
+    --radius-lg: var(--radius);
+    --radius-xl: 1rem;
+    --radius-2xl: 1.25rem;
+    --radius-3xl: 1.5rem;
+    --radius-4xl: 2rem;
+}
+
+:root {
+    /* Surfaces.
+       Ivory 50 sat at 1,07:1 against a white card, which is below the point
+       where an eye separates two planes — so a page of cards read as one flat
+       sheet and no amount of border work fixed it. Deepened and warmed to
+       1,13:1, matching the separation the dark theme already had. Still not
+       pure white anywhere on the page, which is DDL-0001's actual point. */
+    --surface-base: #f4f1ea;      /* Ivory 100 — DDL-0001, not pure white */
+    --surface-raised: #ffffff;
+    --surface-overlay: #ffffff;
+    /* Follows the page down, or a hover fill stops registering as one. */
+    --surface-muted: #e9e5da;
+    --surface-nav: #1f2428;       /* Graphite 900 */
+
+    /* Text */
+    --text-primary: #222222;
+    /* Darkened three times now, every time for the same reason. The first pass
+       cleared the page background at 4,65:1; muted surfaces are darker still
+       (a selected command item or an inactive tab), where it fell to 4,29:1;
+       and the third was this commit deepening the page under it. Tuning a
+       token against one background only holds until the background moves. */
+    --text-secondary: #5a6170;    /* 5,51:1 on page, 6,22:1 on raised,
+                                     4,94:1 on muted */
+    --text-muted: #8a9099;
+    --text-inverse: #ffffff;
+
+    /* Avatar tints.
+       Six, because one tint for everybody was the honest answer at the time
+       and not the right one: a rota of forty is forty identical grey discs and
+       the eye gets no help at all. The objection that blocked it was real and
+       is answered rather than ignored — these are not the status families, so
+       a disc beside somebody's name cannot read as a statement about them, and
+       they are desaturated far enough to look like paper rather than signal.
+       The initials carry 10,1:1 to 10,7:1 against #222222 here, measured
+       rather than eyeballed. The disc itself sits at about 1,5:1 against a
+       raised surface, which is deliberate: it is aria-hidden decoration beside
+       a name that is always rendered, so 1.4.11 does not apply to it — what
+       has to be legible is the two letters, and they are. */
+    --avatar-tint-1: #c7d0dc;     /* slate   10,22:1 */
+    --avatar-tint-2: #dbc9d8;     /* plum    10,12:1 */
+    --avatar-tint-3: #c2d8d4;     /* teal    10,66:1 */
+    --avatar-tint-4: #d3d6c0;     /* olive   10,72:1 */
+    --avatar-tint-5: #e0cdc2;     /* clay    10,36:1 */
+    --avatar-tint-6: #d6d2cb;     /* stone   10,56:1 */
+
+    /* Borders, warmed to the new ground. A blue-grey rule on warm ivory reads
+       as a different design system wandering in. */
+    --border-subtle: #e4dfd3;
+    --border-strong: #b7b0a3;
+
+    /* Actions — DDL-0002, accessible sage, taken a step towards forest. Sage
+       at #5a7554 was 4,77:1 on the old ivory; the deeper ground took it to
+       4,50:1, and `text-primary` is a link style on buttons and badges, so it
+       is body text and has to clear 4,5:1 with room to spare, not exactly. */
+    --action-primary: #536e4d;
+    --action-secondary: #ffffff;
+
+    /* Status. The darkened variants are the Bible's accessible text values.
+       Success, warning and info were each between 4,77:1 and 4,96:1 on the old
+       page background — all three would have crossed under on the new one, so
+       each is darkened by roughly the amount the background moved. Danger was
+       already far enough clear to leave alone. */
+    --status-success: #31704a;      /* darkened from Forest 650 for §12 */
+    --status-success-soft: #eaf4ee;
+    --status-success-border: #b9dcc7;
+    --status-warning: #8d5d00;      /* darkened from Amber 700 for §12 */
+    --status-warning-soft: #faf1de;
+    --status-warning-border: #e6cf9c;
+    --status-danger: #b33737;
+    --status-danger-soft: #f9eaea;
+    --status-danger-border: #e5b4b4;
+    --status-info: #366a9e;
+    --status-info-soft: #e9f0f7;
+    --status-info-border: #b6cde4;
+    --ai-accent: #a97d2d;
+
+    /* Navigation is dark in light mode, so it carries its own text tokens. */
+    --nav-text: #f2f2f0;
+    /* Light-theme --text-secondary is 3.24:1 on graphite; nav needs its own. */
+    --nav-text-muted: #878c91;
+    --nav-accent: #2c3238;
+    --nav-border: #333a41;
+
+    --module-recipes: #6f8a68;
+    --radius: 0.75rem;            /* 12 px */
+
+    /* DOC4 Appendix A verbatim. The token this replaces, --shadow-raised, was
+       defined in both themes and referenced by nothing — a second elevation
+       idea that never shipped, which is how the app ended up flat while the
+       specification said otherwise. */
+    --elevation-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+    --elevation-md: 0 4px 12px rgb(0 0 0 / 0.08);
+    --elevation-lg: 0 8px 24px rgb(0 0 0 / 0.12);
+    --elevation-xl: 0 16px 48px rgb(0 0 0 / 0.16);
+}
+
+.dark {
+    /* The same move as the light theme, in the direction dark mode allows:
+       the page drops rather than the card rising, because there is no headroom
+       above #232323 that does not start looking like a lit surface. Both
+       neutrals carry a trace of warmth so the two themes are recognisably the
+       same product, which is all "the dark-mode equivalent of warm off-white"
+       can honestly mean — a dark page cannot be warm by being lighter. */
+    --surface-base: #141312;
+    --surface-raised: #201f1d;
+    --surface-overlay: #282624;
+    --surface-muted: #262422;
+    --surface-nav: #0d0c0b;
+
+    --text-primary: #f7f7f7;
+    --text-secondary: #b4b4b4;
+    --text-muted: #8e8e8e;
+    --text-inverse: #141312;
+
+    /* The same six, dropped rather than darkened towards their own hue, so a
+       person keeps the same tint across both themes. 11,4:1 to 12,2:1 for the
+       initials against #f7f7f7, measured. */
+    --avatar-tint-1: #2b3440;     /* slate   11,75:1 */
+    --avatar-tint-2: #3a2d38;     /* plum    12,16:1 */
+    --avatar-tint-3: #23383a;     /* teal    11,54:1 */
+    --avatar-tint-4: #343722;     /* olive   11,43:1 */
+    --avatar-tint-5: #3d2e26;     /* clay    12,12:1 */
+    --avatar-tint-6: #35312c;     /* stone   12,05:1 */
+
+    --border-subtle: #37342f;
+    --border-strong: #6b655c;
+
+    --action-primary: #8fad89;
+    --action-secondary: #201f1d;  /* tracks --surface-raised */
+
+    /* Dark mode is a full theme, not an inversion (§14) — the soft fills are
+       re-derived against the dark surface rather than lightened. */
+    --status-success: #6fb886;
+    --status-success-soft: #1b2a21;
+    --status-success-border: #2f4a39;
+    --status-warning: #e0b24c;
+    --status-warning-soft: #2b2314;
+    --status-warning-border: #4d3f1f;
+    --status-danger: #e07171;
+    --status-danger-soft: #2c1b1b;
+    --status-danger-border: #4d2f2f;
+    --status-info: #79aad8;
+    --status-info-soft: #182430;
+    --status-info-border: #2c4257;
+    --ai-accent: #d6b369;
+
+    --nav-text: #f2f2f0;
+    --nav-text-muted: #9a9a9a;
+    --nav-accent: #1c1b19;
+    --nav-border: #292725;
+
+    --module-recipes: #8fad89;
+
+    /* Same four steps, same geometry, re-derived alpha — black at 5% over a
+       near-black page is nothing at all, so the light values would have left
+       dark mode flat while the stylesheet claimed otherwise. Dark mode is a
+       full theme, not an inversion (§14). */
+    --elevation-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --elevation-md: 0 4px 12px rgb(0 0 0 / 0.5);
+    --elevation-lg: 0 8px 24px rgb(0 0 0 / 0.6);
+    --elevation-xl: 0 16px 48px rgb(0 0 0 / 0.7);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+
+  /* The costing grids are dense and every digit matters. The native number
+     spinner appears on hover and overlays the value, clipping figures like
+     batch yields. Suppress it — these fields are typed, not stepped. */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  /* Quantities, costs and percentages use tabular figures (§4). */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Print — DOC4 §11.3
+ * ---------------------------------------------------------------------------
+ * A recipe sheet goes on a pass or into a folder, so the page has to become a
+ * document: no sidebar, no header, no toolbars, and ink kept for the content.
+ * Screen surfaces are re-derived rather than inverted — a card with a tinted
+ * fill costs a kitchen printer a page of toner and reads worse than plain.
+ * ------------------------------------------------------------------------ */
+@media print {
+  /* Navigation chrome. The sidebar and header are structural, so they are
+     hidden by role rather than by a class that a refactor could rename. */
+  [data-slot="sidebar"],
+  [data-slot="sidebar-wrapper"] > [data-sidebar],
+  header,
+  nav[aria-label*="pagination" i],
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* Whatever the layout was doing on screen, on paper it is one column. */
+  html,
+  body,
+  #root,
+  main {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  /* Ink, not fills. */
+  * {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* A rule survives photocopying; a 1px tint does not. */
+  table,
+  th,
+  td {
+    border-color: #000 !important;
+  }
+
+  /* Keep a section and its heading together, and never break a row. */
+  h1,
+  h2 {
+    break-after: avoid-page;
+  }
+  tr,
+  li {
+    break-inside: avoid;
+  }
+
+  /* A link's target is invisible on paper, so print it once, after the text. */
+  a[href^="/"]::after {
+    content: "";
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}

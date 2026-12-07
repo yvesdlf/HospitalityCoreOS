@@ -1,0 +1,152 @@
+{
+ "source": "generic-cogs.xlsx (made up by scripts/make-generic-cogs-workbook.ts)",
+ "note": "Golden master for the cost engine, laid out as the venue's COGS workbook is, with invented products, prices and dishes. Generic Lemon Tart carries a line formula that multiplies another row's quantity, and is expected to diverge.",
+ "params": {
+  "subRecipeWastePercent": 5,
+  "wastePercent": 4,
+  "inflationPercent": 4,
+  "marginPercent": 24,
+  "taxMultiplier": 1.21
+ },
+ "dishes": [
+  {
+   "name": "Generic Fish Plate",
+   "section": "Mains",
+   "menuPrice": 150000,
+   "statedCostPercent": 0.275145,
+   "statedIngredientCost": 39684.375,
+   "statedWasteAllowance": 1587.375,
+   "statedTotalCost": 41271.75,
+   "lines": [
+    {
+     "ingredient": "Generic White Fish",
+     "qty": 0.18,
+     "unit": "KG",
+     "costPerUnit": 200000,
+     "lineTotal": 36000
+    },
+    {
+     "ingredient": "Generic White Wine Butter Sauce",
+     "qty": 0.05,
+     "unit": "KG",
+     "costPerUnit": 61687.49999999999,
+     "lineTotal": 3084.375
+    },
+    {
+     "ingredient": "Generic Lemon",
+     "qty": 0.02,
+     "unit": "KG",
+     "costPerUnit": 30000,
+     "lineTotal": 600
+    }
+   ]
+  },
+  {
+   "name": "Generic Velouté Bowl",
+   "section": "Starters",
+   "menuPrice": 90000,
+   "statedCostPercent": 0.39700555555555556,
+   "statedIngredientCost": 34356.25,
+   "statedWasteAllowance": 1374.25,
+   "statedTotalCost": 35730.5,
+   "lines": [
+    {
+     "ingredient": "Generic Fish Velouté",
+     "qty": 0.25,
+     "unit": "KG",
+     "costPerUnit": 134925,
+     "lineTotal": 33731.25
+    },
+    {
+     "ingredient": "Generic Onion",
+     "qty": 0.05,
+     "unit": "KG",
+     "costPerUnit": 12500,
+     "lineTotal": 625
+    }
+   ]
+  },
+  {
+   "name": "Generic Herb Toast",
+   "section": "Starters",
+   "menuPrice": 50000,
+   "statedCostPercent": 0.0624,
+   "statedIngredientCost": 3000,
+   "statedWasteAllowance": 120,
+   "statedTotalCost": 3120,
+   "lines": [
+    {
+     "ingredient": "Generic Flour",
+     "qty": 0.1,
+     "unit": "KG",
+     "costPerUnit": 25000,
+     "lineTotal": 2500
+    },
+    {
+     "ingredient": "Generic Herb",
+     "qty": 0.01,
+     "unit": "KG",
+     "costPerUnit": 50000,
+     "lineTotal": 500
+    }
+   ]
+  },
+  {
+   "name": "Generic Lemon Tart",
+   "section": "Desserts",
+   "menuPrice": 60000,
+   "statedCostPercent": 0.312,
+   "statedIngredientCost": 18000,
+   "statedWasteAllowance": 720,
+   "statedTotalCost": 18720,
+   "lines": [
+    {
+     "ingredient": "Generic Flour",
+     "qty": 0.2,
+     "unit": "KG",
+     "costPerUnit": 20000,
+     "lineTotal": 4000
+    },
+    {
+     "ingredient": "Generic Butter",
+     "qty": 0.1,
+     "unit": "KG",
+     "costPerUnit": 80000,
+     "lineTotal": 8000
+    },
+    {
+     "ingredient": "Generic Lemon",
+     "qty": 0.05,
+     "unit": "KG",
+     "costPerUnit": 30000,
+     "lineTotal": 6000
+    }
+   ]
+  },
+  {
+   "name": "Generic Mystery Dish",
+   "section": "Mains",
+   "menuPrice": 80000,
+   "statedCostPercent": 0.026,
+   "statedIngredientCost": 2000,
+   "statedWasteAllowance": 80,
+   "statedTotalCost": 2080,
+   "lines": [
+    {
+     "ingredient": "Generic Flour",
+     "qty": 0.1,
+     "unit": "KG",
+     "costPerUnit": 20000,
+     "lineTotal": 2000
+    },
+    {
+     "ingredient": "Generic Truffle",
+     "qty": 0.01,
+     "unit": "KG",
+     "costPerUnit": null,
+     "lineTotal": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,33 +1,69 @@
 # Dependency register
 
-Every direct dependency, why it is here, and its licence. CI (`scripts/check-dependencies.mjs`)
-fails if a direct dependency in any `package.json` is missing from this table.
-Ideas from open-source projects are welcome; their code is not copied in.
+Every direct dependency and its licence. CI (`scripts/check-dependencies.mjs`) fails if a
+direct dependency in any workspace `package.json` is missing from this table. Ideas from
+open-source projects are welcome; their code is not copied in.
 
-| Package | Used in | Why | Licence |
-|---|---|---|---|
-| @supabase/supabase-js | apps/web | Supabase client (auth, Postgres, storage) | MIT |
-| react | apps/web | UI library | MIT |
-| react-dom | apps/web | React renderer for the browser | MIT |
-| @eslint/js | apps/web (dev) | ESLint recommended rules | MIT |
-| @tailwindcss/vite | apps/web (dev) | Tailwind CSS 4 Vite plugin | MIT |
-| @types/react | apps/web (dev) | React type definitions | MIT |
-| @types/react-dom | apps/web (dev) | React DOM type definitions | MIT |
-| @vitejs/plugin-react | apps/web (dev) | React support for Vite | MIT |
-| eslint | apps/web (dev) | Linter | MIT |
-| eslint-plugin-react-hooks | apps/web (dev) | Rules of hooks | MIT |
-| eslint-plugin-react-refresh | apps/web (dev) | Fast refresh safety | MIT |
-| globals | apps/web (dev) | Browser globals for ESLint | MIT |
-| tailwindcss | apps/web (dev) | CSS framework | MIT |
-| typescript | apps/web, packages/shared (dev) | Type checker | Apache-2.0 |
-| typescript-eslint | apps/web (dev) | TypeScript rules for ESLint | MIT |
-| vite | apps/web (dev) | Dev server and bundler | MIT |
-| vitest | apps/web (dev) | Unit test runner | MIT |
+Allowed licences (platform-foundation spec): MIT, Apache-2.0, BSD, ISC.
+
+## Exceptions awaiting a decision
+These came with the CulinaryCoreOS port and are outside the allowed list:
+- `@fontsource-variable/inter`, `@fontsource-variable/geist`: **OFL-1.1**, the standard font
+  licence; fonts may be bundled and shipped, but not sold on their own.
+- `axe-core`, `@axe-core/playwright`: **MPL-2.0**, test-only (accessibility checks), never shipped
+  in the app bundle.
+
+| Package | Used in | Licence |
+|---|---|---|
+| @axe-core/playwright | apps/web (dev) | MPL-2.0 |
+| @base-ui/react | apps/web | MIT |
+| @eslint/js | apps/web (dev) | MIT |
+| @fontsource-variable/geist | apps/web | OFL-1.1 |
+| @fontsource-variable/inter | apps/web | OFL-1.1 |
+| @playwright/test | apps/web (dev) | Apache-2.0 |
+| @supabase/supabase-js | apps/web | MIT |
+| @tailwindcss/vite | apps/web (dev) | MIT |
+| @types/react | apps/web (dev) | MIT |
+| @types/react-dom | apps/web (dev) | MIT |
+| @types/uuid | apps/web (dev) | MIT |
+| @vitejs/plugin-react | apps/web (dev) | MIT |
+| autoprefixer | apps/web (dev) | MIT |
+| axe-core | apps/web (dev) | MPL-2.0 |
+| class-variance-authority | apps/web | Apache-2.0 |
+| clsx | apps/web | MIT |
+| cmdk | apps/web | MIT |
+| decimal.js | apps/web | MIT |
+| docx | apps/web | MIT |
+| esbuild | apps/web (dev) | MIT |
+| eslint | apps/web (dev) | MIT |
+| eslint-plugin-react-hooks | apps/web (dev) | MIT |
+| eslint-plugin-react-refresh | apps/web (dev) | MIT |
+| exceljs | apps/web | MIT |
+| globals | apps/web (dev) | MIT |
+| lucide-react | apps/web | ISC |
+| next-themes | apps/web | MIT |
+| react | apps/web | MIT |
+| react-dom | apps/web | MIT |
+| react-router-dom | apps/web | MIT |
+| shadcn | apps/web | MIT |
+| sonner | apps/web | MIT |
+| tailwind-merge | apps/web | MIT |
+| tailwindcss | apps/web (dev) | MIT |
+| tw-animate-css | apps/web | MIT |
+| typescript | apps/web (dev) | Apache-2.0 |
+| typescript | packages/shared (dev) | Apache-2.0 |
+| typescript-eslint | apps/web (dev) | MIT |
+| uuid | apps/web | MIT |
+| vite | apps/web (dev) | MIT |
+| vitest | apps/web (dev) | MIT |
+| zustand | apps/web | MIT |
 
 ## CI actions
 | Action | Why | Licence |
 |---|---|---|
 | actions/checkout | Check out the repo | MIT |
 | actions/setup-node | Install Node | MIT |
+| actions/upload-artifact | Keep test reports on failure | MIT |
 | pnpm/action-setup | Install pnpm | MIT |
+| supabase/setup-cli | Local Supabase for DB and browser suites | MIT |
 | gitleaks/gitleaks-action | Secret scan | MIT |
