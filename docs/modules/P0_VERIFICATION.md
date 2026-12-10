@@ -20,7 +20,7 @@ Checked 2026-12-10 against a database rebuilt at 0170 and the app on
 | ALG-003 Offline allergen cache | Works offline on iOS | Not met | There is no iOS app. The web app has no offline cache |
 | ALG-004 Filter and badges | High-contrast station mode | Partial | The matrix and badges exist. There is no station mode |
 | NUT-002 Panel and RDA | Per 100 g and per portion; configurable reference values | Partial | Both views exist. The reference values are fixed |
-| CST-001 Cost-engine package | Standalone package, README, example, tests | Not met | The engine is pure code, but it lives in apps/web/src/engine |
+| CST-001 Cost-engine package | Standalone package, README, example, tests | **Met** (PR 33) | The cascade graph is still in the app |
 | CST-004 Cascade propagation | 1,000 recipes under 10 s; idempotent | Partial | The cascade exists with tests. There is no benchmark |
 | CST-010 Release v0.1.0 gate | Secret scan, licence check, fresh history, clean install | Partial | gitleaks runs in CI. There is no licence check. "Fresh history" means rewriting history, which needs your approval |
 
