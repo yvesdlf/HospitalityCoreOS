@@ -18,7 +18,9 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "recost": "esbuild scripts/recost-catalogue.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=node_modules/.cache/recost.mjs --log-level=error && node node_modules/.cache/recost.mjs",
-    "reconcile": "esbuild scripts/reconcile-cogs.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=node_modules/.cache/reconcile.mjs --log-level=error && node node_modules/.cache/reconcile.mjs"
+    "reconcile": "esbuild scripts/reconcile-cogs.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=node_modules/.cache/reconcile.mjs --log-level=error && node node_modules/.cache/reconcile.mjs",
+    "check-workbook": "esbuild scripts/check-cogs-workbook.ts --bundle --platform=node --format=esm --alias:@=./src --external:exceljs --outfile=node_modules/.cache/check-workbook.mjs --log-level=error && node node_modules/.cache/check-workbook.mjs",
+    "make-generic-workbook": "esbuild scripts/make-generic-cogs-workbook.ts --bundle --platform=node --format=esm --external:exceljs --outfile=node_modules/.cache/make-generic-workbook.mjs --log-level=error && node node_modules/.cache/make-generic-workbook.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

@@ -1,11 +1,17 @@
 /**
- * Reconcile the cost engine against the venue's own COGS V5 workbook.
+ * Reconcile the cost engine against a costing workbook's own figures.
  *
- * Everything verified so far has been checked against data I generated myself,
- * which is circular. This runs the SHIPPED engine — imported, not
- * reimplemented — over the real catalogue and diffs the result against the
- * workbook's own computed figures. Any divergence is a genuine defect in the
- * formulas, in how the sheets were read, or in the source data.
+ * This runs the SHIPPED engine — imported, not reimplemented — over the
+ * dishes in a golden master and diffs the result against the workbook's
+ * computed figures.
+ *
+ * The committed golden master is generic: invented products and prices in
+ * the venue's layout (scripts/make-generic-cogs-workbook.ts). It used to be
+ * extracted from the venue's real workbook, with its dishes and prices, in a
+ * public repository. The check against the real workbook — the only one that
+ * is not this code agreeing with itself — is now `pnpm --filter web
+ * check-workbook <file>`, run where the file is, printing counts only. Point
+ * COGS_JSON at a private extract to run this script on real data.
  *
  * Run: pnpm --filter web reconcile
  */
@@ -32,7 +38,7 @@ import {
  */
 const DATA = resolve(
   process.cwd(),
-  process.env.COGS_JSON ?? "tests/fixtures/cogs-v5-golden.json",
+  process.env.COGS_JSON ?? "tests/fixtures/generic-cogs-golden.json",
 );
 
 interface Line {
@@ -157,7 +163,7 @@ for (const dish of data.dishes) {
 const fmt = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-console.log("CulinaryCoreOS — cost engine vs. COGS V5 workbook\n");
+console.log("cost engine vs. costing workbook\n");
 console.log(`dishes reconciled     : ${checkedDishes}`);
 console.log(`ingredient lines      : ${checkedLines}`);
 console.log(`line mismatches       : ${lineMismatches}`);
@@ -195,19 +201,24 @@ if (skipped.length) {
 }
 
 /**
- * Three dishes have truncated SUM ranges in the source workbook, so the engine
- * correctly disagrees with them. They are listed rather than tolerated
- * silently, and excluded from the pass/fail decision — otherwise the gate would
- * be red forever and everyone would learn to ignore it.
+ * Dishes whose workbook figures are themselves wrong, so the engine correctly
+ * disagrees with them. They are listed rather than tolerated silently, and
+ * excluded from the pass/fail decision — otherwise the gate would be red
+ * forever and everyone would learn to ignore it. The generic workbook carries
+ * one on purpose: a line formula that multiplies another row's quantity, a
+ * fault the real workbook has. A private extract names its own in
+ * COGS_KNOWN_DEFECTS, comma-separated.
  */
-const KNOWN_SOURCE_DEFECTS = new Set(["Greek salad", "Duck salad", "Rainbow rice"]);
+const KNOWN_SOURCE_DEFECTS = new Set(
+  (process.env.COGS_KNOWN_DEFECTS ?? "Generic Lemon Tart").split(",").map((s) => s.trim()),
+);
 
 const unexpected = findings.filter(
   (f) => !KNOWN_SOURCE_DEFECTS.has(f.dish.split(" / ")[0]),
 );
 
 console.log(
-  `\nexpected divergences (source SUM ranges): ` +
+  `\nexpected divergences (source faults)     : ` +
     `${findings.length - unexpected.length}`,
 );
 console.log(`UNEXPECTED divergences              : ${unexpected.length}`);

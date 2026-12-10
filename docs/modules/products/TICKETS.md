@@ -36,7 +36,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `PRD-004 Status workflow: done`
 
 ## [ ] PRD-005 Bulk import from workbook CSV
-- Priority: P0 | Size: L | Status: not started
+- Priority: P0 | Size: L | Status: in progress (workbook reader and generic fixture done; preview screen and saving next)
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Preview, validation, duplicate detection; 657-row fixture imports clean
 - Tests: unit tests; RLS tests if a table is touched
