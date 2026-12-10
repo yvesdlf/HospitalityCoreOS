@@ -17,7 +17,7 @@
 # The order is not alphabetical and the dependencies are why:
 #
 #   seed.sql          the demo venue and its owner (loaded by `db reset`)
-#   seed_catalogue       the real catalogue; TRUNCATES products first, so it must
+#   seed_catalogue       the generic demo catalogue; TRUNCATES products first, so it must
 #                     come before anything that references a product
 #   seed_suppliers    promotes products.supplier text into supplier records
 #   seed_stock        par levels and opening stock, over those products
