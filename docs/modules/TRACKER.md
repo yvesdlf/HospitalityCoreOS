@@ -23,7 +23,7 @@
 | IAM-009 | Identity, roles and permissions | MFA and Apple sign-in | P1 | M | P1 Foundation | [ ] |
 | IAM-010 | Identity, roles and permissions | Permission change audit | P0 | S | P1 Foundation | [x] |
 | AUD-001 | Audit and versioning | Audit log table and trigger helper | P0 | M | P1 Foundation | [x] |
-| AUD-002 | Audit and versioning | Entity version store | P0 | M | P1 Foundation | [ ] |
+| AUD-002 | Audit and versioning | Entity version store | P0 | M | P1 Foundation | [x] |
 | AUD-003 | Audit and versioning | Version compare view | P1 | M | P1 Foundation | [ ] |
 | AUD-004 | Audit and versioning | Revert as new version | P1 | S | P1 Foundation | [ ] |
 | AUD-005 | Audit and versioning | Audit search and export | P1 | M | P1 Foundation | [ ] |

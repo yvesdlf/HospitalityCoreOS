@@ -79,7 +79,7 @@ such as a price, is a deliberate decision.
 | 2 | Individual pay had no read log and no read path for staff | High | Fixed, PR 30 |
 | 3 | 0114's `for all` write policy on payroll_lines was a second read route | High | Fixed, PR 30 |
 | 4 | A pay read by a member of staff was logged under their own empty sign-up venue | Medium | Fixed before merge, PR 30 |
-| 5 | `product_supplier_costs` has no `section_read_rules` row: 0166 changed a row that did not exist, so 25_section_reads does not cover it | Low | **Open.** Its policy is right (0168) and 106 tests it; add the row |
+| 5 | `product_supplier_costs` has no `section_read_rules` row: 0166 changed a row that did not exist, so 25_section_reads does not cover it | Low | Fixed, 0170 (AUD-002 PR) |
 | 6 | Purchase orders, invoices and receipts show unit prices to anyone with Purchasing, which chefs get by role | Medium | **Open.** Needs a decision: a separate price column grant, or Purchasing READ for chefs |
 | 7 | Labour-cost figures read rates through `pay_rate_on` and are not logged | Low | **Open**, named in PROGRESS |
 | 8 | Existing members keep grants that the new defaults would not give | Info | By decision: lowering live access is the venue's call |
