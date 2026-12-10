@@ -45,14 +45,14 @@
 | CST-008 | Cost engine (Culinary Core OS module 1) | Unit conversion tests | P0 | S | P1 Foundation | [x] |
 | CST-009 | Cost engine (Culinary Core OS module 1) | Docs and diagrams | P1 | S | P1 Foundation | [ ] |
 | CST-010 | Cost engine (Culinary Core OS module 1) | Release v0.1.0 gate | P0 | M | P1 Foundation | [ ] |
-| SRF-001 | Sub-recipes | Sub-recipe schema and editor | P0 | L | P1 Foundation | [ ] |
+| SRF-001 | Sub-recipes | Sub-recipe schema and editor | P0 | L | P1 Foundation | [x] |
 | SRF-002 | Sub-recipes | Nesting and cycle guard | P0 | M | P1 Foundation | [x] |
 | SRF-003 | Sub-recipes | Batch scaling and prep sheet | P0 | M | P1 Foundation | [x] |
 | SRF-004 | Sub-recipes | Where-used and impact | P0 | M | P1 Foundation | [x] |
 | SRF-005 | Sub-recipes | Shelf life and expiry alerts | P1 | M | P1 Foundation | [ ] |
 | SRF-006 | Sub-recipes | Index and bulk status | P1 | S | P1 Foundation | [ ] |
 | SRF-007 | Sub-recipes | Workbook import | P0 | L | P1 Foundation | [ ] |
-| RCP-001 | Recipes | Recipe schema and CRUD | P0 | L | P1 Foundation | [ ] |
+| RCP-001 | Recipes | Recipe schema and CRUD | P0 | L | P1 Foundation | [x] |
 | RCP-002 | Recipes | Ingredient line grid | P0 | L | P1 Foundation | [ ] |
 | RCP-003 | Recipes | Cost summary panel | P0 | M | P1 Foundation | [x] |
 | RCP-004 | Recipes | Status workflow and approval | P0 | M | P1 Foundation | [[x] |

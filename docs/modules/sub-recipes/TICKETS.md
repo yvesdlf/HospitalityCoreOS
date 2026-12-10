@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] SRF-001 Sub-recipe schema and editor
-- Priority: P0 | Size: L | Status: not started
+## [x] SRF-001 Sub-recipe schema and editor
+- Priority: P0 | Size: L | Status: done
 - Depends on: products, cost-engine
 - Acceptance: Lines, batch yield, cost per unit live as you type
 - Tests: unit tests; RLS tests if a table is touched
