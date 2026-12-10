@@ -46,6 +46,8 @@ interface AuthState {
   switchVenue: (orgId: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, orgName?: string) => Promise<void>;
+  /** One-time sign-in link to an existing account; never creates one. */
+  sendSignInLink: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -175,6 +177,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ loading: false, error: error.message });
       throw new Error(error.message);
     }
+  },
+
+  sendSignInLink: async (email) => {
+    // shouldCreateUser false: a link is a way back into an account, not a
+    // second way to open one. Sign-up names a venue; a link cannot.
+    const { error } = await supabase!.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+    });
+    if (error) throw new Error(error.message);
   },
 
   signOut: async () => {

@@ -24,24 +24,14 @@ import {
   Settings,
   ShieldUser,
   Inbox,
-  UtensilsCrossed,
+  House,
   DoorOpen,
   ClipboardList,
   BarChart3,
 } from "lucide-react";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarRail,
-} from "@/components/ui/sidebar";
+import { Sidebar, SidebarRail } from "@/components/ui/sidebar";
+import { HcosMark } from "@/components/brand/hcos-mark";
+import { cn } from "@/lib/utils";
 
 /*
  * Grouped by what somebody is doing, not by when the section was built.
@@ -66,9 +56,17 @@ interface NavItem {
   icon: typeof LayoutDashboard;
 }
 
-const navGroups: { label: string; items: NavItem[] }[] = [
+interface NavGroup {
+  label: string;
+  /** The group's own icon on the rail. */
+  icon: typeof LayoutDashboard;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
   {
     label: "Today",
+    icon: House,
     items: [
       { title: "Dashboard", to: "/", icon: LayoutDashboard },
       { title: "Messages", to: "/messages", icon: Inbox },
@@ -76,6 +74,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Culinary",
+    icon: ChefHat,
     items: [
       { title: "Recipes", to: "/recipes", icon: ChefHat },
       { title: "Sub Recipes", to: "/sub-recipes", icon: Layers },
@@ -88,6 +87,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Supply",
+    icon: ShoppingCart,
     items: [
       { title: "Purchasing", to: "/purchasing", icon: ShoppingCart },
       { title: "Suppliers", to: "/suppliers", icon: Truck },
@@ -102,6 +102,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Operations",
+    icon: ClipboardList,
     items: [
       /*
        * First in Operations, because it is the one screen in this group that
@@ -118,12 +119,14 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "People",
+    icon: Users,
     items: [
       { title: "Human Resources", to: "/human-resources", icon: Users },
     ],
   },
   {
     label: "System",
+    icon: Settings,
     items: [
       // Duplicates is a job rather than a place — it belongs next to the data
       // it cleans up, and sits here until Products grows a home for it.
@@ -134,59 +137,87 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
 ];
 
+/*
+ * Layout B, as yves picked it on 2026-12-10 (PLT-004): an icon rail of the six
+ * groups, and beside it a panel listing the pages of the group you are in.
+ *
+ * The rail item is a link to the group's first page, not a toggle that only
+ * swaps the panel: a click that changes what is listed but not where you are
+ * leaves the panel describing a place you are not, and the browser's back
+ * button would not undo it. Collapsing the sidebar (the header's trigger, or
+ * Ctrl/Cmd+B) leaves the rail, so every group stays one click away.
+ *
+ * Rail targets are 44 px square, the touch minimum (Design Bible §12).
+ */
+function groupOf(pathname: string): NavGroup {
+  const matches = (to: string) =>
+    to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
+  return navGroups.find((g) => g.items.some((i) => matches(i.to))) ?? navGroups[0];
+}
+
 export function AppSidebar() {
   const location = useLocation();
+  const current = groupOf(location.pathname);
 
   function isActive(to: string) {
     if (to === "/") return location.pathname === "/";
-    return location.pathname.startsWith(to);
+    return location.pathname === to || location.pathname.startsWith(to + "/");
   }
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip="CulinaryCore">
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <UtensilsCrossed className="size-4" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">CulinaryCore</span>
-                <span className="truncate text-xs text-sidebar-muted">
-                  Recipe Management
-                </span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
+      <nav aria-label="Main" className="flex h-full min-h-0">
+        <div className="flex w-16 shrink-0 flex-col items-center gap-1.5 border-r border-sidebar-border py-3">
+          <NavLink to="/" aria-label="Hospitality Core OS, home" title="Hospitality Core OS"
+            className="mb-3 rounded-xl focus-visible:outline-2 focus-visible:outline-sidebar-ring">
+            <HcosMark className="size-10" />
+          </NavLink>
+          {navGroups.map((g) => {
+            const on = g === current;
+            return (
+              <NavLink
+                key={g.label}
+                to={g.items[0].to}
+                aria-label={g.label}
+                title={g.label}
+                aria-current={on ? "true" : undefined}
+                className={cn(
+                  "flex size-11 items-center justify-center rounded-xl text-sidebar-muted transition-colors",
+                  "hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                  "focus-visible:outline-2 focus-visible:outline-sidebar-ring",
+                  on && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground",
+                )}
+              >
+                <g.icon className="size-5" aria-hidden />
+              </NavLink>
+            );
+          })}
+        </div>
 
-      <SidebarContent role="navigation" aria-label="Main">
-        {navGroups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      tooltip={item.title}
-                      isActive={isActive(item.to)}
-                      render={<NavLink to={item.to} />}
-                    >
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
-      </SidebarContent>
-
-      <SidebarFooter />
+        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-3 py-4 group-data-[collapsible=icon]:hidden">
+          {/* A label, not a heading: every page owns its single h1. */}
+          <p className="px-2 pb-3 text-lg font-semibold">{current.label}</p>
+          <ul className="space-y-0.5">
+            {current.items.map((item) => (
+              <li key={item.title}>
+                <NavLink
+                  to={item.to}
+                  aria-current={isActive(item.to) ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm text-sidebar-muted transition-colors",
+                    "hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                    "focus-visible:outline-2 focus-visible:outline-sidebar-ring",
+                    isActive(item.to) && "bg-sidebar-accent font-medium text-sidebar-foreground",
+                  )}
+                >
+                  <item.icon className="size-4 shrink-0" aria-hidden />
+                  <span className="truncate">{item.title}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
       <SidebarRail />
     </Sidebar>
   );

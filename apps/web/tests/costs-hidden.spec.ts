@@ -39,7 +39,7 @@ async function signIn(page: Page) {
   await page.getByLabel("Email").fill(VIEWER.email);
   await page.getByLabel("Password").fill(VIEWER.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("link", { name: "Recipes", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe("costs without the Costs section", () => {

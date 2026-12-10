@@ -19,7 +19,10 @@ export function AppShell() {
   useCatalogueLive();
 
   return (
-    <SidebarProvider>
+    // Rail (4rem) plus the group's panel; collapsed, the rail alone.
+    <SidebarProvider
+      style={{ "--sidebar-width": "17rem", "--sidebar-width-icon": "4rem" } as React.CSSProperties}
+    >
       <AppSidebar />
       <SidebarInset>
         {/* Above the header, so it is on every screen and cannot be

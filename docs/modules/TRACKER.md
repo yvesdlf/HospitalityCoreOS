@@ -5,8 +5,8 @@
 | PLT-001 | Platform foundation | Monorepo and CI | P0 | M | P1 Foundation | [x] |
 | PLT-002 | Platform foundation | Tenancy base schema and RLS | P0 | L | P1 Foundation | [x] |
 | PLT-003 | Platform foundation | Design tokens package | P0 | M | P1 Foundation | [x] |
-| PLT-004 | Platform foundation | App shell | P0 | L | P1 Foundation | [ ] |
-| PLT-005 | Platform foundation | Sign-in page | P0 | S | P1 Foundation | [ ] |
+| PLT-004 | Platform foundation | App shell | P0 | L | P1 Foundation | [x] |
+| PLT-005 | Platform foundation | Sign-in page | P0 | S | P1 Foundation | [x] |
 | PLT-006 | Platform foundation | i18n layer | P1 | M | P1 Foundation | [ ] |
 | PLT-007 | Platform foundation | Offline sync ADR and spike | P1 | L | P1 Foundation | [ ] |
 | PLT-008 | Platform foundation | Capacitor iOS shell | P1 | M | P1 Foundation | [ ] |

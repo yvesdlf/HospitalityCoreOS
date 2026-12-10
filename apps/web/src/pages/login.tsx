@@ -1,17 +1,23 @@
+// ---------------------------------------------------------------------------
+// Sign-in (PLT-005), option A as yves picked it on 2026-12-10
+// ---------------------------------------------------------------------------
+// A split screen: what the product is on the left, the form on the right.
+// The left panel uses the navigation surface, which is dark in both themes,
+// so the page reads as the same place in light and dark; the form side
+// follows the theme.
+//
+// The field labels and the "Sign in" button keep their exact names: every
+// end-to-end test signs in through them.
+// ---------------------------------------------------------------------------
+
 import { useState } from "react";
 import { toast } from "sonner";
-import { UtensilsCrossed, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
+import { HcosMark } from "@/components/brand/hcos-mark";
 import { useAuthStore } from "@/stores/auth-store";
 
 type Mode = "signin" | "signup";
@@ -25,6 +31,7 @@ export function LoginPage() {
 
   const signIn = useAuthStore((s) => s.signIn);
   const signUp = useAuthStore((s) => s.signUp);
+  const sendSignInLink = useAuthStore((s) => s.sendSignInLink);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,7 +46,7 @@ export function LoginPage() {
       } else {
         await signUp(email.trim(), password, orgName.trim() || undefined);
         toast.success("Account created", {
-          description: "A new kitchen has been set up for you.",
+          description: "A new venue has been set up for you.",
         });
       }
     } catch (err) {
@@ -51,103 +58,186 @@ export function LoginPage() {
     }
   }
 
+  /*
+   * "Forgot password" and "email me a link" are the same request: a link that
+   * signs you in once. Choosing a new password afterwards is a settings
+   * screen this page does not have yet, so it is not promised here.
+   */
+  async function handleLink(forgot: boolean) {
+    if (!email.trim()) {
+      toast.error("Enter your email first", {
+        description: "The link is sent to the address in the Email field.",
+      });
+      return;
+    }
+    setBusy(true);
+    try {
+      await sendSignInLink(email.trim());
+      toast.success("Check your email", {
+        description: forgot
+          ? "We sent a link that signs you in without your password."
+          : "We sent you a link that signs you in.",
+      });
+    } catch (err) {
+      toast.error("Could not send the link", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const signingIn = mode === "signin";
+
   return (
-    <div className="flex min-h-svh items-center justify-center bg-muted/30 p-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex items-center justify-center gap-2">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <UtensilsCrossed className="size-5" />
-          </div>
-          <div>
-            <p className="font-semibold leading-tight">CulinaryCore</p>
-            <p className="text-xs text-muted-foreground">Recipe Management</p>
-          </div>
+    <div className="grid min-h-svh lg:grid-cols-2">
+      <section
+        className="relative hidden flex-col overflow-hidden border-r border-sidebar-border bg-sidebar p-14 text-sidebar-foreground lg:flex"
+        aria-label="About Hospitality Core OS"
+      >
+        <div
+          className="pointer-events-none absolute inset-0"
+          aria-hidden
+          style={{
+            background:
+              "radial-gradient(60% 50% at 30% 70%, color-mix(in srgb, var(--action-primary) 22%, transparent), transparent 70%), radial-gradient(40% 40% at 80% 20%, color-mix(in srgb, var(--color-module-ai) 14%, transparent), transparent 70%)",
+          }}
+        />
+        <div className="relative flex items-center gap-3">
+          <HcosMark className="size-10" />
+          <span className="text-lg font-semibold">Hospitality Core OS</span>
         </div>
+        <div className="flex-1" />
+        <div className="relative max-w-md">
+          <p className="text-4xl font-semibold leading-tight tracking-tight">
+            The whole house, from pass to pillow.
+          </p>
+          <p className="mt-4 text-base leading-relaxed text-sidebar-muted">
+            Recipes, costs, purchasing, hygiene, rooms and rota for restaurants
+            and small hotels, in one place.
+          </p>
+        </div>
+      </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {mode === "signin" ? "Sign in" : "Create an account"}
-            </CardTitle>
-            <CardDescription>
-              {mode === "signin"
-                ? "Your recipes and costs are scoped to your kitchen."
-                : "We'll set up a new kitchen for you automatically."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="chef@yourvenue.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
+      <section className="flex items-center justify-center bg-background p-6">
+        <div className="w-full max-w-sm">
+          {/* The mark and name, for screens too narrow for the left panel. */}
+          <div className="mb-10 flex items-center gap-3 lg:hidden">
+            <HcosMark />
+            <span className="font-semibold">Hospitality Core OS</span>
+          </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete={
-                    mode === "signin" ? "current-password" : "new-password"
-                  }
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {signingIn ? "Sign in" : "Create an account"}
+          </h1>
+          <p className="mt-1.5 mb-7 text-muted-foreground">
+            {signingIn
+              ? "Welcome back. Use your work email."
+              : "We will set up a new venue for you."}
+          </p>
 
-              {mode === "signup" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="org">Kitchen name (optional)</Label>
-                  <Input
-                    id="org"
-                    placeholder="e.g. Warung Nusantara"
-                    value={orgName}
-                    onChange={(e) => setOrgName(e.target.value)}
-                  />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@yourvenue.com"
+                className="h-11"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete={signingIn ? "current-password" : "new-password"}
+                className="h-11"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              {/* After the field, not beside its label: in tab order it must
+                  not come between Email and Password. */}
+              {signingIn && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className="text-sm text-status-info underline-offset-4 hover:underline"
+                    onClick={() => void handleLink(true)}
+                    disabled={busy}
+                  >
+                    Forgot password?
+                  </button>
                 </div>
               )}
-
-              <Button type="submit" className="w-full" disabled={busy}>
-                {busy && <Loader2 className="mr-1 size-4 animate-spin" />}
-                {mode === "signin" ? "Sign in" : "Create account"}
-              </Button>
-            </form>
-
-            <div className="mt-4 text-center text-sm text-muted-foreground">
-              {mode === "signin" ? (
-                <>
-                  No account?{" "}
-                  <button
-                    type="button"
-                    className="text-foreground underline underline-offset-4"
-                    onClick={() => setMode("signup")}
-                  >
-                    Create one
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{" "}
-                  <button
-                    type="button"
-                    className="text-foreground underline underline-offset-4"
-                    onClick={() => setMode("signin")}
-                  >
-                    Sign in
-                  </button>
-                </>
-              )}
             </div>
-          </CardContent>
-        </Card>
-      </div>
+
+            {!signingIn && (
+              <div className="space-y-1.5">
+                <Label htmlFor="org">Venue name (optional)</Label>
+                <Input
+                  id="org"
+                  placeholder="e.g. Warung Nusantara"
+                  className="h-11"
+                  value={orgName}
+                  onChange={(e) => setOrgName(e.target.value)}
+                />
+              </div>
+            )}
+
+            <Button type="submit" className="h-11 w-full" disabled={busy}>
+              {busy && <Loader2 className="mr-1 size-4 animate-spin" />}
+              {signingIn ? "Sign in" : "Create account"}
+            </Button>
+          </form>
+
+          {signingIn && (
+            <>
+              <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                or
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full"
+                disabled={busy}
+                onClick={() => void handleLink(false)}
+              >
+                Email me a sign-in link
+              </Button>
+            </>
+          )}
+
+          <p className="mt-7 text-center text-sm text-muted-foreground">
+            {signingIn ? (
+              <>
+                New venue?{" "}
+                <button type="button" className="text-foreground underline underline-offset-4"
+                  onClick={() => setMode("signup")}>
+                  Create an account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{" "}
+                <button type="button" className="text-foreground underline underline-offset-4"
+                  onClick={() => setMode("signin")}>
+                  Sign in
+                </button>
+              </>
+            )}
+          </p>
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            Staff and supplier portals use the link your venue sent you.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

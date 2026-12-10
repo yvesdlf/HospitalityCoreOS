@@ -43,6 +43,8 @@ for (const p of PAGES) {
 
 test("the two sections are reachable from the sidebar", async ({ page }) => {
   await page.goto("/");
+  // The rail opens the group; the panel then lists its pages (layout B).
+  await page.getByRole("link", { name: "Operations", exact: true }).click();
   await page.getByRole("link", { name: "Maintenance", exact: true }).click();
   await expect(page).toHaveURL(/\/maintenance$/);
   await page.getByRole("link", { name: "Housekeeping", exact: true }).click();
