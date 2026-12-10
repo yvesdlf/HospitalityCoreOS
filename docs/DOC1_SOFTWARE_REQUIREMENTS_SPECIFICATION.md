@@ -2655,6 +2655,42 @@ The system SHALL log user activity for security and compliance purposes.
 - AC5: Activity log is exportable for compliance audits
 - AC6: Suspicious activity alerts (multiple failed logins, unusual access patterns)
 
+#### USR-FUNC-RBAC-DEFAULTS: Default access per role (as built, migration 0168)
+
+What joining a venue in each role grants. Owners hold write everywhere. The
+table is `role_section_defaults`, so a venue's defaults are rows, and this
+matrix is generated from it. "Never by role" means the section is granted by
+a person: Costs by the member's direct superior or an owner (0165), Pay by an
+owner (0064). Supplier prices are read with Costs or with write on Suppliers
+(the buyer), never with read on Suppliers alone. A viewer is capped at read
+(0163).
+
+| Section | Admin | Chef | Viewer |
+|---|---|---|---|
+| Recipes & costing | Write | Write | Read |
+| Costs and prices | never by role | never by role | never by role |
+| Requests | Write | Write | Read |
+| Handover | Write | Write | Read |
+| Inventory | Write | Write | Read |
+| Traceability | Write | Write | Read |
+| Hygiene | Write | Write | Read |
+| Revenue | Write | Write | Read |
+| Production | Write | Write | Read |
+| Maintenance | Write | Write | Read |
+| Housekeeping | Write | Write | Read |
+| Purchasing | Write | Write | Read |
+| Suppliers | Write | Read | Read |
+| Menu engineering | Write | Write | Read |
+| People | Write | Write | Read |
+| Pay | never by role | never by role | never by role |
+| HR cases | Write | Write | None |
+| Venue parameters | Write | Read | Read |
+| Messaging | Write | Write | Read |
+| Administration | Write | None | None |
+
+Known gap: purchase orders and invoices carry unit prices and are read with
+Purchasing, which chefs get by role.
+
 ### 4.15.3 User Stories
 
 | ID | Story | Priority |
