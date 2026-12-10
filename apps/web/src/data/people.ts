@@ -1176,7 +1176,9 @@ function payRateFromRow(r: any): PayRate {
 
 export async function fetchPayRates(): Promise<PayRate[]> {
   const { data, error } = await requireSupabase()
-    .from("pay_rates").select("*").order("effective_from", { ascending: false });
+    // Through the door that logs the read (0169); the table itself returns
+    // nothing outside one.
+    .rpc("read_pay_rates");
   if (error) fail("fetchPayRates", error);
   return (data ?? []).map(payRateFromRow);
 }
@@ -1201,7 +1203,7 @@ export async function setPayRate(input: {
   effectiveFrom: string;
   note?: string | null;
 }): Promise<PayRate> {
-  const { data, error } = await requireSupabase()
+  const { error } = await requireSupabase()
     .from("pay_rates")
     .insert({
       employee_id: input.employeeId,
@@ -1209,11 +1211,16 @@ export async function setPayRate(input: {
       amount: input.amount,
       effective_from: input.effectiveFrom,
       note: input.note ?? null,
-    })
-    .select("*")
-    .single();
+    });
   if (error) fail("setPayRate", error);
-  return payRateFromRow(data);
+  // No RETURNING: a pay row is readable only inside a logged read (0169),
+  // so the saved rate is read back through that door.
+  const { data, error: readError } = await requireSupabase()
+    .rpc("read_pay_rates", { p_employee: input.employeeId });
+  if (readError) fail("setPayRate", readError);
+  const saved = (data ?? []).find((r: any) => r.effective_from === input.effectiveFrom);
+  if (!saved) throw new Error("setPayRate: the rate was saved but could not be read back");
+  return payRateFromRow(saved);
 }
 
 export interface LabourCostRow {
