@@ -195,3 +195,22 @@ describe("nutrition coverage", () => {
     expect(nutritionCoverage([nline({ productId: "gone" })], sources({})).withData).toBe(0);
   });
 });
+
+describe("may contain (ALG-001)", () => {
+  it("inherits trace warnings, but not for what the dish contains", async () => {
+    const { deriveMayContain } = await import("./nutrition-engine");
+    const products: Record<string, { allergens: string[]; mayContain: string[] }> = {
+      granola: { allergens: ["GLUTEN_CEREALS"], mayContain: ["PEANUTS", "MILK"] },
+      yoghurt: { allergens: ["MILK"], mayContain: [] },
+    };
+    const lines = [
+      { productId: "granola", subRecipeId: null },
+      { productId: "yoghurt", subRecipeId: null },
+    ] as any[];
+    const got = deriveMayContain(lines, {
+      getProduct: (id) => products[id],
+      getSubRecipe: () => undefined,
+    });
+    expect(got).toEqual(["PEANUTS"]);
+  });
+});

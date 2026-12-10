@@ -55,7 +55,16 @@ export interface Product {
 
   nutrition: NutritionPer100g;
 
-  allergens: string[]; // allergen tag ids — see allergen module (not yet scaffolded)
+  /** Contains (1169/2011 Annex II). Codes from the registry, or a venue's own. */
+  allergens: string[];
+  /** May contain traces: a precautionary statement (Art 36(3)(a)). */
+  mayContain: string[];
+  /**
+   * Free from: a claim somebody made after reading the label. The database
+   * refuses it while `allergensNeedReview` is set (0171). An allergen in none
+   * of the three lists is not declared, which is not the same as free from.
+   */
+  freeFrom: string[];
 
   /**
    * The allergen list has not been checked against the product in the store.

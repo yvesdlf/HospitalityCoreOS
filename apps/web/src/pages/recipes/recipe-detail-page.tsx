@@ -222,6 +222,8 @@ function RecipeDetailForm() {
       // nutrition panel showed live figures while the old ones were saved.
       nutritionPerPortion: derivedNutrition,
       allergens: derivedAllergens,
+      // Worked out by the database from the lines when the save commits (0171).
+      mayContain: existing?.mayContain ?? [],
       // Author-written, so it is carried rather than derived.
       preparation,
       dietaryFlags: {

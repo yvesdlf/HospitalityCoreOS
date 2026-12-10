@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] ALG-001 Allergen model and declarations
-- Priority: P0 | Size: M | Status: not started
+## [x] ALG-001 Allergen model and declarations
+- Priority: P0 | Size: M | Status: done
 - Depends on: products, recipes
 - Acceptance: Three states per allergen; custom allergens allowed
 - Tests: unit tests; RLS tests if a table is touched

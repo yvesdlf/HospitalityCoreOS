@@ -21,7 +21,8 @@ const product = (name: string, price = "1000"): Product =>
     status: "ACTIVE",
     nutrition: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens: [],
-    preparation: EMPTY_PREPARATION, allergensNeedReview: false, version: 1, allergenReviewNote: null,
+    mayContain: [],
+    preparation: EMPTY_PREPARATION, allergensNeedReview: false, freeFrom: [], version: 1, allergenReviewNote: null,
     parLevel: null, reorderPoint: null, stockUnit: null,
     createdAt: "", updatedAt: "",
   }) as Product;
@@ -33,6 +34,7 @@ const sub = (name: string, costPerUnit = "500"): SubRecipe =>
     wastePercent: 0, inflationPercent: 0, taxPercent: 21,
     nutritionPer100g: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens: [],
+    mayContain: [],
     preparation: EMPTY_PREPARATION, version: 1, createdAt: "", updatedAt: "",
   }) as SubRecipe;
 
@@ -44,6 +46,7 @@ const recipe = (name: string): Recipe =>
     wastePercent: 0, inflationPercent: 4, taxPercent: 21,
     nutritionPerPortion: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens: [],
+    mayContain: [],
     preparation: EMPTY_PREPARATION, dietaryFlags: { glutenFree: true, dairyFree: true, vegetarian: false, vegan: false, nutsFree: true, soyFree: true, sulfitesFree: true },
     version: 1, createdAt: "", updatedAt: "",
   }) as Recipe;

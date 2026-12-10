@@ -90,6 +90,8 @@ export interface SubRecipe {
 
   nutritionPer100g: NutritionPer100g;
   allergens: string[];
+  /** Inherited from the lines by the database (0171); never authored here. */
+  mayContain: string[];
 
   preparation: Preparation;
 
@@ -156,6 +158,8 @@ export interface Recipe {
 
   nutritionPerPortion: NutritionPer100g;
   allergens: string[];
+  /** Inherited from the lines by the database (0171); never authored here. */
+  mayContain: string[];
   dietaryFlags: {
     glutenFree: boolean;
     dairyFree: boolean;

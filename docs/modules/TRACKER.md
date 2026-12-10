@@ -68,7 +68,7 @@
 | NUT-004 | Nutrition | Claims validation | P2 | M | P1 Foundation | [ ] |
 | NUT-005 | Nutrition | USDA import | P2 | M | P1 Foundation | [ ] |
 | NUT-006 | Nutrition | Analysis dashboard | P2 | M | P1 Foundation | [ ] |
-| ALG-001 | Allergens | Allergen model and declarations | P0 | M | P1 Foundation | [ ] |
+| ALG-001 | Allergens | Allergen model and declarations | P0 | M | P1 Foundation | [x] |
 | ALG-002 | Allergens | Inheritance engine | P0 | L | P1 Foundation | [ ] |
 | ALG-003 | Allergens | Offline allergen cache | P0 | M | P1 Foundation | [ ] |
 | ALG-004 | Allergens | Allergen filter and badges | P0 | M | P1 Foundation | [ ] |

@@ -49,7 +49,7 @@ const product = (
     yield_: { grossQty: 1, grossUnit: "g", wasteQty: 0, wasteUnit: "g", nettQty: 1, nettUnit: "g", refPercent: 0, yieldPercent: 100 },
     status: "ACTIVE",
     nutrition: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
-    allergens: [], allergensNeedReview: false, allergenReviewNote: null,
+    allergens: [], mayContain: [], allergensNeedReview: false, freeFrom: [], allergenReviewNote: null,
     parLevel: null, reorderPoint: null, stockUnit: over.stockUnit ?? null,
     version: 1, createdAt: "", updatedAt: "",
   }) as Product;
@@ -65,6 +65,7 @@ const sub = (
     totalCost: "0", costPerUnit: "0", wastePercent: 0, inflationPercent: 0, taxPercent: 21,
     nutritionPer100g: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens: [], preparation: EMPTY_PREPARATION, version: 1, createdAt: "", updatedAt: "",
+    mayContain: [],
   }) as SubRecipe;
 
 const row = (over: Partial<VarianceRow> = {}): VarianceRow => ({
