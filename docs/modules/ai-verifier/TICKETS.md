@@ -25,6 +25,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `VER-003 Owner settings: done`
+- Rule (from VER-007): checks cannot be switched on in a venue until the automatic checks notice has been sent and that country's legal review is recorded.
 
 ## [ ] VER-004 Model runtime spike
 - Priority: P2 | Size: L | Status: not started
@@ -51,7 +52,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `VER-006 Offline queue and sync: done`
 
 ## [ ] VER-007 Privacy notice and staff disclosure
-- Priority: P0 | Size: S | Status: not started
+- Priority: P0 | Size: S | Status: in progress (notice approved by yves 2026-12-11 for any market; sent from Human Resources > Send to staff as a policy staff must acknowledge; left: the legal review, recorded per country before a venue there turns the checks on)
 - Depends on: haccp, inventory, notifications-tasks, ai
 - Acceptance: Plain-language notice shown in app; legal review recorded
 - Tests: unit tests; RLS tests if a table is touched

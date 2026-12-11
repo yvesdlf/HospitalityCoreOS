@@ -40,6 +40,11 @@ import {
   type TrainingCourse,
 } from "@/data/repository";
 import type { Employee } from "@/engine/people";
+import {
+  AUTOMATIC_CHECKS_NOTICE_TITLE,
+  automaticChecksNotice,
+  noticeNeedsContact,
+} from "@/lib/notices/automatic-checks";
 
 const KINDS: { value: StaffDocumentKind; label: string; hint: string }[] = [
   { value: "NEWSLETTER", label: "Newsletter", hint: "What is happening at the venue." },
@@ -108,7 +113,22 @@ export function StaffCommsTab({
     });
   }
 
+  function applyChecksNotice() {
+    setKind("POLICY");
+    setRequireAck(true);
+    setTitle(AUTOMATIC_CHECKS_NOTICE_TITLE);
+    setBody(automaticChecksNotice());
+  }
+
   async function send() {
+    // The notice promises staff someone to ask; it does not go out promising
+    // "[who to ask]".
+    if (noticeNeedsContact(body)) {
+      toast.error("Say who staff should ask", {
+        description: "Replace “[who to ask: a name or address]” in the message with a name or an address.",
+      });
+      return;
+    }
     setBusy(true);
     try {
       await sendStaffDocument({
@@ -205,7 +225,12 @@ export function StaffCommsTab({
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="doc-body">Message</Label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="doc-body">Message</Label>
+                <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={applyChecksNotice}>
+                  Use the automatic checks notice
+                </Button>
+              </div>
               <Textarea
                 id="doc-body"
                 rows={4}
