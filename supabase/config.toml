@@ -1,4 +1,7 @@
-# Local Supabase config. Ports are offset from CulinaryCoreOS (5432x) so both stacks can run at once.
+# Supabase local dev config skeleton. Run `supabase init` on your machine if
+# this needs regenerating with a matching CLI version; edit project_id below.
+# HCOS: every port is offset from the CulinaryCoreOS stack (5432x -> 5532x) so both
+# can run on one machine without one resetting the other.
 project_id = "hospitalitycoreos"
 
 [api]
@@ -13,9 +16,17 @@ shadow_port = 55320
 enabled = true
 port = 55323
 
-[inbucket]
-enabled = true
-port = 55324
-
+# Logflare analytics and its Vector log shipper both fail their health checks on
+# this machine, and `supabase start` tears down the entire stack when any
+# container is unhealthy — including a perfectly good Postgres. Neither service
+# is used by the app, so turning analytics off removes the dependency and lets
+# the stack come up. Re-enable if log analytics is ever needed locally.
 [analytics]
 enabled = false
+port = 55327
+
+[db.pooler]
+port = 55329
+
+[inbucket]
+port = 55324
