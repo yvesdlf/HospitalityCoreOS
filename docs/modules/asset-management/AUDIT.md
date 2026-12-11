@@ -44,7 +44,7 @@ The Maintenance page has five tabs: Due, Jobs, Assets, Meters, Team. It opens on
 ## Gaps found
 
 1. **Purchase cost is not behind Costs.** The spec says it needs the cost permission. 0166 moved every money column off the catalogue tables so row security could keep them from people without Costs; `assets.purchase_cost` was not moved, and `asset_health` repeats it. Anyone with Maintenance read sees what each asset cost. Test 114 asserts this as it is, so it goes red when fixed. The fix is the same shape as 0166 (an `asset_costs` table behind Costs), which is a data-model change.
-2. **An asset can be deleted outright and nothing records it.** Writers have a delete grant and policy, and assets have no version or audit trigger. The spec says disposal is audited and needs approval.
+2. **An asset can be deleted outright, and its history comes apart.** Tried as the venue's owner, in a rolled-back transaction: deleting an asset with four work orders succeeded. The work orders were kept but lost their asset (the foreign key sets it to null), its maintenance plans were deleted with it (cascade), and nothing recorded the delete (assets carry a `version` column but no audit trigger). The spec says disposal is audited and needs approval. The product fix in PRD-001 (0176: refuse the delete when anything refers to it, archive instead) is the likely shape, with Disposed as the archive state.
 3. **No asset detail screen.** Everything above is reachable only through the list and the work-order forms.
 
 ## What to reuse
