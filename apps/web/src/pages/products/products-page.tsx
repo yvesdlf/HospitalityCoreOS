@@ -39,6 +39,7 @@ import {
   useTableDensity,
 } from "@/components/shared/table-density";
 import { PriceImportDialog } from "@/components/products/price-import-dialog";
+import { WorkbookImportDialog } from "@/components/products/workbook-import-dialog";
 import { toCsv, downloadCsv, datedFilename } from "@/lib/csv";
 import { activeOnly } from "@/lib/archive";
 import { useProductStore } from "@/stores/product-store";
@@ -194,6 +195,7 @@ export function ProductsPage() {
         </Button>
         <PermissionGate fallbackLabel="View only">
           <PriceImportDialog />
+          <WorkbookImportDialog />
           <Button nativeButton={false} render={<Link to="/products/new" />}>
             <Plus className="mr-1 size-4" />
             New Product

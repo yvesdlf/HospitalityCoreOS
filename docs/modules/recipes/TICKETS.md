@@ -19,7 +19,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `RCP-002 Ingredient line grid: done`
 
 ## [x] RCP-003 Cost summary panel
-- Priority: P0 | Size: M | Status: not started
+- Priority: P0 | Size: M | Status: done
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Matches Appendix A.3 examples; colour bands for food cost
 - Tests: unit tests; RLS tests if a table is touched
@@ -83,8 +83,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-009 Search and filters: done`
 
-## [ ] RCP-010 Workbook import
-- Priority: P0 | Size: L | Status: in progress (workbook reader and generic fixture done; preview screen and saving next)
+## [x] RCP-010 Workbook import
+- Priority: P0 | Size: L | Status: done (each dish's cost here is shown beside the workbook's own before anything is saved; costs after saving match the reader to the cent)
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: 85-recipe fixture matches totals within 0.01 and food cost within 0.1 percent
 - Tests: unit tests; RLS tests if a table is touched

@@ -62,7 +62,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `IAM-007 Organisation switcher: done`
 
 ## [x] IAM-008 VIEWER UI
-- Priority: P0 | Size: S | Status: not started
+- Priority: P0 | Size: S | Status: done
 - Depends on: platform-foundation
 - Acceptance: No Save, create or delete controls for viewers; DB still refuses writes
 - Tests: unit tests; RLS tests if a table is touched

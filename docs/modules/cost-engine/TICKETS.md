@@ -11,7 +11,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `CST-001 Extract cost-engine package: done`
 
 ## [x] CST-002 Core formulas with decimal.js
-- Priority: P0 | Size: M | Status: not started
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation
 - Acceptance: All Appendix A formulas covered; rounding tests
 - Tests: unit tests; RLS tests if a table is touched
@@ -60,7 +60,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `CST-007 Cost snapshots: done`
 
 ## [x] CST-008 Unit conversion tests
-- Priority: P0 | Size: S | Status: not started
+- Priority: P0 | Size: S | Status: done
 - Depends on: platform-foundation
 - Acceptance: Fixtures for g, kg, ml, l, ea, bunch chains
 - Tests: unit tests; RLS tests if a table is touched
