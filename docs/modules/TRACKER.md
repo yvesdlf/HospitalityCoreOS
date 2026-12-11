@@ -54,7 +54,7 @@
 | SRF-007 | Sub-recipes | Workbook import | P0 | L | P1 Foundation | [ ] |
 | RCP-001 | Recipes | Recipe schema and CRUD | P0 | L | P1 Foundation | [ ] |
 | RCP-002 | Recipes | Ingredient line grid | P0 | L | P1 Foundation | [ ] |
-| RCP-003 | Recipes | Cost summary panel | P0 | M | P1 Foundation | [ ] |
+| RCP-003 | Recipes | Cost summary panel | P0 | M | P1 Foundation | [x] |
 | RCP-004 | Recipes | Status workflow and approval | P0 | M | P1 Foundation | [[x] |
 | RCP-005 | Recipes | Scaling and reverse scaling | P1 | M | P1 Foundation | [ ] |
 | RCP-006 | Recipes | Duplicate and compare | P1 | M | P1 Foundation | [ ] |
