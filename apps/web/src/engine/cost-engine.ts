@@ -218,3 +218,60 @@ export function calculateRecommendedPrice(
   if (target.lte(0)) return ZERO;
   return toDecimal(totalCost).dividedBy(target.dividedBy(HUNDRED));
 }
+
+// ── A product's own figures (SRS Appendix A.1) ──────────────────────────────
+// These lived in the product editor as float arithmetic: `ppPack / totalQty`
+// for the price per unit, `gross - waste` for the nett weight. A price is
+// money (AGENTS.md §3), and a displayed subtraction of quantities is where
+// `4 - 20.87` turns into -16.869999999999997. They are here so the editor
+// and the tests compute the same thing.
+
+/** Total weight of a pack: pieces per case times the size of one. */
+export function calculateTotalWeight(piecesPerCase: MoneyInput, unitsPerPiece: MoneyInput): Decimal {
+  return Decimal.max(0, toDecimal(piecesPerCase).times(toDecimal(unitsPerPiece)));
+}
+
+/** What one gross (as-bought) unit costs: the pack's price over its weight. */
+export function calculateCostPerGrossUnit(buyingCost: MoneyInput, totalWeight: MoneyInput): Decimal {
+  const w = toDecimal(totalWeight);
+  if (w.lte(0)) return ZERO;
+  return toDecimal(buyingCost).dividedBy(w);
+}
+
+/** What is trimmed away, from the gross weight and the yield. */
+export function calculateWasteAmount(grossWeight: MoneyInput, yieldPercent: MoneyInput): Decimal {
+  const gross = toDecimal(grossWeight);
+  return gross.minus(gross.times(toDecimal(yieldPercent)).dividedBy(HUNDRED));
+}
+
+/** Ref% (waste %): the trimmed share of the gross weight. */
+export function calculateRefPercent(wasteAmount: MoneyInput, grossWeight: MoneyInput): Decimal {
+  const gross = toDecimal(grossWeight);
+  if (gross.lte(0)) return ZERO;
+  return toDecimal(wasteAmount).dividedBy(gross).times(HUNDRED);
+}
+
+/** Yield% is what Ref% leaves. */
+export function calculateYieldPercent(refPercent: MoneyInput): Decimal {
+  return HUNDRED.minus(toDecimal(refPercent));
+}
+
+/**
+ * What one nett (usable) unit costs: the gross price spread over what is left.
+ *
+ * Not the rate a recipe line multiplies by. A line's cost is gross quantity
+ * times the GROSS price (calculateLineCost); pairing gross quantity with this
+ * nett price charges for the trim twice. See the Appendix A.2 test.
+ */
+export function calculateCostPerNettUnit(costPerGrossUnit: MoneyInput, yieldPercent: MoneyInput): Decimal {
+  const y = toDecimal(yieldPercent);
+  if (y.lte(0)) return ZERO;
+  return toDecimal(costPerGrossUnit).dividedBy(y.dividedBy(HUNDRED));
+}
+
+/** Energy per 100 g from the macros, at 9, 4 and 4 kcal per gram. */
+export function calculateKcal(fatG: MoneyInput, carbsG: MoneyInput, proteinG: MoneyInput): Decimal {
+  return toDecimal(fatG).times(9)
+    .plus(toDecimal(carbsG).times(4))
+    .plus(toDecimal(proteinG).times(4));
+}

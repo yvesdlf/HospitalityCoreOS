@@ -36,7 +36,7 @@
 | PRD-006 | Products and ingredients | Search and barcode lookup | P1 | M | P1 Foundation | [ ] |
 | PRD-007 | Products and ingredients | Export | P2 | S | P1 Foundation | [ ] |
 | CST-001 | Cost engine (Culinary Core OS module 1) | Extract cost-engine package | P0 | L | P1 Foundation | [ ] |
-| CST-002 | Cost engine (Culinary Core OS module 1) | Core formulas with decimal.js | P0 | M | P1 Foundation | [ ] |
+| CST-002 | Cost engine (Culinary Core OS module 1) | Core formulas with decimal.js | P0 | M | P1 Foundation | [x] |
 | CST-003 | Cost engine (Culinary Core OS module 1) | Dependency graph and cycle detection | P0 | M | P1 Foundation | [x] |
 | CST-004 | Cost engine (Culinary Core OS module 1) | Cascade propagation | P0 | L | P1 Foundation | [ ] |
 | CST-005 | Cost engine (Culinary Core OS module 1) | Margin hierarchy | P1 | S | P1 Foundation | [ ] |
