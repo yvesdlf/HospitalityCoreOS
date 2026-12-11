@@ -15,7 +15,11 @@ import { calculateLineCost } from "@/engine/cost-engine";
 import { HiddenCost, useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { COST_DECIMALS } from "@/lib/constants";
-import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
+import { moveLine } from "@/engine/line-order";
+import { GROUP_LABEL_MAX, groupLines, hasGroups } from "@/engine/line-groups";
+import { Fragment } from "react";
 import {
   IngredientAutocomplete,
   type IngredientSelection,
@@ -35,6 +39,16 @@ export function IngredientLinesTable({
   const canSee = useCanSeeCosts();
   const getProduct = useProductStore((s) => s.getById);
   const getSubRecipe = useSubRecipeStore((s) => s.getById);
+  // The row being dragged, and the row it would land on; both by index.
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+
+  const showGroups = hasGroups(lines);
+  const columns = readOnly ? 8 : 9;
+
+  function move(from: number, to: number) {
+    onChange(moveLine(lines, from, to));
+  }
 
   function getIngredientName(line: IngredientLine): string {
     if (line.productId) {
@@ -126,7 +140,7 @@ export function IngredientLinesTable({
             <TableHead className="w-24">Gross Qty</TableHead>
             <TableHead className="w-24">Cost/Unit</TableHead>
             <TableHead className="w-24 text-right">Cost</TableHead>
-            {!readOnly && <TableHead className="w-12" />}
+            {!readOnly && <TableHead className="w-24"><span className="sr-only">Order and remove</span></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -140,10 +154,53 @@ export function IngredientLinesTable({
               </TableCell>
             </TableRow>
           ) : (
-            lines.map((line, index) => (
-              <TableRow key={line.id}>
+            groupLines(lines).map((group) => (
+              <Fragment key={`${group.start}-${group.label ?? ""}`}>
+              {showGroups && (
+                <TableRow className="bg-muted/40 hover:bg-muted/40" data-testid="line-group-heading">
+                  <TableCell colSpan={columns} className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {group.label ?? "No group"}
+                  </TableCell>
+                </TableRow>
+              )}
+              {group.lines.map((line, j) => { const index = group.start + j; return (
+              <TableRow
+                key={line.id}
+                data-testid="ingredient-line"
+                className={dragOver === index && dragFrom !== index ? "border-t-2 border-t-primary" : undefined}
+                onDragOver={readOnly || dragFrom === null ? undefined : (e) => {
+                  e.preventDefault();
+                  setDragOver(index);
+                }}
+                onDrop={readOnly || dragFrom === null ? undefined : (e) => {
+                  e.preventDefault();
+                  move(dragFrom, index);
+                  setDragFrom(null);
+                  setDragOver(null);
+                }}
+              >
                 <TableCell className="text-muted-foreground">
-                  {line.lineNumber}
+                  {readOnly ? line.lineNumber : (
+                    <span className="flex items-center gap-1">
+                      {/* Dragging is the quick way; the arrow buttons beside the
+                          bin are the same move for a keyboard or a screen reader. */}
+                      <span
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", String(index));
+                          setDragFrom(index);
+                        }}
+                        onDragEnd={() => { setDragFrom(null); setDragOver(null); }}
+                        className="cursor-grab active:cursor-grabbing"
+                        aria-hidden="true"
+                        title="Drag to reorder"
+                      >
+                        <GripVertical className="size-3.5" />
+                      </span>
+                      {line.lineNumber}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="font-medium">
                   {getIngredientName(line)}
@@ -151,6 +208,16 @@ export function IngredientLinesTable({
                     <span className="ml-1.5 text-xs text-muted-foreground">
                       (sub)
                     </span>
+                  )}
+                  {!readOnly && (
+                    <Input
+                      value={line.groupLabel ?? ""}
+                      maxLength={GROUP_LABEL_MAX}
+                      placeholder="Group, e.g. Sauce"
+                      aria-label={`Group for ${getIngredientName(line)}`}
+                      className="mt-1 h-7 text-xs font-normal"
+                      onChange={(e) => onChange(lines.map((l, i) => (i === index ? { ...l, groupLabel: e.target.value } : l)))}
+                    />
                   )}
                 </TableCell>
                 <TableCell>
@@ -214,7 +281,25 @@ export function IngredientLinesTable({
                     : <HiddenCost />}
                 </TableCell>
                 {!readOnly && (
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={index === 0}
+                      onClick={() => move(index, index - 1)}
+                      aria-label={`Move ${getIngredientName(line)} up`}
+                    >
+                      <ArrowUp aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={index === lines.length - 1}
+                      onClick={() => move(index, index + 1)}
+                      aria-label={`Move ${getIngredientName(line)} down`}
+                    >
+                      <ArrowDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon-xs"
@@ -226,6 +311,19 @@ export function IngredientLinesTable({
                   </TableCell>
                 )}
               </TableRow>
+              ); })}
+              {showGroups && (
+                <TableRow className="hover:bg-transparent" data-testid="line-group-subtotal">
+                  <TableCell colSpan={7} className="py-1 text-right text-xs text-muted-foreground">
+                    {group.label ?? "No group"} subtotal
+                  </TableCell>
+                  <TableCell className="py-1 text-right text-xs tabular-nums font-medium">
+                    {canSee ? formatCurrency(group.subtotal, undefined, COST_DECIMALS) : <HiddenCost />}
+                  </TableCell>
+                  {!readOnly && <TableCell />}
+                </TableRow>
+              )}
+              </Fragment>
             ))
           )}
         </TableBody>
