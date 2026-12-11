@@ -23,9 +23,14 @@ import { Textarea } from "@/components/ui/textarea";
 interface Props {
   value: Preparation;
   onChange: (next: Preparation) => void;
+  /**
+   * A viewer reads the method and is offered nothing to change it with
+   * (IAM-008). The fields stay, read-only, so the text is still selectable.
+   */
+  readOnly?: boolean;
 }
 
-export function MethodEditor({ value, onChange }: Props) {
+export function MethodEditor({ value, onChange, readOnly = false }: Props) {
   // So a newly added step receives focus rather than leaving the user to hunt
   // for the box that just appeared.
   const lastStep = useRef<HTMLTextAreaElement>(null);
@@ -60,6 +65,7 @@ export function MethodEditor({ value, onChange }: Props) {
               type="number"
               min={0}
               className="w-24"
+              readOnly={readOnly}
               value={value.prepMinutes ?? ""}
               onChange={(e) =>
                 onChange({
@@ -80,6 +86,7 @@ export function MethodEditor({ value, onChange }: Props) {
               type="number"
               min={0}
               className="w-24"
+              readOnly={readOnly}
               value={value.cookMinutes ?? ""}
               onChange={(e) =>
                 onChange({
@@ -112,6 +119,7 @@ export function MethodEditor({ value, onChange }: Props) {
                 rows={2}
                 aria-label={`Step ${i + 1}`}
                 placeholder="What to do..."
+                readOnly={readOnly}
                 onChange={(e) => {
                   const next = [...value.method];
                   next[i] = e.target.value;
@@ -119,7 +127,7 @@ export function MethodEditor({ value, onChange }: Props) {
                 }}
                 className="min-h-0 flex-1"
               />
-              <div className="flex shrink-0 flex-col">
+              {!readOnly && <div className="flex shrink-0 flex-col">
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -146,16 +154,18 @@ export function MethodEditor({ value, onChange }: Props) {
                   <X className="size-3.5" aria-hidden="true" />
                   <span className="sr-only">Delete step {i + 1}</span>
                 </Button>
-              </div>
+              </div>}
             </li>
           ))}
         </ol>
       )}
 
-      <Button variant="outline" size="sm" onClick={addStep}>
-        <Plus className="mr-1 size-4" aria-hidden="true" />
-        Add step
-      </Button>
+      {!readOnly && (
+        <Button variant="outline" size="sm" onClick={addStep}>
+          <Plus className="mr-1 size-4" aria-hidden="true" />
+          Add step
+        </Button>
+      )}
 
       <div className="space-y-1">
         <Label htmlFor="internal-notes">Internal notes</Label>
@@ -163,6 +173,7 @@ export function MethodEditor({ value, onChange }: Props) {
           id="internal-notes"
           rows={2}
           placeholder="Not printed — e.g. supplier substitutes cheaper cream, watch it"
+          readOnly={readOnly}
           value={value.internalNotes ?? ""}
           onChange={(e) =>
             onChange({ ...value, internalNotes: e.target.value || null })

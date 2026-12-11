@@ -19,7 +19,7 @@
 | IAM-005 | Identity, roles and permissions | Per-role database tests | P0 | L | P1 Foundation | [x] |
 | IAM-006 | Identity, roles and permissions | Server-side membership flows | P0 | M | P1 Foundation | [x] |
 | IAM-007 | Identity, roles and permissions | Organisation switcher | P1 | S | P1 Foundation | [ ] |
-| IAM-008 | Identity, roles and permissions | VIEWER UI | P0 | S | P1 Foundation | [ ] |
+| IAM-008 | Identity, roles and permissions | VIEWER UI | P0 | S | P1 Foundation | [x] |
 | IAM-009 | Identity, roles and permissions | MFA and Apple sign-in | P1 | M | P1 Foundation | [ ] |
 | IAM-010 | Identity, roles and permissions | Permission change audit | P0 | S | P1 Foundation | [x] |
 | AUD-001 | Audit and versioning | Audit log table and trigger helper | P0 | M | P1 Foundation | [x] |
