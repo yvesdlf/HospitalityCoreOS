@@ -27,8 +27,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRD-003 Waste factor with history: done`
 
-## [ ] PRD-004 Status workflow
-- Priority: P0 | Size: M | Status: not started
+## [x] PRD-004 Status workflow
+- Priority: P0 | Size: M | Status: done (0172: status moves by path; nothing goes live on an unchecked product; discontinuing notifies the kitchen; history is the field audit)
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: NEW > Actual; discontinued triggers notices
 - Tests: unit tests; RLS tests if a table is touched

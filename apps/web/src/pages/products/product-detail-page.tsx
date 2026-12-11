@@ -2,6 +2,7 @@
 // Product detail / create page
 // ---------------------------------------------------------------------------
 
+import { productStatusOptions } from "@/engine/product-status";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Save, X, TriangleAlert } from "lucide-react";
@@ -533,7 +534,7 @@ function ProductDetailForm() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {PRODUCT_STATUSES.map((s) => (
+                      {(existing ? productStatusOptions(existing.status) : PRODUCT_STATUSES).map((s) => (
                         <SelectItem key={s} value={s}>
                           {s}
                         </SelectItem>
