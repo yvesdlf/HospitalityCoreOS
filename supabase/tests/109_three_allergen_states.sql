@@ -93,7 +93,10 @@ select t.expect_value($$ select array_to_string(may_contain, ',') from sub_recip
 select t.expect_value($$ select coalesce(array_to_string(may_contain, ','), '') from recipes where id = 'b0000000-0000-4000-8000-000000109010' $$,
   'the dish does not say "may contain peanuts" when it contains them, nor keep a sesame warning nobody''s line gives', '');
 
-update recipes set allergens = '{}' where id = 'b0000000-0000-4000-8000-000000109010';
+-- Only the hand-written peanuts come off: the gluten the crumble brings in
+-- cannot be taken off the dish (0175), and an earlier version of this line
+-- cleared both without complaint.
+update recipes set allergens = '{GLUTEN_CEREALS}' where id = 'b0000000-0000-4000-8000-000000109010';
 set constraints all immediate; set constraints all deferred;
 select t.expect_value($$ select array_to_string(may_contain, ',') from recipes where id = 'b0000000-0000-4000-8000-000000109010' $$,
   'once it no longer contains them, the trace warning comes through from two levels down', 'PEANUTS');

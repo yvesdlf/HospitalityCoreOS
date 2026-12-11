@@ -24,7 +24,9 @@ set constraints all immediate;
 \i supabase/tests/_fixtures.sql
 set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
-select jsonb_agg(to_jsonb(r) || jsonb_build_object('total_cost', 3, 'lines', (select jsonb_agg(jsonb_build_object('line_number', n, 'product_id', :'p', 'nett_qty', 1, 'nett_unit','kg','ref_percent',0,'gross_qty',1,'gross_unit','kg','cost_per_unit',1,'line_cost',1)) from generate_series(1,10) n)))
+-- Each dish carries the allergens its product brings, as the screen sends
+-- them after re-costing: the save confirms the list rather than changing it.
+select jsonb_agg(to_jsonb(r) || jsonb_build_object('allergens', (select to_jsonb(allergens) from products where id = :'p'), 'total_cost', 3, 'lines', (select jsonb_agg(jsonb_build_object('line_number', n, 'product_id', :'p', 'nett_qty', 1, 'nett_unit','kg','ref_percent',0,'gross_qty',1,'gross_unit','kg','cost_per_unit',1,'line_cost',1)) from generate_series(1,10) n)))
   as items from recipes r where name like 'Bench %' \gset
 
 \timing on
