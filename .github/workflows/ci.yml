@@ -67,6 +67,13 @@ jobs:
       - name: Design token tests
         run: pnpm --filter @hcos/tokens test
 
+      # The costing package (CST-001): its own tests, then the published
+      # tarball installed into an empty folder and its example run there.
+      - name: Cost engine tests and clean install
+        run: |
+          pnpm --filter @hcos/cost-engine test
+          pnpm --filter @hcos/cost-engine example
+
       - name: Lint
         run: pnpm --filter web lint
 

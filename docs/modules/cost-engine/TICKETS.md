@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] CST-001 Extract cost-engine package
-- Priority: P0 | Size: L | Status: not started
+## [x] CST-001 Extract cost-engine package
+- Priority: P0 | Size: L | Status: done
 - Depends on: platform-foundation
 - Acceptance: Standalone package with README, example and tests; clean install works
 - Tests: unit tests; RLS tests if a table is touched

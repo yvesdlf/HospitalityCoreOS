@@ -15,7 +15,7 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 
 | Package | Used in | Licence |
 |---|---|---|
-| @types/node | packages/tokens (dev) | MIT |
+| @types/node | packages/tokens, packages/cost-engine (dev) | MIT |
 | @axe-core/playwright | apps/web (dev) | MPL-2.0 |
 | @base-ui/react | apps/web | MIT |
 | @eslint/js | apps/web (dev) | MIT |
@@ -33,7 +33,7 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 | class-variance-authority | apps/web | Apache-2.0 |
 | clsx | apps/web | MIT |
 | cmdk | apps/web | MIT |
-| decimal.js | apps/web | MIT |
+| decimal.js | apps/web, packages/cost-engine | MIT |
 | docx | apps/web | MIT |
 | esbuild | apps/web (dev) | MIT |
 | eslint | apps/web (dev) | MIT |
@@ -52,11 +52,11 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 | tailwindcss | apps/web (dev) | MIT |
 | tw-animate-css | apps/web | MIT |
 | typescript | apps/web (dev) | Apache-2.0 |
-| typescript | packages/shared (dev) | Apache-2.0 |
+| typescript | packages/shared, packages/cost-engine (dev) | Apache-2.0 |
 | typescript-eslint | apps/web (dev) | MIT |
 | uuid | apps/web | MIT |
 | vite | apps/web (dev) | MIT |
-| vitest | apps/web (dev) | MIT |
+| vitest | apps/web, packages/cost-engine (dev) | MIT |
 | zustand | apps/web | MIT |
 
 ## CI actions

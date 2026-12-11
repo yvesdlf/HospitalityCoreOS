@@ -22,6 +22,9 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
+      '@hcos/cost-engine':
+        specifier: workspace:*
+        version: link:../../packages/cost-engine
       '@supabase/supabase-js':
         specifier: ^2.45.0
         version: 2.110.8
@@ -134,6 +137,22 @@ importers:
       vite:
         specifier: ^5.4.0
         version: 5.4.21(@types/node@22.20.7)(lightningcss@1.32.0)
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@22.20.7)(lightningcss@1.32.0)
+
+  packages/cost-engine:
+    dependencies:
+      decimal.js:
+        specifier: ^10.6.0
+        version: 10.6.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.7
+      typescript:
+        specifier: ^5.5.0
+        version: 5.9.3
       vitest:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@22.20.7)(lightningcss@1.32.0)

@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] RCP-001 Recipe schema and CRUD
-- Priority: P0 | Size: L | Status: not started
+## [x] RCP-001 Recipe schema and CRUD
+- Priority: P0 | Size: L | Status: done
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Draft saves; RLS tests pass
 - Tests: unit tests; RLS tests if a table is touched
