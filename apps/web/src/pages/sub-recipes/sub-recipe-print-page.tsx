@@ -5,6 +5,7 @@
 // printing twenty preparations comes out identical to one.
 // ---------------------------------------------------------------------------
 
+import { useAuthStore } from "@/stores/auth-store";
 import { useMemo } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -25,6 +26,9 @@ export function SubRecipePrintPage() {
   // rather than always Indonesian. "Costs as at" is the line somebody reads
   // off a filed sheet months later, so it should not depend on how many
   // times React happened to render the page.
+  // The footer names the venue whose sheet it is: a page found in a folder
+  // later should say whose kitchen it came from.
+  const venueName = useAuthStore((s) => s.activeOrg?.name) ?? "";
   const printedOn = useNow();
   const locale = useLocaleStore((s) => s.locale);
   const printedOnText = printedOn.toLocaleDateString(locale);
@@ -139,7 +143,9 @@ export function SubRecipePrintPage() {
         )}
       </form>
 
-      <SubRecipeSheet
+      {/* Wrapped so the sheet is its parent's last child and does not push the
+          footer onto a page of its own (see the recipe print page). */}
+      <div><SubRecipeSheet
         subRecipe={scale?.ok ? scale.scaled : subRecipe}
         scaledFrom={
           scale?.ok
@@ -150,10 +156,10 @@ export function SubRecipePrintPage() {
               }
             : undefined
         }
-      />
+      /></div>
 
       <footer className="mx-auto mt-8 max-w-3xl border-t pt-3 text-xs text-muted-foreground">
-        CulinaryCoreOS · costs as at {printedOnText}
+        {venueName} · costs as at {printedOnText}
       </footer>
     </div>
   );

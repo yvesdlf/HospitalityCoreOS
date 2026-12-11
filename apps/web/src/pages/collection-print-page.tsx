@@ -9,6 +9,7 @@
 // what the pack contained on the day it was printed.
 // ---------------------------------------------------------------------------
 
+import { useAuthStore } from "@/stores/auth-store";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -42,6 +43,9 @@ export function CollectionPrintPage() {
    * which since the i18n work is a visible inconsistency rather than a
    * harmless default.
    */
+  // The footer names the venue whose sheet it is: a page found in a folder
+  // later should say whose kitchen it came from.
+  const venueName = useAuthStore((s) => s.activeOrg?.name) ?? "";
   const printedOn = useNow();
   const locale = useLocaleStore((s) => s.locale);
   const printedOnText = printedOn.toLocaleDateString(locale);
@@ -142,7 +146,7 @@ export function CollectionPrintPage() {
       ))}
 
       <footer className="mx-auto mt-8 max-w-3xl border-t pt-3 text-xs text-muted-foreground">
-        CulinaryCoreOS · {collection.name} · costs as at{" "}
+        {venueName} · {collection.name} · costs as at{" "}
         {printedOnText}
       </footer>
     </div>

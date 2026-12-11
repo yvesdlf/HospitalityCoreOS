@@ -12,7 +12,8 @@
 // is never served, so what matters is what it passes upward.
 // ---------------------------------------------------------------------------
 
-import { useMemo } from "react";
+import { groupLines, hasGroups } from "@/engine/line-groups";
+import { Fragment, useMemo } from "react";
 import type { SubRecipe } from "@ccos/shared";
 
 import { useProductStore } from "@/stores/product-store";
@@ -38,6 +39,7 @@ export function SubRecipeSheet({
   scaledFrom?: { factor: string; qty: number; unit: string };
 }) {
   const canSeeCosts = useCanSeeCosts();
+  const grouped = hasGroups(subRecipe.ingredientLines);
   // Zero is what a hidden cost arrives as; on paper that reads as free.
   const costText = (v: Parameters<typeof formatCurrency>[0]) =>
     canSeeCosts ? formatCurrency(v) : "—";
@@ -149,7 +151,16 @@ export function SubRecipeSheet({
             </tr>
           </thead>
           <tbody>
-            {subRecipe.ingredientLines.map((l) => (
+            {groupLines(subRecipe.ingredientLines).map((group) => (
+              <Fragment key={`${group.start}-${group.label ?? ""}`}>
+              {grouped && (
+                <tr className="border-b">
+                  <th scope="rowgroup" colSpan={3} className="pt-3 pb-1 text-left text-xs font-semibold uppercase tracking-wide">
+                    {group.label ?? "No group"}
+                  </th>
+                </tr>
+              )}
+              {group.lines.map((l) => (
               <tr key={l.id} className="border-b last:border-0">
                 <td className="whitespace-nowrap py-1.5 tabular-nums">
                   {formatNumber(l.nettQty)} {l.nettUnit}
@@ -159,6 +170,16 @@ export function SubRecipeSheet({
                   {costText(l.lineCost)}
                 </td>
               </tr>
+            ))}
+              {grouped && (
+                <tr className="border-b">
+                  <td colSpan={2} className="py-1 text-right text-xs text-muted-foreground">
+                    {group.label ?? "No group"} subtotal
+                  </td>
+                  <td className="py-1 text-right text-xs font-medium tabular-nums">{costText(group.subtotal)}</td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
