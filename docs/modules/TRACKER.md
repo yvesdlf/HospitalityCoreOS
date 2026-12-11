@@ -107,7 +107,7 @@
 | PRO-005 | Production and prep | KDS event interface | P2 | S | P2 Operations | [ ] |
 | HAC-001 | HACCP and food safety | Points and equipment | P1 | M | P2 Operations | [ ] |
 | HAC-002 | HACCP and food safety | Task scheduler | P1 | M | P2 Operations | [ ] |
-| HAC-003 | HACCP and food safety | Readings and pass-fail | P1 | M | P2 Operations | [ ] |
+| HAC-003 | HACCP and food safety | Readings and pass-fail | P1 | M | P2 Operations | [x] |
 | HAC-004 | HACCP and food safety | Corrective action verification | P1 | S | P2 Operations | [ ] |
 | HAC-005 | HACCP and food safety | Cooling log | P1 | L | P2 Operations | [ ] |
 | HAC-006 | HACCP and food safety | Severity alerts | P1 | M | P2 Operations | [ ] |
