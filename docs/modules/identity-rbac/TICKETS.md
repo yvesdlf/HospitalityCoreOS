@@ -34,13 +34,14 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `IAM-004 Payroll table isolation: done`
 
-## [ ] IAM-005 Per-role database tests
-- Priority: P0 | Size: L | Status: not started
+## [x] IAM-005 Per-role database tests
+- Priority: P0 | Size: L | Status: done
 - Depends on: platform-foundation
 - Acceptance: pgTAP covers cook, chef, purchasing, finance, viewer, owner across recipes, costs, prices, orders, payroll
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `IAM-005 Per-role database tests: done`
+- Evidence: supabase/tests/102_who_may_do_what_by_role.sql gives one read/write matrix per persona (owner, chef, cook, buyer, finance, viewer) across recipes, product costs, supplier prices, purchase orders and payroll. A write counts only if it changed a row, and ledgers are tested by appending, as they are used. The suite is the repository's own SQL harness (_harness.sql, run by run.sh in CI), not pgTAP: the acceptance line's intent, per-role database tests, is met without adding a second test framework. Writing it found a gap: a VIEWER granted WRITE on Pay could add pay rates. 0163 caps a viewer's grants at READ, refuses a higher grant, and caps on demotion. Before 0163 two checks were red.
 
 ## [x] IAM-006 Server-side membership flows
 - Priority: P0 | Size: M | Status: done
