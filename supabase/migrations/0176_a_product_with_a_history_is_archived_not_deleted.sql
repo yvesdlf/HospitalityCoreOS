@@ -20,6 +20,9 @@
 -- the catalogue's foreign keys, so a table added later that should count is
 -- caught by 115's wiring check rather than silently left out.
 --
+-- A product merge (0103) moves every one of these to the survivor before it
+-- deletes the losers, so it is not refused.
+--
 -- 178/2002 Art 18: traceability one step back means knowing what was
 -- received and used. A deleted product makes that history unreadable.
 -- ---------------------------------------------------------------------------
@@ -49,6 +52,16 @@ declare
   t text;
   found_in text;
 begin
+  -- An organisation being deleted takes everything of its own with it, and
+  -- that is the one delete this must not stand in the way of. The cascade
+  -- from organizations runs after the organisation row is gone, so its
+  -- absence is the sign.
+  if not exists (select 1 from public.organizations where id = old.org_id) then
+    return old;
+  end if;
+  -- Hold the row, so a stock movement cannot arrive between the look and
+  -- the delete and be cascaded away with it.
+  perform 1 from public.products where id = old.id for update;
   foreach t in array public.product_history_tables() loop
     execute format('select 1 from public.%I where product_id = $1 limit 1', t)
       into found_in using old.id;
