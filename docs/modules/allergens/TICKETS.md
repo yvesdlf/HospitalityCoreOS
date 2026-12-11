@@ -19,7 +19,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `ALG-002 Inheritance engine: done`
 
 ## [ ] ALG-003 Offline allergen cache
-- Priority: P0 | Size: M | Status: not started
+- Priority: P0 | Size: M | Status: in progress (web part done: saved list with its time, connection lost after load and database unreachable at start are proved; cold start with the device offline needs PLT-007, iOS needs PLT-008)
 - Depends on: products, recipes
 - Acceptance: Works with no connection on iOS
 - Tests: unit tests; RLS tests if a table is touched

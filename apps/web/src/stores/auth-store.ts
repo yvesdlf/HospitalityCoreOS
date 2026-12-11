@@ -13,9 +13,10 @@
 import { create } from "zustand";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { hydrateFromSupabase } from "@/stores/persistence";
+import { hydrateFromSupabase, markCatalogueUnavailable } from "@/stores/persistence";
 import { useAccessStore } from "@/stores/access-store";
 import { useVenueStore } from "@/stores/venue-store";
+import { clearAllergenSnapshots, setSnapshotOwner } from "@/lib/allergen-snapshot-storage";
 
 export type OrgRole = "OWNER" | "ADMIN" | "CHEF" | "VIEWER";
 
@@ -123,6 +124,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       activeOrg:
         organizations.find((o) => o.id === nowActive) ?? get().activeOrg,
     });
+    const switchedTo = get().activeOrg;
+    const userId = get().session?.user.id;
+    setSnapshotOwner(switchedTo && userId ? { orgId: switchedTo.id, userId } : null);
 
     /*
      * Everything on screen belongs to the venue that was active a moment
@@ -191,6 +195,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     await supabase!.auth.signOut();
+    // A shared tablet: the next person to sign in must not find this one's
+    // venue's allergen answers waiting for them.
+    setSnapshotOwner(null);
+    clearAllergenSnapshots();
     set({ session: null, organizations: [], activeOrg: null, error: null });
   },
 }));
@@ -220,6 +228,7 @@ async function applySession(
     if (defaultOrgId) {
       activeOrg = organizations.find((o) => o.id === defaultOrgId) ?? activeOrg;
     }
+    setSnapshotOwner(activeOrg ? { orgId: activeOrg.id, userId: session.user.id } : null);
     set({
       session,
       organizations,
@@ -234,11 +243,12 @@ async function applySession(
       useVenueStore.getState().load(),
     ]);
   } catch (err) {
-    set({
-      session,
-      loading: false,
-      error: err instanceof Error ? err.message : String(err),
-    });
+    const message = err instanceof Error ? err.message : String(err);
+    set({ session, loading: false, error: message });
+    // The catalogue load is never reached from here, and without this its
+    // status stayed "loading": every list said "No recipes yet", which with
+    // no connection is the wrong thing to tell somebody.
+    markCatalogueUnavailable(message);
   }
 }
 

@@ -20,6 +20,8 @@ import { isSupabaseConfigured } from "@/lib/supabase";
  * list pages stay eager — they are what a user lands on, and splitting those
  * trades a spinner for bytes needed immediately.
  */
+// Eager, unlike the rest: see the page for why.
+import { OfflineAllergensPage } from "@/pages/allergens/offline-allergens-page";
 const AllergenMatrixPage = lazy(() => import("@/pages/allergen-matrix").then((x) => ({ default: x.AllergenMatrixPage })));
 const SuppliersPage = lazy(() => import("@/pages/suppliers").then((x) => ({ default: x.SuppliersPage })));
 const MessagesPage = lazy(() => import("@/pages/messages").then((x) => ({ default: x.MessagesPage })));
@@ -191,6 +193,7 @@ export function App() {
         <Route path="/duplicates" element={<DuplicatesPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/allergen-matrix" element={<AllergenMatrixPage />} />
+        <Route path="/allergens/offline" element={<OfflineAllergensPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
       </Routes>
