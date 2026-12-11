@@ -9,6 +9,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `NUT-001 Nutrition calculation engine: done`
+- Progress (2026-12-07): the calculation now reads each line's unit. Lines are stored in KG, and 0.09 KG used to be read as 0.09 g, a thousandth of the true figure. Lines measured by volume or count are left out and reported, not guessed. Nutrition now cascades with cost through any depth of preparations (engine/cascade.ts, written by 0161's apply_cascade_with_nutrition in the same transaction). Hand-worked tests are in engine/nutrition-engine.test.ts and the cascade.test.ts nutrition case; supabase/tests/100 has 5 checks.
+- Still open: "matches workbook examples". This repository may not consult the COGS workbook (AGENTS.md), so the comparison needs the owner to supply a few dishes with the workbook's nutrition figures.
 
 ## [ ] NUT-002 Panel display and RDA
 - Priority: P0 | Size: M | Status: not started

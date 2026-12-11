@@ -168,7 +168,7 @@ function SubRecipeDetailForm() {
       taxPercent,
       // Derived, not carried. Reusing the previous values here meant the panel
       // showed live figures while the old ones were saved.
-      nutritionPer100g: deriveSubRecipeNutrition(lines, batchYieldQty, sources),
+      nutritionPer100g: deriveSubRecipeNutrition(lines, batchYieldQty, sources, batchYieldUnit),
       allergens: deriveAllergens(lines, sources),
       preparation,
       version: existing ? existing.version + 1 : 1,
@@ -388,6 +388,7 @@ function SubRecipeDetailForm() {
             portions={1}
             per100g
             batchQty={batchYieldQty}
+            batchUnit={batchYieldUnit}
           />
           <AllergenPanel lines={lines} />
           <AllergenReviewNotice reviews={allergenReviews} />

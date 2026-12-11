@@ -165,7 +165,7 @@ describe("nutrition coverage", () => {
       [nline({ productId: "a" }), nline({ productId: "b" })],
       sources({ a: 0, b: 0 }),
     );
-    expect(out).toEqual({ withData: 0, total: 2 });
+    expect(out).toEqual({ withData: 0, total: 2, unmeasured: 0 });
   });
 
   it("counts partial coverage rather than rounding it to all or nothing", () => {
@@ -173,7 +173,7 @@ describe("nutrition coverage", () => {
       [nline({ productId: "a" }), nline({ productId: "b" }), nline({ productId: "c" })],
       sources({ a: 250, b: 0, c: 0 }),
     );
-    expect(out).toEqual({ withData: 1, total: 3 });
+    expect(out).toEqual({ withData: 1, total: 3, unmeasured: 0 });
   });
 
   it("counts a row with macros but no kcal — kcal is derived from them", () => {

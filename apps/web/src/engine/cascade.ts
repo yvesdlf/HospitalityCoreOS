@@ -5,6 +5,10 @@
 // directly or through other sub-recipes — has to be re-costed. This module
 // owns the dependency graph walk and the re-costing itself.
 //
+// Nutrition rides it too, for the same reason: it is derived from the
+// ingredients, and a product whose figures are corrected has to reach every
+// preparation and dish made from it, not only the ones somebody re-opens.
+//
 // Allergens ride the same walk. They are inherited, never authored, so a
 // product gaining an allergen has to reach every dish built on it — and by the
 // identical set of edges the cost travels along. Deriving them only when
@@ -30,7 +34,12 @@ import {
   calculateGrossProfitPercent,
   toDecimal,
 } from "./cost-engine";
-import { deriveAllergens, deriveDietaryFlags } from "./nutrition-engine";
+import {
+  deriveAllergens,
+  deriveDietaryFlags,
+  deriveRecipeNutrition,
+  deriveSubRecipeNutrition,
+} from "./nutrition-engine";
 
 /** Per-unit costs are fractions of a rupiah per gram, so they need precision. */
 const UNIT_COST_DP = 5;
@@ -233,6 +242,12 @@ export function recalculateSubRecipe(
       sub.ingredientLines,
       allergenSources(productById, subRecipeById),
     ),
+    nutritionPer100g: deriveSubRecipeNutrition(
+      sub.ingredientLines,
+      sub.batchYield.qty,
+      allergenSources(productById, subRecipeById),
+      sub.batchYield.unit,
+    ),
   };
 }
 
@@ -275,6 +290,11 @@ export function recalculateRecipe(
     ...recipe,
     ingredientLines: results.map((r) => r.line),
     allergens,
+    nutritionPerPortion: deriveRecipeNutrition(
+      recipe.ingredientLines,
+      recipe.portion.yieldQty,
+      allergenSources(productById, subRecipeById),
+    ),
     dietaryFlags: {
       ...recipe.dietaryFlags,
       // Vegetarian and vegan are author-controlled — no allergen list implies

@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import { resolveAllergens } from "@/lib/allergens";
+import { convertQuantity } from "./unit-conversion";
 
 /** Nutrition values per 100 g — local definition to avoid import coupling. */
 export interface NutritionPer100g {
@@ -119,6 +120,30 @@ interface NutritionLine {
   productId: string | null;
   subRecipeId: string | null;
   nettQty: number;
+  /**
+   * The unit `nettQty` is in. Nutrition is per 100 g, so the quantity has to
+   * be a mass before it means anything. Lines are stored in kilograms — 0.09
+   * KG of wagyu — and this file used to read that as 0.09 g, so every dish
+   * came out a thousandth of its true value the moment anybody entered a
+   * product's nutrition. Left out, the quantity is taken as grams, which is
+   * what the arithmetic always assumed.
+   */
+  nettUnit?: string;
+}
+
+/**
+ * The line's quantity in grams, or null where it has no weight we know.
+ *
+ * Mass converts by the unit alone. A litre, a portion or "1 EA" does not:
+ * a litre of oil is not a kilogram, and nothing here knows what a portion
+ * weighs. Those lines are left out of the totals and reported as unmeasured
+ * by `nutritionCoverage`, rather than counted as if they weighed their
+ * quantity in grams.
+ */
+export function nettGrams(line: Pick<NutritionLine, "nettQty" | "nettUnit">): number | null {
+  if (line.nettUnit === undefined) return line.nettQty;
+  const r = convertQuantity(line.nettQty, line.nettUnit, "g");
+  return r.ok && r.quantity ? r.quantity.toNumber() : null;
 }
 
 /** Total nutrition contributed by every line, before any per-portion scaling. */
@@ -129,13 +154,15 @@ export function calculateTotalNutrition(
   return sumNutrition(
     lines.map((line) => {
       let per100g: NutritionPer100g = { ...ZERO_NUTRITION };
+      const grams = nettGrams(line);
+      if (grams === null) return { ...ZERO_NUTRITION };
       if (line.productId) {
         per100g = sources.getProduct(line.productId)?.nutrition ?? per100g;
       } else if (line.subRecipeId) {
         per100g =
           sources.getSubRecipe(line.subRecipeId)?.nutritionPer100g ?? per100g;
       }
-      return calculateLineNutrition(line.nettQty, per100g);
+      return calculateLineNutrition(grams, per100g);
     }),
   );
 }
@@ -154,8 +181,12 @@ export function calculateTotalNutrition(
 export function nutritionCoverage(
   lines: NutritionLine[],
   sources: NutritionSources,
-): { withData: number; total: number } {
+): { withData: number; total: number; unmeasured: number } {
   let withData = 0;
+  // Lines whose ingredient has nutrition but whose quantity has no weight we
+  // can read (a litre, a portion). Counted apart so the panel can say which
+  // of the two things is missing.
+  let unmeasured = 0;
   for (const line of lines) {
     const n = line.productId
       ? sources.getProduct(line.productId)?.nutrition
@@ -165,10 +196,11 @@ export function nutritionCoverage(
     // kcal alone is not enough: it is derived from the macros, so a row with
     // macros and an unset kcal still counts as having data.
     if (n && (n.kcal > 0 || n.fatG > 0 || n.carbsG > 0 || n.proteinG > 0)) {
-      withData++;
+      if (nettGrams(line) === null) unmeasured++;
+      else withData++;
     }
   }
-  return { withData, total: lines.length };
+  return { withData, total: lines.length, unmeasured };
 }
 
 /** Nutrition for one portion of a recipe. */
@@ -191,9 +223,14 @@ export function deriveSubRecipeNutrition(
   lines: NutritionLine[],
   batchQty: number,
   sources: NutritionSources,
+  /** The batch's unit. A 2.5 KG batch is 25 units of 100 g, not 0.025. */
+  batchUnit?: string,
 ): NutritionPer100g {
   const total = calculateTotalNutrition(lines, sources);
-  const hundredGramUnits = batchQty / 100;
+  const batchGrams = nettGrams({ nettQty: batchQty, nettUnit: batchUnit });
+  // A batch counted in pieces or litres has no per-100 g figure to give.
+  if (batchGrams === null) return { ...ZERO_NUTRITION };
+  const hundredGramUnits = batchGrams / 100;
   return hundredGramUnits > 0
     ? calculatePerPortionNutrition(total, hundredGramUnits)
     : { ...ZERO_NUTRITION };
