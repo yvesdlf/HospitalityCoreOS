@@ -565,3 +565,28 @@ export async function fetchVenueOverview(): Promise<VenueOverview | null> {
     messagesWaiting: Number(r.messages_waiting ?? 0),
   };
 }
+
+/** One person whose Costs grant the signed-in user may write (0167). */
+export interface CostsGrantRow {
+  userId: string;
+  employeeId: string;
+  fullName: string;
+  level: AccessLevel;
+}
+
+/**
+ * The people whose costing the signed-in user decides: their direct reports,
+ * or every member for an owner. The access grid is Administration's, and a
+ * head chef who is not an administrator could otherwise write a grant they
+ * had no way to see (IAM-003).
+ */
+export async function fetchCostsGrantsIDecide(): Promise<CostsGrantRow[]> {
+  const { data, error } = await requireSupabase().rpc("costs_grants_i_decide");
+  if (error) fail("fetchCostsGrantsIDecide", error);
+  return ((data ?? []) as any[]).map((r) => ({
+    userId: r.user_id,
+    employeeId: r.employee_id,
+    fullName: r.full_name || "Unnamed",
+    level: r.level as AccessLevel,
+  }));
+}

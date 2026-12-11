@@ -248,3 +248,14 @@ insert into recipe_line_costs (recipe_id, line_number, cost_per_unit, line_cost)
   ('d61b9cda-c05f-5a71-b6e2-ddfb4de030d5', 1, 43.67080, 17468),
   ('d61b9cda-c05f-5a71-b6e2-ddfb4de030d5', 2, 75.55100, 9066),
   ('d61b9cda-c05f-5a71-b6e2-ddfb4de030d5', 3, 7.22400, 433);
+
+-- The viewer has a staff record, linked to their account. Without one they
+-- are nobody's to decide, and the People page's Costs card (0167) has no
+-- row to show; tests/costs-grant.spec.ts grants them reading from it.
+insert into public.employees (org_id, user_id, employee_number, first_name, last_name,
+                              work_email, employment_status)
+select o.id, '22222222-2222-4222-8222-222222222222', 'DEMO-VIEWER', 'Vera', 'Viewer',
+       'viewer@culinarycore.local', 'ACTIVE'
+  from public.organizations o
+ where o.name = 'Demo Kitchen'
+on conflict do nothing;

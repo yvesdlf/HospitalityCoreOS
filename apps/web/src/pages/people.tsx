@@ -46,6 +46,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { CostsAccessCard } from "@/components/people/costs-access-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   fullName, isWorking, headcount, leaveBalance, overlappingLeave,
@@ -333,6 +334,7 @@ export function PeoplePage() {
         </TabsContent>
 
         <TabsContent value="team" className="mt-4">
+          <CostsAccessCard />
           {loading ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
           ) : employees.length === 0 ? (
