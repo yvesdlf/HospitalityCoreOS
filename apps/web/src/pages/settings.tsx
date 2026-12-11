@@ -49,6 +49,7 @@ import { SampleDataCard } from "@/components/settings/sample-data-card";
 import { IntegrationsTab } from "@/components/settings/integrations-tab";
 import type { OrgRole, ApprovalPolicy } from "@/engine/purchasing";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { askChangeReason } from "@/lib/change-reason";
 
 const ROLES: { value: OrgRole; label: string; can: string }[] = [
   { value: "OWNER", label: "Owner", can: "Everything, including managing owners and the highest approvals." },
@@ -207,9 +208,12 @@ export function SettingsPage() {
                               aria-label={`Role for ${p.email}`}
                               value={p.role}
                               onChange={async (e) => {
+                                const role = e.target.value as OrgRole;
+                                const reason = askChangeReason(`Make ${p.email} ${role.toLowerCase()}.`);
+                                if (!reason) { toast.info("Not changed: a role change needs a reason"); return; }
                                 try {
-                                  await setMemberRole(p.userId, e.target.value as OrgRole);
-                                  toast.success(`${p.email} is now ${e.target.value.toLowerCase()}`);
+                                  await setMemberRole(p.userId, role, reason);
+                                  toast.success(`${p.email} is now ${role.toLowerCase()}`);
                                   await load();
                                 } catch (err) {
                                   toast.error("Refused", {
@@ -233,8 +237,10 @@ export function SettingsPage() {
                           {editable && (
                             <Button size="sm" variant="ghost"
                               onClick={async () => {
+                                const reason = askChangeReason(`Remove ${p.email} from this venue.`);
+                                if (!reason) { toast.info("Not removed: removing somebody needs a reason"); return; }
                                 try {
-                                  await removeMember(p.userId);
+                                  await removeMember(p.userId, reason);
                                   toast.success(`${p.email} removed`);
                                   await load();
                                 } catch (err) {
@@ -308,9 +314,17 @@ export function SettingsPage() {
                         {canManage && !i.acceptedAt && !i.revokedAt && (
                           <Button size="sm" variant="ghost"
                             onClick={async () => {
-                              await revokeInvitation(i.id);
-                              toast.success("Invitation revoked");
-                              await load();
+                              const reason = askChangeReason(`Withdraw the invitation to ${i.email}.`);
+                              if (!reason) { toast.info("Not withdrawn: withdrawing an invitation needs a reason"); return; }
+                              try {
+                                await revokeInvitation(i.id, reason);
+                                toast.success("Invitation revoked");
+                                await load();
+                              } catch (err) {
+                                toast.error("Could not revoke", {
+                                  description: err instanceof Error ? err.message : String(err),
+                                });
+                              }
                             }}>
                             Revoke
                           </Button>
@@ -444,9 +458,11 @@ function InviteDialog({ myRole, onClose, onDone }: {
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button disabled={!valid || busy} onClick={async () => {
+            const reason = askChangeReason(`Invite ${email.trim().toLowerCase()} as ${role.toLowerCase()}.`);
+            if (!reason) { toast.info("Not sent: an invitation needs a reason"); return; }
             setBusy(true);
             try {
-              await inviteToOrg(email, role);
+              await inviteToOrg(email, role, reason);
               toast.success(`${email.trim().toLowerCase()} invited`);
               await onDone();
             } catch (err) {

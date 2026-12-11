@@ -42,13 +42,15 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `IAM-005 Per-role database tests: done`
 
-## [ ] IAM-006 Server-side membership flows
-- Priority: P0 | Size: M | Status: not started
+## [x] IAM-006 Server-side membership flows
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation
 - Acceptance: Invite, role change and removal run through server functions; client cannot self-assign
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `IAM-006 Server-side membership flows: done`
+
+- Evidence: invite_member and revoke_invitation (0159), change_member_role and remove_member (0158) are the only ways a signed-in user can invite, withdraw, change a role or remove; a direct write without a reason is refused. The inviter is stamped by the database. Self-assignment stays refused by 0024 and 0081 through the functions: an admin cannot promote themselves or invite an owner, a chef cannot invite, and joining needs an invitation. supabase/tests/97 (24 checks) and 98 (21 checks); dropping 0159's triggers turns 9 of 98's red.
 
 ## [ ] IAM-007 Organisation switcher
 - Priority: P1 | Size: S | Status: not started
@@ -74,10 +76,11 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `IAM-009 MFA and Apple sign-in: done`
 
-## [ ] IAM-010 Permission change audit
-- Priority: P0 | Size: S | Status: not started
+## [x] IAM-010 Permission change audit
+- Priority: P0 | Size: S | Status: done
 - Depends on: platform-foundation
 - Acceptance: Every grant, revoke and role edit is logged with actor and reason
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `IAM-010 Permission change audit: done`
+- Evidence: migration 0158 permission_changes ledger (append-only; read by owners and admins) records every JOINED, ROLE, REMOVED, GRANT and REVOKE with actor and reason. A signed-in user's role edit, removal, grant or revoke without a reason is refused; change_member_role, remove_member and the five-argument set_section_access carry it. Settings and Administration ask for the reason. supabase/tests/97_who_changed_access_and_why.sql (24 checks); dropping the guards turns 9 red.

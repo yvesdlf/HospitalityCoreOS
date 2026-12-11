@@ -26,6 +26,7 @@ import {
   Eye, PencilLine, Check, X, TriangleAlert, History, Users, Mail, MapPin, Building2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { askChangeReason } from "@/lib/change-reason";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -154,6 +155,9 @@ export function AdministrationPage() {
   const [geofences, setGeofences] = useState<Geofence[]>([]);
   const [myEmail, setMyEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // One reason covers a run of grid edits: asked at the first click, kept for
+  // the visit, so a reshuffle of ten cells is not ten prompts (0158).
+  const [accessReason, setAccessReason] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
   const [deciding, setDeciding] = useState<HiringRequest | null>(null);
   const [candidatesFor, setCandidatesFor] = useState<HiringRequest | null>(null);
@@ -225,6 +229,9 @@ export function AdministrationPage() {
     level: AccessLevel,
     unitId: string | null = null,
   ) {
+    const reason = accessReason ?? askChangeReason("Change who may use which section.");
+    if (!reason) { toast.info("Not changed: an access change needs a reason"); return; }
+    if (reason !== accessReason) setAccessReason(reason);
     const before = grid;
     if (unitId === null) {
       // Optimistic: the grid is a lot of small edits and a round trip per click
@@ -234,7 +241,7 @@ export function AdministrationPage() {
           ? { ...r, sections: { ...r.sections, [code]: level } } : r)));
     }
     try {
-      await setSectionAccess(userId, code, level, unitId);
+      await setSectionAccess(userId, code, level, unitId, reason);
       if (unitId !== null) setGrid(await fetchAccessGrid());
       if (userId === grid.find((g) => g.email === myEmail)?.userId) {
         // Changing your own access must change your own menus immediately.
@@ -500,8 +507,10 @@ export function AdministrationPage() {
                             variant="ghost"
                             disabled={!canAdminister}
                             onClick={async () => {
+                              const reason = askChangeReason(`Withdraw the invitation to ${i.email}.`);
+                              if (!reason) { toast.info("Not withdrawn: withdrawing an invitation needs a reason"); return; }
                               try {
-                                await revokeInvitation(i.id);
+                                await revokeInvitation(i.id, reason);
                                 toast.success("Invitation revoked");
                                 await load();
                               } catch (err) {
@@ -987,9 +996,11 @@ function InviteDialog({
   const [sending, setSending] = useState(false);
 
   async function send() {
+    const reason = askChangeReason(`Invite ${email.trim().toLowerCase()} as ${role.toLowerCase()}.`);
+    if (!reason) { toast.info("Not sent: an invitation needs a reason"); return; }
     setSending(true);
     try {
-      await inviteToOrg(email.trim(), role);
+      await inviteToOrg(email.trim(), role, reason);
       toast.success("Invitation sent", {
         description: `${email} can now sign up and join this venue.`,
       });
