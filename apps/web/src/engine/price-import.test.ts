@@ -41,18 +41,18 @@ const product = (name: string, price: string): Product =>
     updatedAt: "",
   }) as Product;
 
-const catalogue = [product("Pancetta", "590000"), product("Salt", "5000")];
+const catalogue = [product("Pancetta", "500000"), product("Salt", "5000")];
 
 describe("matching", () => {
   it("plans a price change for a matched product", () => {
     const plan = planPriceImport(
-      [["Name", "Unit cost"], ["Pancetta", "650000"]],
+      [["Name", "Unit cost"], ["Pancetta", "550000"]],
       catalogue,
     );
     expect(plan.problems).toEqual([]);
     expect(plan.changes).toHaveLength(1);
-    expect(plan.changes[0].newPrice).toBe("650000.00000");
-    expect(plan.changes[0].percentChange).toBeCloseTo(10.169, 2);
+    expect(plan.changes[0].newPrice).toBe("550000.00000");
+    expect(plan.changes[0].percentChange).toBeCloseTo(10, 2);
   });
 
   it("matches regardless of case and stray whitespace", () => {
@@ -135,7 +135,7 @@ describe("nutrition", () => {
     const plan = planPriceImport(
       [
         ["Name", "Unit cost", "Kcal", "Fat g", "Protein g"],
-        ["Pancetta", "590000", "655", "69", "9"],
+        ["Pancetta", "500000", "655", "69", "9"],
       ],
       catalogue,
     );

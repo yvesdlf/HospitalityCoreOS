@@ -519,7 +519,7 @@ function ProductDetailForm() {
                     onChange={(e) =>
                       setField("supplier", e.target.value || null)
                     }
-                    placeholder="e.g. Dairy Supplier"
+                    placeholder="e.g. Fresh Produce Trading Co"
                   />
                 </FormField>
 

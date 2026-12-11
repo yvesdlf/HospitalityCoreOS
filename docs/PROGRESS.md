@@ -303,9 +303,9 @@ menu allergen and nutrition summaries.
       than silently dropped.
 - [x] Covers persist across a reload, and the sheets print apart — the prep
       cook and whoever opens the store are different people.
-- [x] Verified in the browser against the local database: 10 covers of Beef
-      burger and 10 of a second demo dish produced 21 pull lines, of which
-      Pancetta alone showed no shortfall because 22,5 kg was on the shelf.
+- [x] Verified in the browser against the local database: 10 covers each of
+      two demo dishes produced 21 pull lines, of which one
+      cured meat alone showed no shortfall because 22,5 kg was on the shelf.
 
 Not built: production scheduling with dates, cooks and equipment conflicts
 (PRO-FUNC-002), and kitchen display integration (PRO-FUNC-003) — both are

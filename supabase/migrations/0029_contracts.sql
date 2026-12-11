@@ -4,7 +4,7 @@
 -- What was agreed with a supplier, and whether we are getting it.
 --
 -- The reason this is worth a table rather than a folder of PDFs is the price
--- schedule. A contract that says pancetta costs 590.000 a kilo until March is
+-- schedule. A contract that says pancetta costs 500.000 a kilo until March is
 -- only useful if something checks the invoice against it — otherwise the
 -- agreement and the buying drift apart and nobody notices until the year-end.
 --

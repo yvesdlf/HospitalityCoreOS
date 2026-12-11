@@ -132,16 +132,16 @@ export function parseCsv(text: string): string[][] {
  * price it touched.
  *
  * Decided by structure rather than by locale, because the file carries no
- * locale and the app itself exports "590000.52" with a dot decimal:
+ * locale and the app itself exports "500000.52" with a dot decimal:
  *
  *   * Both separators present — the last one is the decimal point. Correct for
  *     either locale, no guessing.
  *   * One separator, appearing more than once — grouping. "1.053.910".
  *   * One separator, once, followed by other than three digits — decimal.
- *     "590000.52", "12,5".
+ *     "500000.52", "12,5".
  *   * One separator, once, followed by exactly three digits — decided by what
  *     is in front of it. A thousands separator can only follow one to three
- *     digits, so "590.000" is grouping and "36441.025" cannot be: grouped, it
+ *     digits, so "500.000" is grouping and "36441.025" cannot be: grouped, it
  *     would have been written "36.441.025".
  *
  * That last rule matters more than it looks. Costs are held to five decimal
