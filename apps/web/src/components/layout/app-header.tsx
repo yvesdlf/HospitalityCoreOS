@@ -251,8 +251,10 @@ function StationModeToggle() {
       title="Large, high-contrast allergen names for a kitchen station"
     >
       <ShieldAlert className="size-4" aria-hidden="true" />
-      <span className="hidden sm:inline">Station mode</span>
-      <span className="sr-only sm:hidden">Station mode</span>
+      {/* Words only where there is room: the editor's header already runs
+          close to the edge at 1440 px with a breadcrumb that is a UUID. */}
+      <span className="hidden 2xl:inline">Station mode</span>
+      <span className="sr-only 2xl:hidden">Station mode</span>
     </Button>
   );
 }
