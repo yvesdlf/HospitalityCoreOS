@@ -10,14 +10,15 @@
 // question the interface should answer, and a missing button answers nothing.
 // ---------------------------------------------------------------------------
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Lock, TriangleAlert } from "lucide-react";
 import type { Recipe, RecipeStatus } from "@ccos/shared";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useAuthStore } from "@/stores/auth-store";
-import { canTransition, nextStatuses, label } from "@/engine/status-workflow";
+import { canTransition, nextStatuses, label, type KitchenApprovers } from "@/engine/status-workflow";
+import { fetchRecipeApprovers } from "@/data/repository";
 
 interface Props {
   recipe: Recipe;
@@ -32,10 +33,23 @@ export function StatusControl({ recipe, onChange }: Props) {
   // owner rather than blocking the workflow on a signed-out mock catalogue.
   const role = session ? activeOrg?.role : "OWNER";
   const [expanded, setExpanded] = useState(false);
+  const [kitchen, setKitchen] = useState<KitchenApprovers | undefined>(undefined);
+  const me = session?.user?.email ?? null;
+
+  useEffect(() => {
+    if (!session) return;
+    let live = true;
+    fetchRecipeApprovers()
+      .then((a) => { if (live) setKitchen({ ...a, me }); })
+      // Not knowing who signs off falls back to the role rule; the database
+      // has the last word either way.
+      .catch(() => {});
+    return () => { live = false; };
+  }, [session, me]);
 
   const options = nextStatuses(recipe.status).map((to) => ({
     to,
-    check: canTransition(recipe, to, role),
+    check: canTransition(recipe, to, role, kitchen),
   }));
 
   const blocked = options.filter((o) => !o.check.allowed);

@@ -98,6 +98,7 @@ select t.expect_value($$select sales_partly_unmapped::text from food_cost_varian
  * rather than permanent decoration.
  */
 reset role;
+select t.act_as_nobody();   -- a live dish is the system's to create (0160)
 insert into recipes (id, org_id, name, category, status, yield_qty, yield_unit)
 values ('b0000000-0000-4000-8000-000000040020', :'demo','T-Unknown-Dish','Mains','ACTUAL',1,'portion');
 insert into menus (id, org_id, name) values

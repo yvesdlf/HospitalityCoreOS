@@ -26,13 +26,22 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-003 Cost summary panel: done`
 
-## [ ] RCP-004 Status workflow and approval
-- Priority: P0 | Size: M | Status: not started
+## [x] RCP-004 Status workflow and approval
+- Priority: P0 | Size: M | Status: done
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Pending to Actual through approval engine; SOD enforced
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `RCP-004 Status workflow and approval: done`
+- Owner's direction (yves, 2026-12-07): recipe approval comes from the executive chef. Its purpose is to formally record edits and changes. It is not the purchasing approval engine, so "approval engine" here means a chef sign-off with an audit trail.
+- Evidence: 0160 enforces the workflow in the database.
+  - It refuses a move the workflow does not have: no draft straight onto the menu, no dish created live by a signed-in user, and no unreviewed draft restored from the archive.
+  - Going live needs a price, an ingredient, a name and a method.
+  - Only the kitchen department's named approver (the executive chef, in department_approvers) or their deputy approves, whatever their role. A venue with nobody named falls back to approval_policies RECIPE, or ADMIN.
+  - Approval by whoever sent the dish or opened the revision is refused.
+  - The database writes every change to recipe_status_events, with who made it and the note.
+  - The screen calls set_recipe_status, waits for it, and offers approval only to the named chefs.
+  - supabase/tests/99_a_recipe_goes_live_by_approval.sql has 27 checks. Dropping the workflow trigger turns 12 of them red. Unit tests are in engine/status-workflow.test.ts.
 
 ## [ ] RCP-005 Scaling and reverse scaling
 - Priority: P1 | Size: M | Status: not started

@@ -546,29 +546,30 @@ export interface StatusEvent {
 }
 
 /**
- * Record a status transition. SRS RCP-FUNC-006 AC6.
+ * Move a recipe to another status. SRS RCP-FUNC-006.
  *
- * The actor is captured here rather than read from a trigger, because the
- * question this table answers is "who did this" and the database only knows
- * the role the request arrived under.
+ * The database decides whether the move is allowed (0160) and writes the
+ * history itself. The screen used to change the status and then insert the
+ * history row separately without waiting, so a failed insert left a live dish
+ * with no record of who put it there.
  */
-export async function logStatusChange(
+export async function setRecipeStatus(
   recipeId: string,
-  fromStatus: string | null,
   toStatus: string,
   note?: string,
 ): Promise<void> {
-  const db = requireSupabase();
-  const { data: auth } = await db.auth.getUser();
-  const { error } = await db.from("recipe_status_events").insert({
-    recipe_id: recipeId,
-    from_status: fromStatus,
-    to_status: toStatus,
-    actor_id: auth.user?.id ?? null,
-    actor_email: auth.user?.email ?? null,
-    note: note ?? null,
+  const { error } = await requireSupabase().rpc("set_recipe_status", {
+    p_recipe: recipeId, p_status: toStatus, p_note: note ?? null,
   });
-  if (error) fail("logStatusChange", error);
+  if (error) throw new Error(error.message);
+}
+
+/** The kitchen's executive chef and deputy, who sign dishes off (0160). */
+export async function fetchRecipeApprovers(): Promise<{ approverEmail: string | null; deputyEmail: string | null }> {
+  const { data, error } = await requireSupabase().rpc("recipe_approvers");
+  if (error) fail("fetchRecipeApprovers", error);
+  const row = (data ?? [])[0] as { approver_email?: string; deputy_email?: string | null } | undefined;
+  return { approverEmail: row?.approver_email ?? null, deputyEmail: row?.deputy_email ?? null };
 }
 
 export async function fetchStatusHistory(recipeId: string): Promise<StatusEvent[]> {

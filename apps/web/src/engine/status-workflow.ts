@@ -37,8 +37,25 @@ const TRANSITIONS: Record<RecipeStatus, RecipeStatus[]> = {
   DISCONTINUED: ["NEW", "ACTUAL"],
 };
 
-/** Approving is the one transition a chef cannot make for their own work. */
+/**
+ * Who may approve when the venue has named nobody to sign dishes off. The
+ * database applies the same fallback (0160).
+ */
 const APPROVER_ROLES: OrgRole[] = ["OWNER", "ADMIN"];
+
+/**
+ * The kitchen's sign-off, as the venue has set it: the executive chef named as
+ * the kitchen department's approver, and their deputy. The owner's direction
+ * (2026-12-07) is that recipe approval is the executive chef's, to put every
+ * edit on the record. Where a venue names them, only they approve, whatever
+ * their role. The database enforces it; this lets the screen say so first.
+ */
+export interface KitchenApprovers {
+  approverEmail: string | null;
+  deputyEmail: string | null;
+  /** The signed-in person's email. */
+  me: string | null;
+}
 
 export interface TransitionCheck {
   allowed: boolean;
@@ -83,6 +100,7 @@ export function canTransition(
   recipe: Recipe,
   to: RecipeStatus,
   role: OrgRole | undefined,
+  kitchen?: KitchenApprovers,
 ): TransitionCheck {
   const from = recipe.status;
 
@@ -113,10 +131,22 @@ export function canTransition(
     // SRS AC3. Checked after the content requirements on purpose: telling
     // someone they lack permission for a recipe that is not ready anyway
     // sends them to find an admin who will then find the same gaps.
-    if (!role || !APPROVER_ROLES.includes(role)) {
+    if (kitchen?.approverEmail) {
+      const me = (kitchen.me ?? "").toLowerCase();
+      const named = [kitchen.approverEmail, kitchen.deputyEmail]
+        .filter((e): e is string => !!e)
+        .map((e) => e.toLowerCase());
+      if (!named.includes(me)) {
+        return {
+          allowed: false,
+          reason: `Only the executive chef (${kitchen.approverEmail})${kitchen.deputyEmail ? ` or their deputy (${kitchen.deputyEmail})` : ""} can approve a recipe onto the menu.`,
+          needsApprover: true,
+        };
+      }
+    } else if (!role || !APPROVER_ROLES.includes(role)) {
       return {
         allowed: false,
-        reason: "Only an owner or admin can approve a recipe onto the menu.",
+        reason: "Only an owner or admin can approve a recipe onto the menu, until the venue names an executive chef to sign dishes off.",
         needsApprover: true,
       };
     }

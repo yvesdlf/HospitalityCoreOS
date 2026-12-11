@@ -57,7 +57,7 @@ import { createRecipe, saveRecipe, removeRecipe } from "@/stores/persistence";
 import { StatusControl } from "@/components/recipes/status-control";
 import { StatusHistory } from "@/components/recipes/status-history";
 import { label as statusLabel } from "@/engine/status-workflow";
-import { logStatusChange } from "@/data/repository";
+import { setRecipeStatus } from "@/data/repository";
 import { DeleteEntity } from "@/components/shared/delete-entity";
 import { canDeleteRecipe } from "@/engine/deletion";
 import { fetchCollections } from "@/data/repository";
@@ -155,16 +155,24 @@ function RecipeDetailForm() {
     const from = status;
     setStatus(to);
     if (!id) return;
-    saveRecipe(id, { status: to });
-    if (isSupabaseConfigured) {
-      // Awaited-ish: a failed log must not claim the change was recorded.
-      void logStatusChange(id, from, to).catch((err) =>
-        toast.error("Status changed, but not logged", {
-          description: err instanceof Error ? err.message : String(err),
-        }),
-      );
+    if (!isSupabaseConfigured) {
+      saveRecipe(id, { status: to });
+      toast.success(`Status: ${statusLabel(to)}`);
+      return;
     }
-    toast.success(`Status: ${statusLabel(to)}`);
+    // Awaited: the database refuses a move the workflow does not allow, or an
+    // approval by the person who sent it, and the screen must not show a
+    // status that was never saved.
+    try {
+      await setRecipeStatus(id, to);
+      useRecipeStore.getState().update(id, { status: to });
+      toast.success(`Status: ${statusLabel(to)}`);
+    } catch (err) {
+      setStatus(from);
+      toast.error("Status not changed", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   async function handleSave() {
