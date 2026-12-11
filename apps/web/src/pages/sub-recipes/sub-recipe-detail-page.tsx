@@ -137,6 +137,24 @@ function SubRecipeDetailForm() {
         ? "/collections"
         : `/sub-recipes/${id}`;
 
+  // The preparation as it stands on screen, so Where used can say what
+  // saving it would do to every dish above it before anybody presses Save.
+  const whereUsedDraft = useMemo(
+    () =>
+      existing
+        ? {
+            subRecipe: {
+              ...existing,
+              ingredientLines: lines,
+              batchYield: { qty: batchYieldQty, unit: batchYieldUnit },
+              wastePercent,
+              inflationPercent,
+            },
+          }
+        : undefined,
+    [existing, lines, batchYieldQty, batchYieldUnit, wastePercent, inflationPercent],
+  );
+
   async function handleSave() {
     if (!name.trim()) {
       toast.error("Sub recipe name is required");
@@ -394,7 +412,7 @@ function SubRecipeDetailForm() {
           />
           <AllergenPanel lines={lines} />
           <AllergenReviewNotice reviews={allergenReviews} />
-          {!isNew && id && <WhereUsed entityId={id} selfId={id} />}
+          {!isNew && id && <WhereUsed entityId={id} selfId={id} draft={whereUsedDraft} />}
         </div>
       </div>
     </div>

@@ -27,7 +27,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SRF-003 Batch scaling and prep sheet: done`
 
-## [ ] SRF-004 Where-used and impact
+## [x] SRF-004 Where-used and impact
 - Priority: P0 | Size: M | Status: not started
 - Depends on: products, cost-engine
 - Acceptance: Direct and transitive parents listed with cost delta
