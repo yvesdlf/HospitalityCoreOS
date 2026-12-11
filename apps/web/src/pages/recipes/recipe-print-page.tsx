@@ -15,6 +15,9 @@ import { useRecipeStore } from "@/stores/recipe-store";
 import { useNow } from "@/lib/today";
 import { VenueLogo } from "@/components/shared/venue-logo";
 import { useLocaleStore } from "@/stores/locale-store";
+import { useState } from "react";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
+import { recipeUrl } from "@/lib/qr";
 
 export function RecipePrintPage() {
   // Read once rather than during render, and in the reader's own language
@@ -30,6 +33,11 @@ export function RecipePrintPage() {
 
   const { id } = useParams<{ id: string }>();
   const recipe = useRecipeStore((s) => (id ? s.getById(id) : undefined));
+  const canSeeCosts = useCanSeeCosts();
+  // The kitchen copy first: the sheet that gets pinned up by the pass is the
+  // common one, and a manager's copy left on a bench is the one to avoid.
+  const [copy, setCopy] = useState<"kitchen" | "manager">("kitchen");
+  const withCosts = copy === "manager" && canSeeCosts;
 
   if (!recipe) {
     return (
@@ -54,6 +62,23 @@ export function RecipePrintPage() {
           <ArrowLeft className="mr-1 size-4" aria-hidden="true" />
           Back to editor
         </Button>
+        <fieldset className="flex items-center gap-4 text-sm">
+          <legend className="sr-only">Which copy</legend>
+          <label className="flex items-center gap-1.5">
+            <input type="radio" name="copy" checked={copy === "kitchen"} onChange={() => setCopy("kitchen")} />
+            Kitchen copy
+          </label>
+          <label className="flex items-center gap-1.5" title={canSeeCosts ? undefined : "Costs are not shared with you"}>
+            <input
+              type="radio"
+              name="copy"
+              checked={copy === "manager"}
+              disabled={!canSeeCosts}
+              onChange={() => setCopy("manager")}
+            />
+            Manager copy, with costs
+          </label>
+        </fieldset>
         <Button onClick={() => window.print()}>
           <Printer className="mr-1 size-4" aria-hidden="true" />
           Print
@@ -68,12 +93,12 @@ export function RecipePrintPage() {
       {/* Wrapped so the sheet is its parent's last child: the sheet breaks the
           page after itself unless it is last (for collections), and with the
           footer as its sibling that pushed the footer onto a page of its own. */}
-      <div><RecipeSheet recipe={recipe} /></div>
+      <div><RecipeSheet recipe={recipe} withCosts={withCosts} qrUrl={recipeUrl(window.location.origin, recipe.id)} /></div>
 
       <footer className="mx-auto mt-8 max-w-3xl border-t pt-3 text-xs text-muted-foreground">
         {/* Printed sheets outlive the prices on them, so the sheet says when it
             was true rather than leaving someone to guess. */}
-        {venueName} · costs as at {printedOnText}
+        {venueName} · {withCosts ? "costs as at" : "printed"} {printedOnText}
       </footer>
     </div>
   );

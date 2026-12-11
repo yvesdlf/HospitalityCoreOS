@@ -16,7 +16,7 @@ test("on paper the sheet has its title and the venue, and the app's own header i
 
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("heading", { level: 1, name: "Desserts 03" })).toBeVisible();
-  await expect(page.locator("footer").last()).toContainText("Demo Kitchen · costs as at");
+  await expect(page.locator("footer").last()).toContainText("Demo Kitchen · printed");
   await expect(page.locator("footer").last()).not.toContainText("CulinaryCoreOS");
   await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
   await expect(page.getByRole("button", { name: /Search/ })).toBeHidden();

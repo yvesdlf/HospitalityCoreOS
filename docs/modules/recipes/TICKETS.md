@@ -68,7 +68,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `RCP-007 What-if scenarios: done`
 
 ## [ ] RCP-008 Kitchen and manager PDFs
-- Priority: P0 | Size: M | Status: not started
+- Priority: P0 | Size: M | Status: in progress (kitchen and manager copies and the QR done; "branded" waits on the branding decision)
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Branded, with and without cost; QR to digital version
 - Tests: unit tests; RLS tests if a table is touched

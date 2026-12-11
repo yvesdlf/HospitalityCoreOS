@@ -49,6 +49,15 @@ test.describe("costs without the Costs section", () => {
   test.describe("a viewer", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
+    test("can print only the kitchen copy, which has no cost column to fill with dashes", async ({ page }) => {
+      const recipe = await firstRecipe();
+      await signIn(page);
+      await page.goto(`/recipes/${recipe}/print`);
+      await expect(page.getByRole("radio", { name: "Manager copy, with costs" })).toBeDisabled({ timeout: 15_000 });
+      await expect(page.getByTestId("sheet-copy")).toHaveText("Kitchen copy, without costs");
+      await expect(page.locator("article").getByRole("columnheader", { name: "Cost" })).toHaveCount(0);
+    });
+
     test("is told the cost is hidden, and shown no zero", async ({ page }) => {
       const recipe = await firstRecipe();
       await signIn(page);
