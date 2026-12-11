@@ -9,6 +9,7 @@
 // all of it, so every caller imports exactly what it imported before.
 // ---------------------------------------------------------------------------
 
+import { tidyGroupLabel } from "@/engine/line-groups";
 import { requireSupabase } from "@/lib/supabase";
 import { fail, fetchAllPages, ConflictError } from "./_shared";
 import { foldCosts, splitCosts, writeCosts, writeLineCosts } from "./costs";
@@ -357,6 +358,7 @@ function linesToJson(lines: Recipe["ingredientLines"]) {
     gross_unit: line.grossUnit,
     cost_per_unit: line.costPerUnit,
     line_cost: line.lineCost,
+    group_label: tidyGroupLabel(line.groupLabel),
   }));
 }
 

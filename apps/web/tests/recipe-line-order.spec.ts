@@ -32,3 +32,20 @@ test("a line moves up by button and down by dragging, and the numbers follow", a
   await expect(rows(page).nth(3)).toContainText(second);
   await expect(rows(page).nth(3).locator("td").first()).toHaveText("4");
 });
+
+test("labelling lines puts them under a heading with a subtotal", async ({ page }) => {
+  await page.goto("/recipes");
+  await page.getByRole("cell", { name: "Desserts 03", exact: true }).click({ timeout: 15_000 });
+  await expect(rows(page)).toHaveCount(4);
+  // An unlabelled card shows no headings at all.
+  await expect(page.getByTestId("line-group-heading")).toHaveCount(0);
+
+  const first = (await rows(page).nth(0).locator("td").nth(1).innerText()).split("\n")[0];
+  const second = (await rows(page).nth(1).locator("td").nth(1).innerText()).split("\n")[0];
+  await page.getByLabel(`Group for ${first}`).fill("Sauce");
+  await page.getByLabel(`Group for ${second}`).fill("Sauce");
+
+  await expect(page.getByTestId("line-group-heading")).toHaveText(["Sauce", "No group"]);
+  await expect(page.getByTestId("line-group-subtotal")).toHaveCount(2);
+  await expect(page.getByTestId("line-group-subtotal").first()).toContainText("Sauce subtotal");
+});

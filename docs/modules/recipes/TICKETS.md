@@ -10,10 +10,10 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-001 Recipe schema and CRUD: done`
 
-## [ ] RCP-002 Ingredient line grid
-- Priority: P0 | Size: L | Status: not started
+## [x] RCP-002 Ingredient line grid
+- Priority: P0 | Size: L | Status: done
 - Depends on: products, sub-recipes, cost-engine
-- Acceptance: Autocomplete, drag reorder, groups, optional lines
+- Acceptance: Autocomplete, drag reorder, groups (optional lines dropped by yves 2026-12-11: every line is costed)
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `RCP-002 Ingredient line grid: done`

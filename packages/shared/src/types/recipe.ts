@@ -47,6 +47,9 @@ export interface IngredientLine {
 
   costPerUnit: Decimal;
   lineCost: Decimal; // = grossQty * costPerUnit
+
+  /** Heading the line sits under on the card ("Sauce"); absent means no group. Costed like any line. */
+  groupLabel?: string | null;
 }
 
 /**

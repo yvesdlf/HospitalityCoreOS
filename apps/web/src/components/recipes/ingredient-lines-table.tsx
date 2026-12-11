@@ -18,6 +18,8 @@ import { COST_DECIMALS } from "@/lib/constants";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { moveLine } from "@/engine/line-order";
+import { GROUP_LABEL_MAX, groupLines, hasGroups } from "@/engine/line-groups";
+import { Fragment } from "react";
 import {
   IngredientAutocomplete,
   type IngredientSelection,
@@ -40,6 +42,9 @@ export function IngredientLinesTable({
   // The row being dragged, and the row it would land on; both by index.
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+
+  const showGroups = hasGroups(lines);
+  const columns = readOnly ? 8 : 9;
 
   function move(from: number, to: number) {
     onChange(moveLine(lines, from, to));
@@ -149,7 +154,16 @@ export function IngredientLinesTable({
               </TableCell>
             </TableRow>
           ) : (
-            lines.map((line, index) => (
+            groupLines(lines).map((group) => (
+              <Fragment key={`${group.start}-${group.label ?? ""}`}>
+              {showGroups && (
+                <TableRow className="bg-muted/40 hover:bg-muted/40" data-testid="line-group-heading">
+                  <TableCell colSpan={columns} className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {group.label ?? "No group"}
+                  </TableCell>
+                </TableRow>
+              )}
+              {group.lines.map((line, j) => { const index = group.start + j; return (
               <TableRow
                 key={line.id}
                 data-testid="ingredient-line"
@@ -194,6 +208,16 @@ export function IngredientLinesTable({
                     <span className="ml-1.5 text-xs text-muted-foreground">
                       (sub)
                     </span>
+                  )}
+                  {!readOnly && (
+                    <Input
+                      value={line.groupLabel ?? ""}
+                      maxLength={GROUP_LABEL_MAX}
+                      placeholder="Group, e.g. Sauce"
+                      aria-label={`Group for ${getIngredientName(line)}`}
+                      className="mt-1 h-7 text-xs font-normal"
+                      onChange={(e) => onChange(lines.map((l, i) => (i === index ? { ...l, groupLabel: e.target.value } : l)))}
+                    />
                   )}
                 </TableCell>
                 <TableCell>
@@ -287,6 +311,19 @@ export function IngredientLinesTable({
                   </TableCell>
                 )}
               </TableRow>
+              ); })}
+              {showGroups && (
+                <TableRow className="hover:bg-transparent" data-testid="line-group-subtotal">
+                  <TableCell colSpan={7} className="py-1 text-right text-xs text-muted-foreground">
+                    {group.label ?? "No group"} subtotal
+                  </TableCell>
+                  <TableCell className="py-1 text-right text-xs tabular-nums font-medium">
+                    {canSee ? formatCurrency(group.subtotal, undefined, COST_DECIMALS) : <HiddenCost />}
+                  </TableCell>
+                  {!readOnly && <TableCell />}
+                </TableRow>
+              )}
+              </Fragment>
             ))
           )}
         </TableBody>

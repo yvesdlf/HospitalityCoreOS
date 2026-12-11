@@ -7,6 +7,7 @@
 // passing through a float.
 // ---------------------------------------------------------------------------
 
+import { tidyGroupLabel } from "@/engine/line-groups";
 import type {
   Product,
   SubRecipe,
@@ -223,6 +224,7 @@ export function lineFromRow(row: any, childKey: string): IngredientLine {
     grossUnit: row.gross_unit ?? "",
     costPerUnit: money(row.cost_per_unit),
     lineCost: money(row.line_cost),
+    groupLabel: row.group_label ?? null,
   };
 }
 
@@ -243,6 +245,7 @@ export function lineToRow(
     gross_qty: line.grossQty,
     gross_unit: line.grossUnit,
     cost_per_unit: line.costPerUnit,
+    group_label: tidyGroupLabel(line.groupLabel),
     line_cost: line.lineCost,
   };
 }
