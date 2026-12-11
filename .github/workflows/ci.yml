@@ -63,6 +63,10 @@ jobs:
       # `pnpm lint` failed and reported nothing — a check that cannot run is
       # worse than no check, because it appears in the script list and
       # everybody assumes somebody runs it.
+      # The design tokens' contrast and drift tests (PLT-003).
+      - name: Design token tests
+        run: pnpm --filter @hcos/tokens test
+
       - name: Lint
         run: pnpm --filter web lint
 

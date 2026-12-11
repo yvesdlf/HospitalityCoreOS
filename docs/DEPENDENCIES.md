@@ -15,6 +15,7 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 
 | Package | Used in | Licence |
 |---|---|---|
+| @types/node | packages/tokens (dev) | MIT |
 | @axe-core/playwright | apps/web (dev) | MPL-2.0 |
 | @base-ui/react | apps/web | MIT |
 | @eslint/js | apps/web (dev) | MIT |
