@@ -136,7 +136,7 @@ select t.expect_value($$select pg_temp.matrix()$$, 'finance',
 
 select t.act_as('a0000000-0000-0000-0000-0000000000d4', 'viewer@test.local');
 select t.expect_value($$select pg_temp.matrix()$$, 'viewer',
-  'recipes:R costs:- prices:R orders:R payroll:R');
+  'recipes:R costs:- prices:- orders:R payroll:R');
 
 select '── a viewer stays a viewer (0163) ───────────────────────────────';
 

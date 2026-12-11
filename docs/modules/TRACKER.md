@@ -13,7 +13,7 @@
 | PLT-009 | Platform foundation | Observability | P1 | S | P1 Foundation | [ ] |
 | PLT-010 | Platform foundation | SECURITY.md and dependency register | P0 | S | P1 Foundation | [x] |
 | IAM-001 | Identity, roles and permissions | Permission model audit | P0 | M | P1 Foundation | [ ] |
-| IAM-002 | Identity, roles and permissions | Per-area permission seed | P0 | M | P1 Foundation | [ ] |
+| IAM-002 | Identity, roles and permissions | Per-area permission seed | P0 | M | P1 Foundation | [x] |
 | IAM-003 | Identity, roles and permissions | Cost and price isolation migrations | P0 | L | P1 Foundation | [x] |
 | IAM-004 | Identity, roles and permissions | Payroll table isolation | P0 | L | P1 Foundation | [ ] |
 | IAM-005 | Identity, roles and permissions | Per-role database tests | P0 | L | P1 Foundation | [x] |

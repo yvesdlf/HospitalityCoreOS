@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `IAM-001 Permission model audit: done`
 
-## [ ] IAM-002 Per-area permission seed
-- Priority: P0 | Size: M | Status: not started
+## [x] IAM-002 Per-area permission seed
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation
 - Acceptance: New permissions seeded with defaults per role; SRS matrix updated
 - Tests: unit tests; RLS tests if a table is touched
