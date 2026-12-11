@@ -2445,3 +2445,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-07 PRD-002 Unit conversion engine: done (0162; suite 1,987 checks passing)
 - 2026-12-07 IAM-005 Per-role database tests: done (tests/102; 0163 closes viewer-with-WRITE on Pay; suite 1,997 checks passing)
 - 2026-12-07 CST-008 Unit conversion tests: done (fixture table g, kg, ml, l, ea, bunch, both directions; no table touched)
+- 2026-12-07 PRD-003 Waste factor with history: done (0164: a Ref% change carries a reason to ref_percent_changes; over 50 warns on screen; suite 2,012 checks passing). Gap: a recipe line keeps its own Ref%, copied when the product is picked, and changing it inside a recipe needs no reason yet)

@@ -8,8 +8,9 @@
 export function askChangeReason(
   what: string,
   ask: (message: string) => string | null = (m) => window.prompt(m),
+  keptIn = "the venue's permission log",
 ): string | null {
-  const answer = ask(`Why? ${what}\n\nThis is kept in the venue's permission log.`);
+  const answer = ask(`Why? ${what}\n\nThis is kept in ${keptIn}.`);
   const reason = answer?.trim() ?? "";
   return reason === "" ? null : reason;
 }

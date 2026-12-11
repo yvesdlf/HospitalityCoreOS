@@ -17,8 +17,9 @@ import { saveProduct, saveSubRecipe } from "@/stores/persistence";
 export function updateProductAndCascade(
   id: string,
   changes: Partial<Product>,
+  refPercentReason?: string,
 ): Dependents {
-  return saveProduct(id, changes);
+  return saveProduct(id, changes, refPercentReason);
 }
 
 /**
