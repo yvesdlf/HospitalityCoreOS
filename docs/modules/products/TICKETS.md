@@ -3,7 +3,7 @@
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
 ## [ ] PRD-001 Product schema and CRUD
-- Priority: P0 | Size: L | Status: not started
+- Priority: P0 | Size: L | Status: in progress (soft delete enforced in 0176; the column-by-column check against the workbook's structure is still to do)
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: All workbook columns represented; soft delete; RLS tests
 - Tests: unit tests; RLS tests if a table is touched
