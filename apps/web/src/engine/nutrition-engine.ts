@@ -116,7 +116,7 @@ interface NutritionSources {
   getSubRecipe: (id: string) => { nutritionPer100g?: NutritionPer100g } | undefined;
 }
 
-interface NutritionLine {
+export interface NutritionLine {
   productId: string | null;
   subRecipeId: string | null;
   nettQty: number;

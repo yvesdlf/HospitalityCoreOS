@@ -10,6 +10,17 @@ import {
 } from "@/engine/nutrition-engine";
 import { formatNumber } from "@/lib/format";
 import { ChefHat } from "lucide-react";
+import {
+  DEFAULT_REFERENCE,
+  per100gFromPortion,
+  percentOfReference,
+  portionGrams,
+  referenceSet,
+  withSalt,
+  type Nutrient,
+  type NutrientValues,
+  type ReferenceSet,
+} from "@/engine/nutrition-reference";
 
 interface NutritionPanelProps {
   lines: IngredientLine[];
@@ -20,6 +31,8 @@ interface NutritionPanelProps {
   batchQty?: number;
   /** The batch's unit. Without it the batch is taken to be in grams. */
   batchUnit?: string;
+  /** Which reference intakes the percentages are of. EU 1169/2011 unless given. */
+  referenceCode?: string;
 }
 
 export function NutritionPanel({
@@ -28,7 +41,10 @@ export function NutritionPanel({
   per100g = false,
   batchQty,
   batchUnit,
+  referenceCode = DEFAULT_REFERENCE,
 }: NutritionPanelProps) {
+  const reference = referenceSet(referenceCode);
+  const gramsPerPortion = per100g ? null : portionGrams(lines, portions);
   const getProduct = useProductStore((s) => s.getById);
   const getSubRecipe = useSubRecipeStore((s) => s.getById);
 
@@ -130,24 +146,24 @@ export function NutritionPanel({
               </div>
             </div>
 
-            {/* Macros grid */}
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <MacroCell label="Fat" value={nutrition.fatG} unit="g" />
-              <MacroCell label="Carbs" value={nutrition.carbsG} unit="g" />
-              <MacroCell label="Protein" value={nutrition.proteinG} unit="g" />
-            </div>
-
-            {/* Micronutrients */}
-            <div className="space-y-1 pt-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                Vitamins & Minerals
-              </div>
-              <MicroRow label="Vitamin A" value={nutrition.vitAMg} unit="mg" />
-              <MicroRow label="Vitamin C" value={nutrition.vitCMg} unit="mg" />
-              <MicroRow label="Calcium" value={nutrition.calciumMg} unit="mg" />
-              <MicroRow label="Iron" value={nutrition.ironMg} unit="mg" />
-              <MicroRow label="Sodium" value={nutrition.sodiumMg} unit="mg" />
-            </div>
+            <NutritionTable
+              perPortion={per100g ? null : withSalt(nutrition)}
+              per100g={
+                per100g
+                  ? withSalt(nutrition)
+                  : gramsPerPortion
+                    ? per100gFromPortion(withSalt(nutrition), gramsPerPortion)
+                    : null
+              }
+              reference={reference}
+            />
+            {!per100g && (
+              <p className="text-xs text-muted-foreground">
+                {gramsPerPortion
+                  ? `Per 100 g of the ingredients as weighed (${formatNumber(gramsPerPortion, 0)} g a portion), before any loss in cooking.`
+                  : "Per 100 g needs every ingredient's weight; one or more is measured by volume or count."}
+              </p>
+            )}
           </>
         )}
       </CardContent>
@@ -155,43 +171,73 @@ export function NutritionPanel({
   );
 }
 
-function MacroCell({
-  label,
-  value,
-  unit,
-}: {
-  label: string;
-  value: number;
-  unit: string;
-}) {
-  return (
-    <div className="rounded-md bg-muted/30 px-2 py-1.5">
-      <div className="text-sm font-semibold tabular-nums">
-        {formatNumber(value, 1)}
-        <span className="text-xs font-normal text-muted-foreground">
-          {unit}
-        </span>
-      </div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-    </div>
-  );
-}
+const ROWS: { key: Nutrient; label: string; unit: string; dp: number }[] = [
+  { key: "kcal", label: "Energy", unit: "kcal", dp: 0 },
+  { key: "fatG", label: "Fat", unit: "g", dp: 1 },
+  { key: "carbsG", label: "Carbohydrate", unit: "g", dp: 1 },
+  { key: "proteinG", label: "Protein", unit: "g", dp: 1 },
+  { key: "saltG", label: "Salt", unit: "g", dp: 2 },
+  { key: "sodiumMg", label: "Sodium", unit: "mg", dp: 0 },
+  { key: "vitAMg", label: "Vitamin A", unit: "mg", dp: 2 },
+  { key: "vitCMg", label: "Vitamin C", unit: "mg", dp: 1 },
+  { key: "calciumMg", label: "Calcium", unit: "mg", dp: 0 },
+  { key: "ironMg", label: "Iron", unit: "mg", dp: 1 },
+];
 
-function MicroRow({
-  label,
-  value,
-  unit,
+/**
+ * Per 100 g and per portion side by side, with the percentage of the
+ * reference for what a person eats: the portion, or 100 g of a preparation
+ * that has no portion. Salt or sodium, whichever the reference set declares,
+ * never both, so the table reads like the label it will become.
+ */
+function NutritionTable({
+  per100g,
+  perPortion,
+  reference,
 }: {
-  label: string;
-  value: number;
-  unit: string;
+  per100g: NutrientValues | null;
+  perPortion: NutrientValues | null;
+  reference: ReferenceSet;
 }) {
+  const basis = perPortion ?? per100g;
+  const rows = ROWS.filter((r) =>
+    r.key === "saltG" || r.key === "sodiumMg" ? r.key === reference.declares : true,
+  );
   return (
-    <div className="flex items-center justify-between text-xs">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="tabular-nums">
-        {formatNumber(value, 2)} {unit}
-      </span>
+    <div>
+      <table className="w-full text-sm" data-testid="nutrition-table">
+        <thead>
+          <tr className="border-b border-border text-xs text-muted-foreground">
+            <th scope="col" className="py-1 text-left font-medium">Nutrient</th>
+            <th scope="col" className="py-1 text-right font-medium">Per 100 g</th>
+            {perPortion && <th scope="col" className="py-1 text-right font-medium">Per portion</th>}
+            <th scope="col" className="py-1 text-right font-medium">
+              {reference.columnLabel}
+              {perPortion ? " per portion" : " per 100 g"}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const pct = basis ? percentOfReference(basis[r.key], r.key, reference) : null;
+            return (
+              <tr key={r.key} className="border-b border-border/50 last:border-0">
+                <th scope="row" className="py-1 text-left font-normal">{r.label}</th>
+                <td className="py-1 text-right tabular-nums">
+                  {per100g ? `${formatNumber(per100g[r.key], r.dp)} ${r.unit}` : "—"}
+                </td>
+                {perPortion && (
+                  <td className="py-1 text-right tabular-nums">
+                    {formatNumber(perPortion[r.key], r.dp)} {r.unit}
+                  </td>
+                )}
+                <td className="py-1 text-right tabular-nums">{pct === null ? "" : `${pct}%`}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-1 text-xs text-muted-foreground">{reference.footnote}</p>
     </div>
   );
 }
