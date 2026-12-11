@@ -19,7 +19,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `RCP-002 Ingredient line grid: done`
 
 ## [x] RCP-003 Cost summary panel
-- Priority: P0 | Size: M | Status: not started
+- Priority: P0 | Size: M | Status: done
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Matches Appendix A.3 examples; colour bands for food cost
 - Tests: unit tests; RLS tests if a table is touched
