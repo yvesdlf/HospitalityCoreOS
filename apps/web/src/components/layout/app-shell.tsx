@@ -7,6 +7,7 @@ import { useCatalogueLive } from "@/hooks/use-catalogue-live";
 import { Assistant } from "@/components/ai/assistant";
 import { MockDataBanner } from "./mock-data-banner";
 import { DemoVenueBanner } from "./demo-venue-banner";
+import { CatalogueUnavailableBanner } from "./catalogue-unavailable-banner";
 import { ErrorBoundary } from "./error-boundary";
 
 export function AppShell() {
@@ -29,6 +30,7 @@ export function AppShell() {
             scrolled away. Renders nothing when a database is configured. */}
         <MockDataBanner />
         <DemoVenueBanner />
+        <CatalogueUnavailableBanner />
         <AppHeader />
         {/* SidebarInset renders the <main> landmark; this is only the
             scroll container, so it must not be another one. */}

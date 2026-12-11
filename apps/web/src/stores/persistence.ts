@@ -23,6 +23,18 @@ import { cascadeFrom, type Dependents } from "@/engine/cascade";
 import { useProductStore } from "@/stores/product-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { useRecipeStore } from "@/stores/recipe-store";
+import { buildAllergenSnapshot } from "@/engine/allergen-snapshot";
+import { getSnapshotOwner, saveAllergenSnapshot } from "@/lib/allergen-snapshot-storage";
+
+/**
+ * Keep this device's allergen list current, so that when the connection goes
+ * the last answer it had is still there, with its time (ALG-003).
+ */
+function keepAllergenSnapshot(catalogue: { products: Product[]; subRecipes: SubRecipe[]; recipes: Recipe[] }) {
+  const who = getSnapshotOwner();
+  if (!who) return;
+  saveAllergenSnapshot(buildAllergenSnapshot(catalogue, { ...who, takenAt: new Date() }));
+}
 
 export type PersistenceStatus =
   | "mock"      // no credentials — in-memory catalogue
@@ -109,6 +121,7 @@ export async function refreshCatalogue(): Promise<void> {
     useSubRecipeStore.setState({ subRecipes });
     useRecipeStore.setState({ recipes });
     lastRefreshed = Date.now();
+    keepAllergenSnapshot({ products, subRecipes, recipes });
   } catch {
     // Deliberately silent. A refresh is a courtesy; the user did not ask for
     // it, and a toast for a failed one they never requested is noise.
@@ -122,6 +135,12 @@ export function getLastRefreshed(): number {
   return lastRefreshed;
 }
 
+/** The catalogue cannot be loaded at all this session (signing in failed part-way). */
+export function markCatalogueUnavailable(reason: string): void {
+  if (!isSupabaseConfigured) return;
+  setStatus("error", `load: ${reason}`);
+}
+
 async function doHydrate(): Promise<void> {
   setStatus("loading");
   try {
@@ -130,9 +149,15 @@ async function doHydrate(): Promise<void> {
     useSubRecipeStore.setState({ subRecipes });
     useRecipeStore.setState({ recipes });
     lastRefreshed = Date.now();
+    keepAllergenSnapshot({ products, subRecipes, recipes });
     setStatus("ready");
   } catch (err) {
-    reportWriteFailure("hydrate", err);
+    // Not reportWriteFailure: nothing was being saved, and "Change not saved"
+    // on a failed load sent people looking for an edit they never made. The
+    // banner (CatalogueUnavailableBanner) is what says so, and stays.
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[persistence] load:", message);
+    setStatus("error", `load: ${message}`);
   }
 }
 

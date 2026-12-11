@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import type { Product } from "@ccos/shared";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { MOCK_PRODUCTS } from "@/data/mock-products";
 
 export interface ProductState {
@@ -16,7 +17,11 @@ export interface ProductState {
 }
 
 export const useProductStore = create<ProductState>((set, get) => ({
-  products: [...MOCK_PRODUCTS],
+  // Empty when there is a database. The demo catalogue used to sit here until
+  // the venue's own arrived, and when that load failed it stayed: a venue
+  // with the database out of reach was shown the demo dishes' allergens as
+  // if they were its own (ALG-003).
+  products: isSupabaseConfigured ? [] : [...MOCK_PRODUCTS],
 
   getById: (id) => get().products.find((p) => p.id === id),
 

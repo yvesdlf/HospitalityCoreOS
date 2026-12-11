@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import type { Recipe } from "@ccos/shared";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { MOCK_RECIPES } from "@/data/mock-recipes";
 import { recalculateRecipe } from "@/engine/cascade";
 import { useProductStore } from "@/stores/product-store";
@@ -20,7 +21,11 @@ export interface RecipeState {
 }
 
 export const useRecipeStore = create<RecipeState>((set, get) => ({
-  recipes: [...MOCK_RECIPES],
+  // Empty when there is a database. The demo catalogue used to sit here until
+  // the venue's own arrived, and when that load failed it stayed: a venue
+  // with the database out of reach was shown the demo dishes' allergens as
+  // if they were its own (ALG-003).
+  recipes: isSupabaseConfigured ? [] : [...MOCK_RECIPES],
 
   getById: (id) => get().recipes.find((r) => r.id === id),
 
