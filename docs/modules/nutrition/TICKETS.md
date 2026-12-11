@@ -13,7 +13,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Done (2026-12-07) on reference dishes, not the workbook. The owner no longer has access to the workbook, so a workbook comparison was not possible. Fixtures: engine/nutrition-reference-dishes.test.ts (sirloin, tofu and chickpea dishes consistent; the cod dish kept as a known-inconsistent case: 400 kcal stated on macros that make 467).
 
 ## [ ] NUT-002 Panel display and RDA
-- Priority: P0 | Size: M | Status: not started
+- Priority: P0 | Size: M | Status: in progress (per 100 g, per portion and % of reference done; which reference a venue uses waits on a decision about storing it)
 - Depends on: products, recipes
 - Acceptance: Per 100 g and per portion; configurable reference values
 - Tests: unit tests; RLS tests if a table is touched
