@@ -38,6 +38,7 @@ import { useProductStore } from "@/stores/product-store";
 import { useRecipeStore } from "@/stores/recipe-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { formatCurrency, formatPercent } from "@/lib/format";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -80,6 +81,7 @@ const navigationItems = [
 const PER_GROUP = 6;
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+  const canSeeCosts = useCanSeeCosts();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
 
@@ -171,7 +173,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 <span className="flex-1 truncate">{r.name}</span>
                 {/* The figure people are usually looking for anyway. */}
                 <span className="ml-2 shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {formatPercent(r.pricing.foodCostPercent)}
+                  {canSeeCosts ? formatPercent(r.pricing.foodCostPercent) : "—"}
                 </span>
               </CommandItem>
             ))}
@@ -207,7 +209,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 <Package className="mr-2 size-4" aria-hidden="true" />
                 <span className="flex-1 truncate">{p.name}</span>
                 <span className="ml-2 shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {formatCurrency(p.cost.grossPricePerUnit)}
+                  {canSeeCosts ? formatCurrency(p.cost.grossPricePerUnit) : "—"}
                 </span>
               </CommandItem>
             ))}

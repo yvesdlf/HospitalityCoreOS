@@ -3,6 +3,7 @@ import { formatPercent, type Formattable } from "@/lib/format";
 import { useFoodCostTarget } from "@/stores/venue-store";
 import { foodCostBand } from "@/engine/cost-summary";
 import type { MoneyInput } from "@/engine/cost-engine";
+import { HiddenCost, useCanSeeCosts } from "./hidden-cost";
 
 interface FoodCostIndicatorProps {
   /**
@@ -27,6 +28,9 @@ interface FoodCostIndicatorProps {
  */
 export function FoodCostIndicator({ value, className }: FoodCostIndicatorProps) {
   const { target, tolerance } = useFoodCostTarget();
+  // A food cost percentage is the cost divided by a public price: showing it
+  // shows the cost (IAM-003).
+  const canSee = useCanSeeCosts();
   const upper = target + tolerance;
   const band = foodCostBand(value as MoneyInput | null, target, tolerance);
 
@@ -44,6 +48,7 @@ export function FoodCostIndicator({ value, className }: FoodCostIndicatorProps) 
     "well-over": `Well above target of ${target}%`,
   } as const;
 
+  if (!canSee) return <HiddenCost className={cn("text-muted-foreground", className)} />;
   return (
     <span
       title={description[band]}

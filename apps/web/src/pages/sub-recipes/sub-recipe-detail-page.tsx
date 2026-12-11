@@ -402,6 +402,7 @@ function SubRecipeDetailForm() {
             batchYieldUnit={batchYieldUnit}
             wastePercent={wastePercent}
             inflationPercent={inflationPercent}
+            needsRecost={existing?.needsRecost}
           />
           <NutritionPanel
             lines={lines}

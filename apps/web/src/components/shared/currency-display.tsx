@@ -1,6 +1,7 @@
 import { formatCurrency, type Formattable } from "@/lib/format";
 import { venue } from "@/lib/venue";
 import { cn } from "@/lib/utils";
+import { HiddenCost, useCanSeeCosts } from "./hidden-cost";
 
 interface CurrencyDisplayProps {
   /** Accepts a Decimal straight from the cost engine, or a stored string field. */
@@ -12,6 +13,12 @@ interface CurrencyDisplayProps {
    */
   decimals?: number;
   className?: string;
+  /**
+   * The figure is a cost or a buying price (IAM-003). Without the Costs
+   * section it is shown as hidden rather than as the zero it arrives as.
+   * Leave it off for selling prices, which are printed on the menu.
+   */
+  cost?: boolean;
 }
 
 export function CurrencyDisplay({
@@ -19,7 +26,12 @@ export function CurrencyDisplay({
   currency = venue().currency,
   decimals,
   className,
+  cost = false,
 }: CurrencyDisplayProps) {
+  const canSee = useCanSeeCosts();
+  if (cost && !canSee) {
+    return <HiddenCost className={cn("tabular-nums text-muted-foreground", className)} />;
+  }
   return (
     <span className={cn("tabular-nums", className)}>
       {formatCurrency(value, currency, decimals)}

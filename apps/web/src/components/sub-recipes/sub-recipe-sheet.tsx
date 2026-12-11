@@ -23,6 +23,7 @@ import { resolveAllergens } from "@/lib/allergens";
 import { getDependents } from "@/engine/cascade";
 import { useRecipeStore } from "@/stores/recipe-store";
 import { formatCurrency, formatNumber } from "@/lib/format";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { AllergenGlyph } from "@/components/shared/allergen-glyph";
 
 export function SubRecipeSheet({
@@ -36,6 +37,10 @@ export function SubRecipeSheet({
    */
   scaledFrom?: { factor: string; qty: number; unit: string };
 }) {
+  const canSeeCosts = useCanSeeCosts();
+  // Zero is what a hidden cost arrives as; on paper that reads as free.
+  const costText = (v: Parameters<typeof formatCurrency>[0]) =>
+    canSeeCosts ? formatCurrency(v) : "—";
   const products = useProductStore((s) => s.products);
   const subRecipes = useSubRecipeStore((s) => s.subRecipes);
   const recipes = useRecipeStore((s) => s.recipes);
@@ -151,7 +156,7 @@ export function SubRecipeSheet({
                 </td>
                 <td className="py-1.5">{lineName(l)}</td>
                 <td className="py-1.5 text-right tabular-nums">
-                  {formatCurrency(l.lineCost)}
+                  {costText(l.lineCost)}
                 </td>
               </tr>
             ))}
@@ -187,14 +192,14 @@ export function SubRecipeSheet({
           <h2 className="text-sm font-semibold uppercase tracking-wide">Batch cost</h2>
           <dl className="mt-2 space-y-1 text-sm">
             {[
-              ["Ingredients", formatCurrency(subRecipe.totalCost)],
+              ["Ingredients", costText(subRecipe.totalCost)],
               [
                 "Batch yield",
                 `${formatNumber(subRecipe.batchYield.qty)} ${subRecipe.batchYield.unit}`,
               ],
               // The figure a dish multiplies by, which is what makes this
               // preparation cost anything upstream.
-              ["Cost per unit", formatCurrency(subRecipe.costPerUnit)],
+              ["Cost per unit", costText(subRecipe.costPerUnit)],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{k}</dt>

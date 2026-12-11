@@ -140,8 +140,8 @@ export function PriceImpact({ product }: { product: Product }) {
         </div>
 
         <p className="mb-4 text-sm text-muted-foreground">
-          <CurrencyDisplay value={product.cost.grossPricePerUnit} decimals={2} />{" "}
-          → <CurrencyDisplay value={newPrice} decimals={2} /> per{" "}
+          <CurrencyDisplay cost value={product.cost.grossPricePerUnit} decimals={2} />{" "}
+          → <CurrencyDisplay cost value={newPrice} decimals={2} /> per{" "}
           {product.yield_.grossUnit || product.packing.totalUnit}
           {impact.subRecipesTouched > 0 && (
             <>

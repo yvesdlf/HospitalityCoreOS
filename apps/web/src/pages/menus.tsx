@@ -266,7 +266,7 @@ export function MenusPage() {
                               {i.recipeCost === null ? (
                                 "—"
                               ) : (
-                                <CurrencyDisplay value={i.recipeCost} />
+                                <CurrencyDisplay cost value={i.recipeCost} />
                               )}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">

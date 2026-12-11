@@ -355,7 +355,7 @@ export function DashboardPage() {
                             {recipe.category}
                           </TableCell>
                           <TableCell className="text-right">
-                            <CurrencyDisplay value={recipe.pricing.totalCog} />
+                            <CurrencyDisplay cost value={recipe.pricing.totalCog} />
                           </TableCell>
                           <TableCell className="text-right">
                             <CurrencyDisplay value={recipe.pricing.menuPrice} />
@@ -364,7 +364,7 @@ export function DashboardPage() {
                             <FoodCostIndicator value={recipe.pricing.foodCostPercent} />
                           </TableCell>
                           <TableCell className="text-right font-medium">
-                            <CurrencyDisplay value={suggested} />
+                            <CurrencyDisplay cost value={suggested} />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -427,7 +427,7 @@ export function DashboardPage() {
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        <CurrencyDisplay value={s.cog.toFixed(2)} />
+                        <CurrencyDisplay cost value={s.cog.toFixed(2)} />
                       </TableCell>
                       <TableCell className="text-right">
                         <CurrencyDisplay value={s.revenue.toFixed(2)} />

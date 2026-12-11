@@ -11,6 +11,7 @@ import { venue } from "@/lib/venue";
 import { useFoodCostTarget } from "@/stores/venue-store";
 import { formatPercent } from "@/lib/format";
 import { Calculator } from "lucide-react";
+import { HiddenCostsNotice, NeedsRecostNotice, useCanSeeCosts } from "@/components/shared/hidden-cost";
 
 interface CostSummaryPanelProps {
   lines: IngredientLine[];
@@ -20,6 +21,8 @@ interface CostSummaryPanelProps {
   inflationPercent: number;
   taxPercent: number;
   currency?: string;
+  /** The stored figures predate a change by somebody without Costs (0166). */
+  needsRecost?: boolean;
 }
 
 export function CostSummaryPanel({
@@ -29,7 +32,9 @@ export function CostSummaryPanel({
   inflationPercent,
   taxPercent,
   currency = venue().currency,
+  needsRecost,
 }: CostSummaryPanelProps) {
+  const canSee = useCanSeeCosts();
   const { target } = useFoodCostTarget();
   const summary = useMemo(() => {
     // The stored strings go straight through — the engine parses them as
@@ -55,7 +60,13 @@ export function CostSummaryPanel({
           Cost Summary
         </CardTitle>
       </CardHeader>
+      {!canSee ? (
+        <CardContent>
+          <HiddenCostsNotice />
+        </CardContent>
+      ) : (
       <CardContent className="space-y-2">
+        <NeedsRecostNotice show={needsRecost} />
         <Row label="Total ingredient cost">
           <CurrencyDisplay value={summary.totalCost} currency={currency} decimals={COST_DECIMALS} />
         </Row>
@@ -106,6 +117,7 @@ export function CostSummaryPanel({
           />
         </Row>
       </CardContent>
+      )}
     </Card>
   );
 }
