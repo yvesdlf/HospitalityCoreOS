@@ -22,6 +22,10 @@
 -- ---------------------------------------------------------------------------
 
 begin;
+-- Pay rows are readable only inside a pay read (0169); this file is about
+-- who may read them, so it opens the gate as read_pay_rates would. Whether
+-- the gate holds is 107's question.
+select set_config('hcos.pay_read', 'on', true);
 
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 

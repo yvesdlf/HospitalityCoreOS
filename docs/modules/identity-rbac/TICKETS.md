@@ -26,8 +26,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `IAM-003 Cost and price isolation migrations: done`
 
-## [ ] IAM-004 Payroll table isolation
-- Priority: P0 | Size: L | Status: not started
+## [x] IAM-004 Payroll table isolation
+- Priority: P0 | Size: L | Status: done
 - Depends on: platform-foundation
 - Acceptance: Owner-only default; staff own-record policy; audited reads
 - Tests: unit tests; RLS tests if a table is touched

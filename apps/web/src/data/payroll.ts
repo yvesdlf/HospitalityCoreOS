@@ -85,10 +85,8 @@ export async function fetchPayrollRuns(): Promise<PayrollRun[]> {
 
 export async function fetchPayrollLines(runId: string): Promise<PayrollLine[]> {
   const { data, error } = await requireSupabase()
-    .from("payroll_export_lines")
-    .select("*")
-    .eq("run_id", runId)
-    .order("employee_name");
+    // Logged per read (0169): who looked at whose pay is itself a record.
+    .rpc("read_payroll_lines", { p_run: runId });
   if (error) fail("fetchPayrollLines", error);
   return (data ?? []).map((r: any) => ({
     employeeNumber: r.employee_number ?? null,
