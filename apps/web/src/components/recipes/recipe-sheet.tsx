@@ -6,7 +6,8 @@
 // layout drift, and the one that drifts is the one nobody was looking at.
 // ---------------------------------------------------------------------------
 
-import { useMemo } from "react";
+import { groupLines, hasGroups } from "@/engine/line-groups";
+import { Fragment, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
 import type { Recipe } from "@ccos/shared";
@@ -23,6 +24,7 @@ import { AllergenGlyph } from "@/components/shared/allergen-glyph";
 
 export function RecipeSheet({ recipe }: { recipe: Recipe }) {
   const canSeeCosts = useCanSeeCosts();
+  const grouped = hasGroups(recipe.ingredientLines);
   // Zero is what a hidden cost arrives as; on paper that reads as free.
   const costText = (v: Parameters<typeof formatCurrency>[0]) =>
     canSeeCosts ? formatCurrency(v) : "—";
@@ -135,7 +137,18 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
             </tr>
           </thead>
           <tbody>
-            {recipe.ingredientLines.map((l) => (
+            {groupLines(recipe.ingredientLines).map((group) => (
+              <Fragment key={`${group.start}-${group.label ?? ""}`}>
+              {/* The same headings as the editor (0173): a cook reads the card
+                  in groups, so the paper shows them; no group, no heading. */}
+              {grouped && (
+                <tr className="border-b">
+                  <th scope="rowgroup" colSpan={3} className="pt-3 pb-1 text-left text-xs font-semibold uppercase tracking-wide">
+                    {group.label ?? "No group"}
+                  </th>
+                </tr>
+              )}
+              {group.lines.map((l) => (
               <tr key={l.id} className="border-b last:border-0">
                 <td className="whitespace-nowrap py-1.5 tabular-nums">
                   {formatNumber(l.nettQty)} {l.nettUnit}
@@ -161,6 +174,16 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
                   {costText(l.lineCost)}
                 </td>
               </tr>
+              ))}
+              {grouped && (
+                <tr className="border-b">
+                  <td colSpan={2} className="py-1 text-right text-xs text-muted-foreground">
+                    {group.label ?? "No group"} subtotal
+                  </td>
+                  <td className="py-1 text-right text-xs font-medium tabular-nums">{costText(group.subtotal)}</td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>

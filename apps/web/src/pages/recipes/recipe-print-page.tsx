@@ -5,6 +5,7 @@
 // collection printer so twenty of them come out identical to one.
 // ---------------------------------------------------------------------------
 
+import { useAuthStore } from "@/stores/auth-store";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 
@@ -20,6 +21,9 @@ export function RecipePrintPage() {
   // rather than always Indonesian. "Costs as at" is the line somebody reads
   // off a filed sheet months later, so it should not depend on how many
   // times React happened to render the page.
+  // The footer names the venue whose sheet it is: a page found in a folder
+  // later should say whose kitchen it came from.
+  const venueName = useAuthStore((s) => s.activeOrg?.name) ?? "";
   const printedOn = useNow();
   const locale = useLocaleStore((s) => s.locale);
   const printedOnText = printedOn.toLocaleDateString(locale);
@@ -61,12 +65,15 @@ export function RecipePrintPage() {
           page is not whose document this is. */}
       <VenueLogo className="mx-auto mb-4 block max-w-3xl h-12" />
 
-      <RecipeSheet recipe={recipe} />
+      {/* Wrapped so the sheet is its parent's last child: the sheet breaks the
+          page after itself unless it is last (for collections), and with the
+          footer as its sibling that pushed the footer onto a page of its own. */}
+      <div><RecipeSheet recipe={recipe} /></div>
 
       <footer className="mx-auto mt-8 max-w-3xl border-t pt-3 text-xs text-muted-foreground">
         {/* Printed sheets outlive the prices on them, so the sheet says when it
             was true rather than leaving someone to guess. */}
-        CulinaryCoreOS · costs as at {printedOnText}
+        {venueName} · costs as at {printedOnText}
       </footer>
     </div>
   );

@@ -323,7 +323,9 @@
      hidden by role rather than by a class that a refactor could rename. */
   [data-slot="sidebar"],
   [data-slot="sidebar-wrapper"] > [data-sidebar],
-  header,
+  /* The app's header, not every header: a sheet's own <header> holds the
+     dish's name, and hiding all of them printed every recipe untitled. */
+  header:not(article header),
   nav[aria-label*="pagination" i],
   .print\:hidden {
     display: none !important;
