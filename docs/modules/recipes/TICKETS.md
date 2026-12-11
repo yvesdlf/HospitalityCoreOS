@@ -84,7 +84,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `RCP-009 Search and filters: done`
 
 ## [ ] RCP-010 Workbook import
-- Priority: P0 | Size: L | Status: not started
+- Priority: P0 | Size: L | Status: in progress (workbook reader and generic fixture done; preview screen and saving next)
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: 85-recipe fixture matches totals within 0.01 and food cost within 0.1 percent
 - Tests: unit tests; RLS tests if a table is touched
