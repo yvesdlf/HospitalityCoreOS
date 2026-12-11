@@ -42,7 +42,7 @@
 | CST-005 | Cost engine (Culinary Core OS module 1) | Margin hierarchy | P1 | S | P1 Foundation | [ ] |
 | CST-006 | Cost engine (Culinary Core OS module 1) | Cascade preview report | P1 | M | P1 Foundation | [ ] |
 | CST-007 | Cost engine (Culinary Core OS module 1) | Cost snapshots | P1 | M | P1 Foundation | [ ] |
-| CST-008 | Cost engine (Culinary Core OS module 1) | Unit conversion tests | P0 | S | P1 Foundation | [ ] |
+| CST-008 | Cost engine (Culinary Core OS module 1) | Unit conversion tests | P0 | S | P1 Foundation | [x] |
 | CST-009 | Cost engine (Culinary Core OS module 1) | Docs and diagrams | P1 | S | P1 Foundation | [ ] |
 | CST-010 | Cost engine (Culinary Core OS module 1) | Release v0.1.0 gate | P0 | M | P1 Foundation | [ ] |
 | SRF-001 | Sub-recipes | Sub-recipe schema and editor | P0 | L | P1 Foundation | [ ] |

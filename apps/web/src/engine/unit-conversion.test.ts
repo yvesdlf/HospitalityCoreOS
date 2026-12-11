@@ -209,3 +209,45 @@ describe("convertQuantity", () => {
       .toBe("240");
   });
 });
+
+/*
+ * CST-008: one table of fixtures for every unit the ticket names. A case of
+ * coriander (ea) holds 5 bunches, a bunch weighs 80 g, a bottle of stock (ea)
+ * holds 1 l. Each row is checked in both directions, and the two factors must
+ * multiply to exactly one: a chain that loses a digit in decimal shows up
+ * here, where a single direction would hide it.
+ */
+describe("conversion fixtures — CST-008", () => {
+  const CASE: ProductConversion = { fromUnit: "ea", toUnit: "bunch", factor: "5" };
+  const BOTTLE: ProductConversion = { fromUnit: "ea", toUnit: "l", factor: "1" };
+  const herbs = { conversions: [CASE, BUNCH] };
+  const stock = { conversions: [BOTTLE] };
+
+  const fixtures: [string, string, string, object | undefined, string][] = [
+    ["g", "kg", "0.001", undefined, "global"],
+    ["ml", "l", "0.001", undefined, "global"],
+    ["l", "ml", "1000", undefined, "global"],
+    ["bunch", "g", "80", herbs, "product"],
+    ["bunch", "kg", "0.08", herbs, "chain"],
+    ["ea", "bunch", "5", herbs, "product"],
+    ["ea", "g", "400", herbs, "chain"],
+    ["ea", "kg", "0.4", herbs, "chain"],
+    ["ea", "l", "1", stock, "product"],
+    ["ea", "ml", "1000", stock, "chain"],
+  ];
+
+  it.each(fixtures)("%s to %s is %s", (from, to, expected, ctx, via) => {
+    const there = convertUnit(from, to, ctx);
+    const back = convertUnit(to, from, ctx);
+    expect(factor(there)).toBe(expected);
+    expect(there.ok && there.via).toBe(via);
+    expect(there.ok && back.ok && there.factor.times(back.factor).toString()).toBe("1");
+  });
+
+  it("does not invent a crossing between a weighed and a poured ea", () => {
+    // Herbs and stock both count in "ea", but nothing relates grams to litres
+    // without a density, so the two products' rows must not combine.
+    expect(convertUnit("bunch", "ml", herbs).ok).toBe(false);
+    expect(convertUnit("ea", "g", stock).ok).toBe(false);
+  });
+});

@@ -2444,3 +2444,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-07 NUT-001 Nutrition calculation engine: partly. Unit-aware, cascades through preparations (0161; suite 1,981 checks). Workbook comparison awaits example figures.
 - 2026-12-07 PRD-002 Unit conversion engine: done (0162; suite 1,987 checks passing)
 - 2026-12-07 IAM-005 Per-role database tests: done (tests/102; 0163 closes viewer-with-WRITE on Pay; suite 1,997 checks passing)
+- 2026-12-07 CST-008 Unit conversion tests: done (fixture table g, kg, ml, l, ea, bunch, both directions; no table touched)
