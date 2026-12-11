@@ -2442,3 +2442,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-07 IAM-006 Server-side membership flows: done (0158, 0159; suite 1,949 checks passing)
 - 2026-12-07 RCP-004 Status workflow and approval: done (0160; the executive chef signs off, per the owner; suite 1,976 checks passing)
 - 2026-12-07 NUT-001 Nutrition calculation engine: partly. Unit-aware, cascades through preparations (0161; suite 1,981 checks). Workbook comparison awaits example figures.
+- 2026-12-07 PRD-002 Unit conversion engine: done (0162; suite 1,987 checks passing)

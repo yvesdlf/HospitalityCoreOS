@@ -47,10 +47,16 @@ export interface ProductConversion {
   factor: Decimal.Value;
 }
 
-export type ConversionRoute = "identical" | "global" | "product" | "density";
+export type ConversionRoute = "identical" | "global" | "product" | "density" | "chain";
 
 export type ConversionResult =
-  | { ok: true; factor: Decimal; via: ConversionRoute }
+  | {
+      ok: true;
+      factor: Decimal;
+      via: ConversionRoute;
+      /** For a chain, every unit it passes through, first to last. */
+      path?: string[];
+    }
   /**
    * A typed refusal rather than a thrown error or a zero. The recipe screen
    * shows the line in a warning state and the "missing conversions" report
@@ -173,7 +179,84 @@ export function convertUnit(
     }
   }
 
+  // 5 · A chain of the above: "1 box = 5 bunch", "1 bunch = 80 g", so a box
+  // is 400 g and 0.4 kg. Tried last, so a direct answer always wins.
+  const chained = chain(a, b, options);
+  if (chained) return chained;
+
   return { ok: false, reason: "unresolved", from: a, to: b };
+}
+
+/** No real conversion needs more steps than this; it also bounds the search. */
+const MAX_STEPS = 4;
+
+/**
+ * The shortest chain of single steps from `a` to `b`, or null.
+ *
+ * Each step is one of the direct routes: physics within a dimension, one of
+ * the product's own rows in either direction, or its density across mass and
+ * volume. Breadth-first, so the chain with fewest steps wins, and physics is
+ * offered before a typed row at every step, as in the direct order above.
+ *
+ * A product row between two units physics already relates ("1 kg = 100 g")
+ * is never a step. A typing error must not redefine the kilogram halfway
+ * along a chain any more than it can at the start of one.
+ */
+function chain(
+  a: string,
+  b: string,
+  options: { conversions?: readonly ProductConversion[]; densityGPerMl?: Decimal.Value | null },
+): ConversionResult | null {
+  type Edge = { to: string; factor: Decimal };
+  const density = options.densityGPerMl == null ? null : new Decimal(options.densityGPerMl);
+  const hasDensity = !!density && density.isFinite() && density.greaterThan(0);
+
+  const edges = (u: string): Edge[] => {
+    const out: Edge[] = [];
+    const bu = BASE[u];
+    if (bu) {
+      for (const [v, bv] of Object.entries(BASE)) {
+        if (v === u) continue;
+        if (bv.dimension === bu.dimension) {
+          out.push({ to: v, factor: bu.inBase.dividedBy(bv.inBase) });
+        } else if (hasDensity) {
+          const f = bu.dimension === "volume"
+            ? bu.inBase.times(density!).dividedBy(bv.inBase)
+            : bu.inBase.dividedBy(density!).dividedBy(bv.inBase);
+          out.push({ to: v, factor: f });
+        }
+      }
+    }
+    for (const c of options.conversions ?? []) {
+      const cf = normaliseUnit(c.fromUnit);
+      const ct = normaliseUnit(c.toUnit);
+      const factor = new Decimal(c.factor);
+      if (!factor.isFinite() || factor.lessThanOrEqualTo(0)) continue;
+      if (BASE[cf] && BASE[ct] && BASE[cf].dimension === BASE[ct].dimension) continue;
+      if (cf === u) out.push({ to: ct, factor });
+      else if (ct === u) out.push({ to: cf, factor: new Decimal(1).dividedBy(factor) });
+    }
+    return out;
+  };
+
+  let frontier: { unit: string; factor: Decimal; path: string[] }[] = [
+    { unit: a, factor: new Decimal(1), path: [a] },
+  ];
+  const seen = new Set([a]);
+  for (let step = 0; step < MAX_STEPS && frontier.length > 0; step++) {
+    const next: typeof frontier = [];
+    for (const node of frontier) {
+      for (const e of edges(node.unit)) {
+        if (seen.has(e.to)) continue;
+        const reached = { unit: e.to, factor: node.factor.times(e.factor), path: [...node.path, e.to] };
+        if (e.to === b) return { ok: true, factor: reached.factor, via: "chain", path: reached.path };
+        seen.add(e.to);
+        next.push(reached);
+      }
+    }
+    frontier = next;
+  }
+  return null;
 }
 
 /**

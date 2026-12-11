@@ -89,10 +89,39 @@ describe("convertUnit — this product's own", () => {
   });
 
   it("reaches a unit the row does not name, through the global table", () => {
-    // 1 bunch = 80 g, and the line is in kg. Not supported on purpose: the
-    // product row says grams and chaining two routes is a second rule that
-    // nobody asked for. It is an admitted gap, not a wrong answer.
-    expect(convertUnit("bunch", "kg", { conversions: [BUNCH] }).ok).toBe(false);
+    // 1 bunch = 80 g, and the line is in kg: bunch > g > kg. PRD-002 asks for
+    // chains; this used to be refused as an admitted gap.
+    const r = convertUnit("bunch", "kg", { conversions: [BUNCH] });
+    expect(r.ok && r.via).toBe("chain");
+    expect(factor(r)).toBe("0.08");
+    expect(r.ok && r.path).toEqual(["bunch", "g", "kg"]);
+  });
+
+  it("chains a box of bunches to grams, and back — PRD-002", () => {
+    const BOX: ProductConversion = { fromUnit: "ea", toUnit: "bunch", factor: "5" };
+    expect(factor(convertUnit("ea", "g", { conversions: [BOX, BUNCH] }))).toBe("400");
+    expect(factor(convertUnit("ea", "kg", { conversions: [BOX, BUNCH] }))).toBe("0.4");
+    expect(factor(convertUnit("g", "ea", { conversions: [BOX, BUNCH] }))).toBe("0.0025");
+  });
+
+  it("chains through density: a bottle of oil to kilograms", () => {
+    // 1 btl = 750 ml, and 0.92 g/ml: 690 g, 0.69 kg.
+    const BTL: ProductConversion = { fromUnit: "btl", toUnit: "ml", factor: "750" };
+    expect(factor(convertUnit("btl", "kg", { conversions: [BTL], densityGPerMl: "0.92" }))).toBe("0.69");
+  });
+
+  it("does not let a mistyped row redefine physics inside a chain", () => {
+    // "1 kg = 100 g" typed against the product. bunch > g > kg must still use
+    // the real kilogram.
+    const WRONG: ProductConversion = { fromUnit: "kg", toUnit: "g", factor: "100" };
+    expect(factor(convertUnit("bunch", "kg", { conversions: [WRONG, BUNCH] }))).toBe("0.08");
+  });
+
+  it("still refuses where no chain exists, and says what is missing", () => {
+    const BOX: ProductConversion = { fromUnit: "ea", toUnit: "bunch", factor: "5" };
+    const r = convertUnit("ea", "g", { conversions: [BOX] });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(unresolvedMessage(r)).toMatch(/ea to g/);
   });
 
   it("ignores a row that cannot be a factor", () => {
