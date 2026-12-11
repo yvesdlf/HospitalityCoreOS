@@ -12,8 +12,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Evidence (audit 2026-12-07, ported code): 0126_who_typed_this_number.sql: `field_changes` ledger, `field_changes_are_append_only` trigger, registries `audited_tables`/`audited_fields`, helper `install_field_audit()` (:376) attaches triggers from the registry. supabase/tests/66: "nor can an entry be removed ... cannot be deleted", registry/column wiring checks, UPDATE/DELETE capture; 23_exposure.sql covers helper privilege.
 - Scope note: Note: registry-limited field-level log, not a generic all-table action log.
 
-## [ ] AUD-002 Entity version store
-- Priority: P0 | Size: M | Status: not started
+## [x] AUD-002 Entity version store
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Snapshot per save; immutable; sequential numbers
 - Tests: unit tests; RLS tests if a table is touched
