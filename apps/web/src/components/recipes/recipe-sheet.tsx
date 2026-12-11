@@ -21,9 +21,28 @@ import { resolveAllergens } from "@/lib/allergens";
 import { formatCurrency, formatPercent, formatNumber } from "@/lib/format";
 import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { AllergenGlyph } from "@/components/shared/allergen-glyph";
+import { QrCode } from "@/components/shared/qr-code";
 
-export function RecipeSheet({ recipe }: { recipe: Recipe }) {
+export function RecipeSheet({
+  recipe,
+  withCosts = true,
+  qrUrl,
+}: {
+  recipe: Recipe;
+  /**
+   * The manager's copy has costs; the kitchen's does not (RCP-008). Left
+   * out rather than dashed: a pinned-up sheet with a cost column full of
+   * dashes still tells the pass that the costs exist and someone hid them.
+   */
+  withCosts?: boolean;
+  /** Where the code on the sheet points. No code without one. */
+  qrUrl?: string;
+}) {
   const canSeeCosts = useCanSeeCosts();
+  // A person who cannot see costs gets the kitchen copy whatever was asked
+  // for; the database already sent them no cost rows (104), and this keeps
+  // the sheet from printing a column of dashes on their behalf.
+  const showCosts = withCosts && canSeeCosts;
   const grouped = hasGroups(recipe.ingredientLines);
   // Zero is what a hidden cost arrives as; on paper that reads as free.
   const costText = (v: Parameters<typeof formatCurrency>[0]) =>
@@ -61,7 +80,8 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
 
   return (
     <article className="mx-auto max-w-3xl break-after-page last:break-after-auto">
-      <header className="border-b pb-4">
+      <header className="flex items-start justify-between gap-6 border-b pb-4">
+        <div>
         <h1 className="text-3xl font-semibold">{recipe.name}</h1>
         {/* Text, not badges — §11.3, and a badge prints as a grey lozenge. */}
         <p className="mt-1 text-sm text-muted-foreground">
@@ -74,6 +94,18 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
             <> · Cook {recipe.preparation.cookMinutes} min</>
           )}
         </p>
+        <p className="mt-1 text-xs text-muted-foreground" data-testid="sheet-copy">
+          {showCosts ? "Manager's copy, with costs" : "Kitchen copy, without costs"}
+        </p>
+        </div>
+        {qrUrl && (
+          <figure className="shrink-0 text-center" data-testid="sheet-qr">
+            <QrCode text={qrUrl} className="size-24" label={`Code linking to ${recipe.name} in the app`} />
+            <figcaption className="mt-1 max-w-24 text-[10px] leading-tight text-muted-foreground">
+              Scan for the current version
+            </figcaption>
+          </figure>
+        )}
       </header>
 
       {/* ── Allergens ─────────────────────────────────────────────────────── */}
@@ -133,7 +165,7 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
             <tr className="border-b text-left">
               <th scope="col" className="py-1 font-medium">Quantity</th>
               <th scope="col" className="py-1 font-medium">Ingredient</th>
-              <th scope="col" className="py-1 text-right font-medium">Cost</th>
+              {showCosts && <th scope="col" className="py-1 text-right font-medium">Cost</th>}
             </tr>
           </thead>
           <tbody>
@@ -143,7 +175,7 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
                   in groups, so the paper shows them; no group, no heading. */}
               {grouped && (
                 <tr className="border-b">
-                  <th scope="rowgroup" colSpan={3} className="pt-3 pb-1 text-left text-xs font-semibold uppercase tracking-wide">
+                  <th scope="rowgroup" colSpan={showCosts ? 3 : 2} className="pt-3 pb-1 text-left text-xs font-semibold uppercase tracking-wide">
                     {group.label ?? "No group"}
                   </th>
                 </tr>
@@ -170,12 +202,14 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
                     lineName(l)
                   )}
                 </td>
-                <td className="py-1.5 text-right tabular-nums">
-                  {costText(l.lineCost)}
-                </td>
+                {showCosts && (
+                  <td className="py-1.5 text-right tabular-nums">
+                    {costText(l.lineCost)}
+                  </td>
+                )}
               </tr>
               ))}
-              {grouped && (
+              {grouped && showCosts && (
                 <tr className="border-b">
                   <td colSpan={2} className="py-1 text-right text-xs text-muted-foreground">
                     {group.label ?? "No group"} subtotal
@@ -227,6 +261,7 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
 
       {/* ── Cost and nutrition ────────────────────────────────────────────── */}
       <section className="mt-6 grid gap-6 sm:grid-cols-2 print:grid-cols-1">
+        {showCosts && (
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide">Cost</h2>
           <dl className="mt-2 space-y-1 text-sm">
@@ -246,6 +281,7 @@ export function RecipeSheet({ recipe }: { recipe: Recipe }) {
             ))}
           </dl>
         </div>
+        )}
 
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide">

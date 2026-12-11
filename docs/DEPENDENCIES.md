@@ -43,6 +43,7 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 | globals | apps/web (dev) | MIT |
 | lucide-react | apps/web | ISC |
 | next-themes | apps/web | MIT |
+| qrcode-generator | apps/web | MIT |
 | react | apps/web | MIT |
 | react-dom | apps/web | MIT |
 | react-router-dom | apps/web | MIT |
