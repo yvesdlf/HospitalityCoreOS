@@ -25,7 +25,17 @@ import { useRecipeStore } from "@/stores/recipe-store";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { AllergenGlyph } from "@/components/shared/allergen-glyph";
 
-export function SubRecipeSheet({ subRecipe }: { subRecipe: SubRecipe }) {
+export function SubRecipeSheet({
+  subRecipe,
+  scaledFrom,
+}: {
+  subRecipe: SubRecipe;
+  /**
+   * Set when the sheet is a scaled batch (SRF-003): the factor and the
+   * recipe's own batch, printed so nobody files a tripled sheet as the recipe.
+   */
+  scaledFrom?: { factor: string; qty: number; unit: string };
+}) {
   const products = useProductStore((s) => s.products);
   const subRecipes = useSubRecipeStore((s) => s.subRecipes);
   const recipes = useRecipeStore((s) => s.recipes);
@@ -73,6 +83,12 @@ export function SubRecipeSheet({ subRecipe }: { subRecipe: SubRecipe }) {
             <> · Cook {subRecipe.preparation.cookMinutes} min</>
           )}
         </p>
+        {scaledFrom && (
+          <p className="mt-2 border border-foreground px-2 py-1 text-sm font-medium">
+            Scaled ×{scaledFrom.factor} from the recipe's {formatNumber(scaledFrom.qty)}{" "}
+            {scaledFrom.unit} batch. Quantities and costs below are for this batch.
+          </p>
+        )}
       </header>
 
       {allergens.length > 0 && (
