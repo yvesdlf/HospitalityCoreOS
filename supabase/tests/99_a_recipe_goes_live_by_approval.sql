@@ -74,7 +74,10 @@ select t.expect_value($$select status::text from recipes where id = 'c0000000-00
   'and it is on the menu', 'ACTUAL');
 select t.expect_value($$
   select string_agg(concat_ws(' ', coalesce(from_status, '-'), to_status, coalesce(actor_email, '-'), note), ' / '
-                    order by created_at, (to_status = 'ACTUAL'))
+                    -- The fixture's create and submit share one transaction and
+                    -- so one now(): ties are ordered by what happened first,
+                    -- not by where the rows happened to land on disk.
+                    order by created_at, (from_status is not null), (to_status = 'ACTUAL'))
     from recipe_status_events where recipe_id = 'c0000000-0000-4000-8000-000000000001'$$,
   'the database wrote the history, once per change, with who and the note',
   '- NEW - / NEW PENDING nobody@test.local T-ready for tasting / PENDING ACTUAL chef@test.local T-tasted, approved');
