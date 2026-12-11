@@ -110,11 +110,11 @@ begin
        */
       select p.id, p.name,
              coalesce(p.stock_unit, p.total_unit, p.pack_unit) as stock_unit,
-             p.gross_price_per_unit
+             (select c.gross_price_per_unit from public.product_costs c where c.product_id = p.id) as gross_price_per_unit
         from public.products p
        where p.org_id = org
          and coalesce(p.stock_unit, p.total_unit, p.pack_unit) is not null
-         and coalesce(p.gross_price_per_unit, 0) > 0
+         and coalesce((select c.gross_price_per_unit from public.product_costs c where c.product_id = p.id), 0) > 0
          -- A par level is what makes a product stock-tracked (seed_stock),
          -- so these are ingredients the venue actually counts rather than
          -- three arbitrary rows out of eleven hundred.

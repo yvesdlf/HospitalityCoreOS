@@ -26,9 +26,9 @@ values (:'demo', 'b0000000-0000-4000-8000-0000000a0002', 'RECEIPT', 5000, 'g', n
 insert into stock_lots (id, org_id, product_id, lot_code, received_on)
 values ('b0000000-0000-4000-8000-0000000a0010', :'demo',
         'b0000000-0000-4000-8000-0000000a0002', 'T-LOT-9', current_date - 2);
-insert into product_suppliers (org_id, product_id, supplier_id, pack_qty, pack_unit, pack_price)
+insert into product_suppliers (org_id, product_id, supplier_id, pack_qty, pack_unit)
 values (:'demo', 'b0000000-0000-4000-8000-0000000a0002',
-        'b0000000-0000-4000-8000-0000000a0003', 1000, 'g', 40000);
+        'b0000000-0000-4000-8000-0000000a0003', 1000, 'g');
 insert into product_unit_conversions (org_id, product_id, from_unit, to_unit, factor)
 values (:'demo', 'b0000000-0000-4000-8000-0000000a0002', 'crate', 'g', 6000);
 

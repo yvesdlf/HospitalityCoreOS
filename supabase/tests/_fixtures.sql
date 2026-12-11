@@ -243,11 +243,17 @@ select coalesce(string_agg(f, E'\n'), '') as fixture_problems from (
    */
   union all select t.fixture($$
     insert into products (org_id, category, name, pack_unit, units_per_pack,
-                          total_qty, total_unit, gross_price_per_unit, par_level)
-    select o.id, 'Dry Goods', x.n, 'bag', 1000, 1000, x.u, x.price, 500
+                          total_qty, total_unit, par_level)
+    select o.id, 'Dry Goods', x.n, 'bag', 1000, 1000, x.u, 500
       from organizations o
-      cross join (values ('T-flour','g',10),('T-salt','g',4),('T-oil','ml',20)) as x(n,u,price)
+      cross join (values ('T-flour','g'),('T-salt','g'),('T-oil','ml')) as x(n,u)
      where o.name='Demo Kitchen' $$)
+  -- What they cost lives apart from what they are (0166).
+  union all select t.fixture($$
+    insert into product_costs (product_id, org_id, gross_price_per_unit)
+    select p.id, p.org_id, x.price
+      from products p
+      join (values ('T-flour',10),('T-salt',4),('T-oil',20)) as x(n,price) on x.n = p.name $$)
   union all select t.fixture($$
     insert into sub_recipes (org_id, name, batch_yield_qty, batch_yield_unit)
     select id,'T-prep',1000,'g' from organizations where name='Demo Kitchen' limit 1 $$)

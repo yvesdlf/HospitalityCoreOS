@@ -46,7 +46,11 @@ import { refreshCatalogue } from "@/stores/persistence";
 import { useAuthStore } from "@/stores/auth-store";
 
 /** Published by 0127. Adding one here means adding it there as well. */
-const LIVE_TABLES = ["products", "recipes", "sub_recipes"] as const;
+// The cost tables too (0166 §11): a re-cost writes only them.
+const LIVE_TABLES = [
+  "products", "recipes", "sub_recipes",
+  "product_costs", "recipe_costs", "sub_recipe_costs",
+] as const;
 
 /*
  * One save is one transaction and a burst of row events, so the window only
@@ -74,7 +78,7 @@ export function useCatalogueLive(): void {
     }
 
     /*
-     * One channel for the three tables rather than three channels. Each
+     * One channel for all the tables rather than one channel each. Each
      * channel is a separate subscription row the server re-evaluates against
      * the caller's policies for every change on that table; the work is the
      * same and the sockets are not.

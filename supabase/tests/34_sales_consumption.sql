@@ -13,14 +13,15 @@ select id as demo from organizations where name = 'Demo Kitchen' \gset
 
 -- Three products, all priced per gram or millilitre so the arithmetic is
 -- readable: bones, wine, beef.
-insert into products (id, org_id, name, category, pack_unit, status,
-                      gross_unit, stock_unit, gross_price_per_unit)
-values ('b0000000-0000-4000-8000-00000000e001', :'demo', 'T-Bones',
-        'Butchery', 'kg', 'ACTIVE', 'g', 'g', 0.01),
-       ('b0000000-0000-4000-8000-00000000e002', :'demo', 'T-Wine',
-        'Cellar', 'l', 'ACTIVE', 'ml', 'ml', 0.02),
-       ('b0000000-0000-4000-8000-00000000e003', :'demo', 'T-Beef',
-        'Butchery', 'kg', 'ACTIVE', 'g', 'g', 0.15);
+insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit) values
+  ('b0000000-0000-4000-8000-00000000e001', :'demo', 'T-Bones', 'Butchery', 'kg', 'ACTIVE', 'g', 'g'),
+  ('b0000000-0000-4000-8000-00000000e002', :'demo', 'T-Wine', 'Cellar', 'l', 'ACTIVE', 'ml', 'ml'),
+  ('b0000000-0000-4000-8000-00000000e003', :'demo', 'T-Beef', 'Butchery', 'kg', 'ACTIVE', 'g', 'g');
+-- What it costs lives apart from what it is (0166).
+insert into product_costs (product_id, gross_price_per_unit) values
+  ('b0000000-0000-4000-8000-00000000e001', 0.01),
+  ('b0000000-0000-4000-8000-00000000e002', 0.02),
+  ('b0000000-0000-4000-8000-00000000e003', 0.15);
 
 /*
  * Three levels.

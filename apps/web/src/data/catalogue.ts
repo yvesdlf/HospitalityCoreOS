@@ -11,30 +11,43 @@
 
 import { requireSupabase } from "@/lib/supabase";
 import { fail, fetchAllPages, ConflictError } from "./_shared";
+import { foldCosts, splitCosts, writeCosts, writeLineCosts } from "./costs";
 import { lineToRow, nutritionToRow, productFromRow, productToRow, recipeFromRow, recipeToRow, subRecipeFromRow, subRecipeToRow } from "./mappers";
 import type { Collection, Product, Recipe, SubRecipe } from "@ccos/shared";
 
 // ── Products ────────────────────────────────────────────────────────────────
 
+// What a product costs is a row of its own since 0166, readable with Costs.
+const PRODUCT_SELECT = "*, product_costs(*)";
+
+async function fetchProduct(id: string): Promise<Product> {
+  const { data, error } = await requireSupabase()
+    .from("products").select(PRODUCT_SELECT).eq("id", id).single();
+  if (error) fail("fetchProduct", error);
+  return productFromRow(foldCosts(data, "products"));
+}
+
 export async function fetchProducts(): Promise<Product[]> {
   const rows = await fetchAllPages<any>(
     (from, to) =>
-      requireSupabase().from("products").select("*").order("name").range(from, to),
+      requireSupabase().from("products").select(PRODUCT_SELECT).order("name").range(from, to),
     "fetchProducts",
   );
-  return rows.map(productFromRow);
+  return rows.map((r) => productFromRow(foldCosts(r, "products")));
 }
 
 export async function insertProduct(
   product: Omit<Product, "id" | "createdAt" | "updatedAt">,
 ): Promise<Product> {
+  const { base, costs } = splitCosts("products", productToRow(product));
   const { data, error } = await requireSupabase()
     .from("products")
-    .insert(productToRow(product))
-    .select("*")
+    .insert(base)
+    .select("id")
     .single();
   if (error) fail("insertProduct", error);
-  return productFromRow(data);
+  await writeCosts("products", data.id, costs);
+  return fetchProduct(data.id);
 }
 
 export async function updateProduct(
@@ -43,21 +56,25 @@ export async function updateProduct(
   /** Version the editor loaded; a mismatch means somebody else wrote first. */
   expectedVersion?: number,
 ): Promise<Product> {
+  const { base, costs } = splitCosts("products", productToRow(changes));
+  // A change of price alone still touches the product, so the version moves
+  // and the check below still means something.
   let query = requireSupabase()
     .from("products")
-    .update(productToRow(changes))
+    .update(Object.keys(base).length > 0 ? base : { updated_at: new Date().toISOString() })
     .eq("id", id);
   if (expectedVersion !== undefined) {
     query = query.eq("version", expectedVersion);
   }
-  const { data, error } = await query.select("*");
+  const { data, error } = await query.select("id");
   if (error) fail("updateProduct", error);
   // Zero rows with a version predicate means the row moved on. RLS would have
   // raised rather than returned nothing.
   if (expectedVersion !== undefined && (data ?? []).length === 0) {
     throw new ConflictError("product");
   }
-  return productFromRow((data ?? [])[0]);
+  await writeCosts("products", id, costs);
+  return fetchProduct(id);
 }
 
 export async function deleteProduct(id: string): Promise<void> {
@@ -74,7 +91,16 @@ export async function deleteProduct(id: string): Promise<void> {
 // owning recipe and `child_sub_recipe_id` for a nested one. PostgREST refuses
 // an ambiguous embed ("more than one relationship was found"), so name the
 // column to disambiguate: we want the lines this sub-recipe owns.
-const SUB_RECIPE_SELECT = "*, sub_recipe_lines!sub_recipe_id(*)";
+const SUB_RECIPE_SELECT =
+  "*, sub_recipe_costs(*), sub_recipe_lines!sub_recipe_id(*, sub_recipe_line_costs(*))";
+
+function foldSubRecipe(row: any): any {
+  const folded = foldCosts(row, "sub_recipes");
+  return {
+    ...folded,
+    sub_recipe_lines: (folded.sub_recipe_lines ?? []).map((l: any) => foldCosts(l, "sub_recipe_lines")),
+  };
+}
 
 export async function fetchSubRecipes(): Promise<SubRecipe[]> {
   const rows = await fetchAllPages<any>(
@@ -86,7 +112,7 @@ export async function fetchSubRecipes(): Promise<SubRecipe[]> {
         .range(from, to),
     "fetchSubRecipes",
   );
-  return rows.map(subRecipeFromRow);
+  return rows.map((r) => subRecipeFromRow(foldSubRecipe(r)));
 }
 
 async function replaceSubRecipeLines(
@@ -109,20 +135,28 @@ async function replaceSubRecipeLines(
       "child_sub_recipe_id",
     ),
   );
-  const { error } = await db.from("sub_recipe_lines").insert(rows);
+  const split = rows.map((r) => splitCosts("sub_recipe_lines", r));
+  const { error } = await db.from("sub_recipe_lines").insert(split.map((x) => x.base));
   if (error) fail("replaceSubRecipeLines(insert)", error);
+  await writeLineCosts("sub_recipes", subRecipeId, split.map((x, i) => ({
+    line_number: rows[i].line_number as number,
+    cost_per_unit: x.costs.cost_per_unit ?? null,
+    line_cost: x.costs.line_cost ?? null,
+  })));
 }
 
 export async function insertSubRecipe(
   sub: Omit<SubRecipe, "id" | "createdAt" | "updatedAt">,
 ): Promise<SubRecipe> {
+  const { base, costs } = splitCosts("sub_recipes", subRecipeToRow(sub));
   const { data, error } = await requireSupabase()
     .from("sub_recipes")
-    .insert(subRecipeToRow(sub))
-    .select("*")
+    .insert(base)
+    .select("id")
     .single();
   if (error) fail("insertSubRecipe", error);
   await replaceSubRecipeLines(data.id, sub);
+  await writeCosts("sub_recipes", data.id, costs);
   return fetchSubRecipe(data.id);
 }
 
@@ -133,7 +167,7 @@ export async function fetchSubRecipe(id: string): Promise<SubRecipe> {
     .eq("id", id)
     .single();
   if (error) fail("fetchSubRecipe", error);
-  return subRecipeFromRow(data);
+  return subRecipeFromRow(foldSubRecipe(data));
 }
 
 export async function updateSubRecipe(
@@ -146,9 +180,10 @@ export async function updateSubRecipe(
    */
   expectedVersion?: number,
 ): Promise<SubRecipe> {
+  const { base, costs } = splitCosts("sub_recipes", subRecipeToRow(changes));
   let query = requireSupabase()
     .from("sub_recipes")
-    .update(subRecipeToRow(changes))
+    .update(Object.keys(base).length > 0 ? base : { updated_at: new Date().toISOString() })
     .eq("id", id);
   if (expectedVersion !== undefined) {
     query = query.eq("version", expectedVersion);
@@ -165,6 +200,7 @@ export async function updateSubRecipe(
       ingredientLines: changes.ingredientLines,
     });
   }
+  await writeCosts("sub_recipes", id, costs);
   return fetchSubRecipe(id);
 }
 
@@ -180,7 +216,15 @@ export async function deleteSubRecipe(id: string): Promise<void> {
 
 // Only one of recipe_lines' foreign keys points at `recipes`, so this is not
 // ambiguous today — named explicitly to stay correct if another is ever added.
-const RECIPE_SELECT = "*, recipe_lines!recipe_id(*)";
+const RECIPE_SELECT = "*, recipe_costs(*), recipe_lines!recipe_id(*, recipe_line_costs(*))";
+
+function foldRecipe(row: any): any {
+  const folded = foldCosts(row, "recipes");
+  return {
+    ...folded,
+    recipe_lines: (folded.recipe_lines ?? []).map((l: any) => foldCosts(l, "recipe_lines")),
+  };
+}
 
 export async function fetchRecipes(): Promise<Recipe[]> {
   const rows = await fetchAllPages<any>(
@@ -192,7 +236,7 @@ export async function fetchRecipes(): Promise<Recipe[]> {
         .range(from, to),
     "fetchRecipes",
   );
-  return rows.map(recipeFromRow);
+  return rows.map((r) => recipeFromRow(foldRecipe(r)));
 }
 
 export async function fetchRecipe(id: string): Promise<Recipe> {
@@ -202,7 +246,7 @@ export async function fetchRecipe(id: string): Promise<Recipe> {
     .eq("id", id)
     .single();
   if (error) fail("fetchRecipe", error);
-  return recipeFromRow(data);
+  return recipeFromRow(foldRecipe(data));
 }
 
 async function replaceRecipeLines(
@@ -225,20 +269,28 @@ async function replaceRecipeLines(
       "sub_recipe_id",
     ),
   );
-  const { error } = await db.from("recipe_lines").insert(rows);
+  const split = rows.map((r) => splitCosts("recipe_lines", r));
+  const { error } = await db.from("recipe_lines").insert(split.map((x) => x.base));
   if (error) fail("replaceRecipeLines(insert)", error);
+  await writeLineCosts("recipes", recipeId, split.map((x, i) => ({
+    line_number: rows[i].line_number as number,
+    cost_per_unit: x.costs.cost_per_unit ?? null,
+    line_cost: x.costs.line_cost ?? null,
+  })));
 }
 
 export async function insertRecipe(
   recipe: Omit<Recipe, "id" | "createdAt" | "updatedAt">,
 ): Promise<Recipe> {
+  const { base, costs } = splitCosts("recipes", recipeToRow(recipe));
   const { data, error } = await requireSupabase()
     .from("recipes")
-    .insert(recipeToRow(recipe))
-    .select("*")
+    .insert(base)
+    .select("id")
     .single();
   if (error) fail("insertRecipe", error);
   await replaceRecipeLines(data.id, recipe);
+  await writeCosts("recipes", data.id, costs);
   return fetchRecipe(data.id);
 }
 
@@ -248,9 +300,10 @@ export async function updateRecipe(
   /** See updateSubRecipe — same lost-update protection. */
   expectedVersion?: number,
 ): Promise<Recipe> {
+  const { base, costs } = splitCosts("recipes", recipeToRow(changes));
   let query = requireSupabase()
     .from("recipes")
-    .update(recipeToRow(changes))
+    .update(Object.keys(base).length > 0 ? base : { updated_at: new Date().toISOString() })
     .eq("id", id);
   if (expectedVersion !== undefined) {
     query = query.eq("version", expectedVersion);
@@ -263,6 +316,7 @@ export async function updateRecipe(
   if (changes.ingredientLines) {
     await replaceRecipeLines(id, { ingredientLines: changes.ingredientLines });
   }
+  await writeCosts("recipes", id, costs);
   return fetchRecipe(id);
 }
 
@@ -686,17 +740,19 @@ export async function saveProductSupplier(input: {
     supplier_sku: input.supplierSku,
     pack_qty: input.packQty,
     pack_unit: input.packUnit,
-    pack_price: input.packPrice,
     lead_time_days: input.leadTimeDays,
     minimum_order_qty: input.minimumOrderQty,
     note: input.note,
   };
   // price_per_unit is deliberately not sent — the database derives it, so two
-  // clients cannot disagree about which supplier is cheaper.
-  const { error } = input.id
-    ? await db.from("product_suppliers").update(row).eq("id", input.id)
-    : await db.from("product_suppliers").insert(row);
+  // clients cannot disagree about which supplier is cheaper. The pack price
+  // itself lives apart from the link (0166) and is written only with Costs.
+  const { data, error } = input.id
+    ? await db.from("product_suppliers").update(row).eq("id", input.id).select("id")
+    : await db.from("product_suppliers").insert(row).select("id");
   if (error) fail("saveProductSupplier", error);
+  const linkId = input.id ?? (data ?? [])[0]?.id;
+  if (linkId) await writeCosts("product_suppliers", linkId, { pack_price: input.packPrice });
 }
 
 /**

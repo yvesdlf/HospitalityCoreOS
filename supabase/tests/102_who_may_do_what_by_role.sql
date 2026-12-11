@@ -12,11 +12,14 @@
 --
 -- Personas are role plus grid, the way a venue sets people up:
 --   owner@       OWNER
---   chef@        CHEF   recipes W, suppliers R, purchasing W, pay none
+--   chef@        CHEF   recipes W, costs W, suppliers R, purchasing W, pay none
 --   cook@        CHEF   recipes R, nothing else
---   buyer@       CHEF   recipes R, suppliers W, purchasing W
---   finance@     ADMIN  recipes R, suppliers R, purchasing R, pay W
---   viewer@      VIEWER READ everywhere; a viewer cannot be granted more (0163)
+--   buyer@       CHEF   recipes R, costs R, suppliers W, purchasing W
+--   finance@     ADMIN  recipes R, costs R, suppliers R, purchasing R, pay W
+--   viewer@      VIEWER READ everywhere but costs; a viewer cannot be granted more (0163)
+--
+-- Costs (0165/0166) are granted by the person someone reports to, never by a
+-- role, so a cook who reads recipes reads no costs until somebody grants it.
 -- ---------------------------------------------------------------------------
 
 begin;
@@ -45,12 +48,13 @@ delete from member_access where org_id = :'demo' and user_id in (
 insert into member_access (org_id, user_id, section_code, level)
 select :'demo', u::uuid, s, l::access_level from (values
   ('a0000000-0000-0000-0000-000000000002', 'RECIPES', 'WRITE'), ('a0000000-0000-0000-0000-000000000002', 'SUPPLIERS', 'READ'),
-  ('a0000000-0000-0000-0000-000000000002', 'PURCHASING', 'WRITE'),
+  ('a0000000-0000-0000-0000-000000000002', 'PURCHASING', 'WRITE'), ('a0000000-0000-0000-0000-000000000002', 'COSTS', 'WRITE'),
   ('a0000000-0000-0000-0000-0000000000d1', 'RECIPES', 'READ'),
   ('a0000000-0000-0000-0000-0000000000d2', 'RECIPES', 'READ'), ('a0000000-0000-0000-0000-0000000000d2', 'SUPPLIERS', 'WRITE'),
-  ('a0000000-0000-0000-0000-0000000000d2', 'PURCHASING', 'WRITE'),
+  ('a0000000-0000-0000-0000-0000000000d2', 'PURCHASING', 'WRITE'), ('a0000000-0000-0000-0000-0000000000d2', 'COSTS', 'READ'),
   ('a0000000-0000-0000-0000-0000000000d3', 'RECIPES', 'READ'), ('a0000000-0000-0000-0000-0000000000d3', 'SUPPLIERS', 'READ'),
   ('a0000000-0000-0000-0000-0000000000d3', 'PURCHASING', 'READ'), ('a0000000-0000-0000-0000-0000000000d3', 'PAY', 'WRITE'),
+  ('a0000000-0000-0000-0000-0000000000d3', 'COSTS', 'READ'),
   ('a0000000-0000-0000-0000-0000000000d4', 'RECIPES', 'READ'), ('a0000000-0000-0000-0000-0000000000d4', 'SUPPLIERS', 'READ'),
   ('a0000000-0000-0000-0000-0000000000d4', 'PURCHASING', 'READ'), ('a0000000-0000-0000-0000-0000000000d4', 'PAY', 'READ')
 ) g(u, s, l);
@@ -85,8 +89,9 @@ create function pg_temp.matrix() returns text language sql as $$
       $q$select count(*) from recipes$q$,
       $q$update recipes set category = category where id = (select id from recipes order by id limit 1)$q$),
     'costs:' || pg_temp.cell(
-      $q$select count(*) from products$q$,
-      $q$update products set gross_price_per_unit = gross_price_per_unit where id = (select id from products order by id limit 1)$q$),
+      -- What a product costs, which since 0166 is not on the product (IAM-003).
+      $q$select count(*) from product_costs$q$,
+      $q$update product_costs set gross_price_per_unit = gross_price_per_unit where product_id = (select product_id from product_costs order by product_id limit 1)$q$),
     'prices:' || pg_temp.cell(
       $q$select count(*) from supplier_prices$q$,
       -- A price is a ledger (0094): a change is a new row, not an edit.
@@ -119,7 +124,7 @@ select t.expect_value($$select pg_temp.matrix()$$, 'chef',
 
 select t.act_as('a0000000-0000-0000-0000-0000000000d1', 'cook@test.local');
 select t.expect_value($$select pg_temp.matrix()$$, 'cook',
-  'recipes:R costs:R prices:- orders:- payroll:-');
+  'recipes:R costs:- prices:- orders:- payroll:-');
 
 select t.act_as('a0000000-0000-0000-0000-0000000000d2', 'buyer@test.local');
 select t.expect_value($$select pg_temp.matrix()$$, 'buyer',
@@ -131,7 +136,7 @@ select t.expect_value($$select pg_temp.matrix()$$, 'finance',
 
 select t.act_as('a0000000-0000-0000-0000-0000000000d4', 'viewer@test.local');
 select t.expect_value($$select pg_temp.matrix()$$, 'viewer',
-  'recipes:R costs:R prices:R orders:R payroll:R');
+  'recipes:R costs:- prices:R orders:R payroll:R');
 
 select '── a viewer stays a viewer (0163) ───────────────────────────────';
 

@@ -14,10 +14,11 @@ begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
 -- A product priced per gram, and a recipe that asks for it by the bunch.
-insert into products (id, org_id, name, category, pack_unit, status,
-                      gross_unit, stock_unit, gross_price_per_unit)
-values ('b0000000-0000-4000-8000-00000000c001', :'demo', 'T-Coriander',
-        'Produce', 'bunch', 'ACTIVE', 'g', 'g', 0.04);
+insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit) values
+  ('b0000000-0000-4000-8000-00000000c001', :'demo', 'T-Coriander', 'Produce', 'bunch', 'ACTIVE', 'g', 'g');
+-- What it costs lives apart from what it is (0166).
+insert into product_costs (product_id, gross_price_per_unit) values
+  ('b0000000-0000-4000-8000-00000000c001', 0.04);
 insert into recipes (id, org_id, name, category, status, yield_qty, yield_unit)
 values ('b0000000-0000-4000-8000-00000000c010', :'demo', 'T-Salsa',
         'Sauce', 'ACTUAL', 1, 'kg');
@@ -127,10 +128,11 @@ select t.expect_value($$select count(*)::text from recipe_lines_needing_conversi
 select '── a density answers mass against volume' as "──";
 
 reset role;
-insert into products (id, org_id, name, category, pack_unit, status,
-                      gross_unit, stock_unit, gross_price_per_unit)
-values ('b0000000-0000-4000-8000-00000000c002', :'demo', 'T-Honey',
-        'Store', 'jar', 'ACTIVE', 'g', 'g', 0.02);
+insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit) values
+  ('b0000000-0000-4000-8000-00000000c002', :'demo', 'T-Honey', 'Store', 'jar', 'ACTIVE', 'g', 'g');
+-- What it costs lives apart from what it is (0166).
+insert into product_costs (product_id, gross_price_per_unit) values
+  ('b0000000-0000-4000-8000-00000000c002', 0.02);
 insert into recipe_lines (id, org_id, recipe_id, line_number, product_id,
                           nett_qty, nett_unit)
 values ('b0000000-0000-4000-8000-00000000c013', :'demo',

@@ -39,14 +39,14 @@ const nutritionVals = (x: NutritionPer100g) =>
 
 const lineCols = [
   "line_number", "product_id", "nett_qty", "nett_unit", "ref_percent",
-  "gross_qty", "gross_unit", "cost_per_unit", "line_cost",
+  "gross_qty", "gross_unit",
 ];
 function lineVals(l: IngredientLine): string[] {
   return [
     n(l.lineNumber),
     l.productId ? q(id(l.productId)) : "null",
     n(l.nettQty), q(l.nettUnit), n(l.refPercent),
-    n(l.grossQty), q(l.grossUnit), n(l.costPerUnit), n(l.lineCost),
+    n(l.grossQty), q(l.grossUnit),
   ];
 }
 
@@ -120,8 +120,6 @@ const productCols = [
   "id", "category", "supplier", "name", "brand",
   "pack_qty", "pack_unit", "units_per_pack", "units_per_pack_unit",
   "total_qty", "total_unit",
-  "buying_price_per_pack", "buying_price_per_unit",
-  "gross_price_per_unit", "nett_price_per_unit",
   "gross_qty", "gross_unit", "waste_qty", "waste_unit",
   "nett_qty", "nett_unit", "ref_percent", "yield_percent",
   "status", ...nutritionCols, "allergens", "org_id",
@@ -134,14 +132,24 @@ out.push(
       n(p.packing.packQty), q(p.packing.packUnit),
       n(p.packing.unitsPerPack), q(p.packing.unitsPerPackUnit),
       n(p.packing.totalQty), q(p.packing.totalUnit),
-      n(p.cost.buyingPricePerPack), n(p.cost.buyingPricePerUnit),
-      n(p.cost.grossPricePerUnit), n(p.cost.nettPricePerUnit),
       n(p.yield_.grossQty), q(p.yield_.grossUnit),
       n(p.yield_.wasteQty), q(p.yield_.wasteUnit),
       n(p.yield_.nettQty), q(p.yield_.nettUnit),
       n(p.yield_.refPercent), n(p.yield_.yieldPercent),
       q(p.status), ...nutritionVals(p.nutrition), arr(p.allergens),
       q(DEMO_ORG_ID),
+    ].join(", ") + ")",
+  ).join(",\n") + ";",
+);
+// What each product costs lives apart from it (0166); the org is the
+// product's, set by the cost table's trigger.
+out.push("insert into product_costs (product_id, buying_price_per_pack, buying_price_per_unit, gross_price_per_unit, nett_price_per_unit) values");
+out.push(
+  MOCK_PRODUCTS.map((p) =>
+    "  (" + [
+      q(id(p.id)),
+      n(p.cost.buyingPricePerPack), n(p.cost.buyingPricePerUnit),
+      n(p.cost.grossPricePerUnit), n(p.cost.nettPricePerUnit),
     ].join(", ") + ")",
   ).join(",\n") + ";",
 );
@@ -152,7 +160,7 @@ out.push("-- Sub-recipes");
 const subCols = [
   "id", "name", "category", "status",
   "batch_yield_qty", "batch_yield_unit",
-  "total_cost", "cost_per_unit", "security_margin_percent",
+  "security_margin_percent",
   ...nutritionCols, "allergens", "version", "org_id",
 ];
 out.push(`insert into sub_recipes (${subCols.join(", ")}) values`);
@@ -161,10 +169,16 @@ out.push(
     "  (" + [
       q(id(s.id)), q(s.name), q(s.category), q(s.status),
       n(s.batchYield.qty), q(s.batchYield.unit),
-      n(s.totalCost), n(s.costPerUnit), n(s.securityMarginPercent),
+      n(s.securityMarginPercent),
       ...nutritionVals(s.nutritionPer100g), arr(s.allergens), n(s.version),
       q(DEMO_ORG_ID),
     ].join(", ") + ")",
+  ).join(",\n") + ";",
+);
+out.push("insert into sub_recipe_costs (sub_recipe_id, total_cost, cost_per_unit) values");
+out.push(
+  MOCK_SUB_RECIPES.map((s) =>
+    "  (" + [q(id(s.id)), n(s.totalCost), n(s.costPerUnit)].join(", ") + ")",
   ).join(",\n") + ";",
 );
 out.push("");
@@ -185,6 +199,14 @@ if (subLineRows.length) {
     `insert into sub_recipe_lines (sub_recipe_id, ${lineCols.join(", ")}, child_sub_recipe_id) values`,
   );
   out.push(subLineRows.join(",\n") + ";");
+  out.push("insert into sub_recipe_line_costs (sub_recipe_id, line_number, cost_per_unit, line_cost) values");
+  out.push(
+    MOCK_SUB_RECIPES.flatMap((s) =>
+      s.ingredientLines.map(
+        (l) => "  (" + [q(id(s.id)), n(l.lineNumber), n(l.costPerUnit), n(l.lineCost)].join(", ") + ")",
+      ),
+    ).join(",\n") + ";",
+  );
 }
 out.push("");
 
@@ -192,9 +214,7 @@ out.push("");
 out.push("-- Recipes");
 const recipeCols = [
   "id", "name", "category", "status", "yield_qty", "yield_unit",
-  "price_incl_vat", "price_excl_vat", "total_cost",
-  "total_cost_with_margin", "gross_contribution_margin",
-  "food_cost_percent", "currency",
+  "price_incl_vat", "price_excl_vat", "currency",
   ...nutritionCols,
   "gluten_free", "dairy_free", "vegetarian", "vegan",
   "nuts_free", "soy_free", "sulfites_free",
@@ -208,8 +228,6 @@ out.push(
       q(id(r.id)), q(r.name), q(r.category), q(r.status),
       n(r.portion.yieldQty), q(r.portion.yieldUnit),
       n(r.pricing.priceInclVat), n(r.pricing.priceExclVat),
-      n(r.pricing.totalCost), n(r.pricing.totalCostWithSecurityMargin),
-      n(r.pricing.grossContributionMargin), n(r.pricing.foodCostPercent),
       q(r.pricing.currency),
       ...nutritionVals(r.nutritionPerPortion),
       d.glutenFree, d.dairyFree, d.vegetarian, d.vegan,
@@ -217,6 +235,15 @@ out.push(
       arr(r.allergens), n(r.version), q(DEMO_ORG_ID),
     ].join(", ") + ")";
   }).join(",\n") + ";",
+);
+out.push("insert into recipe_costs (recipe_id, total_cost, total_cost_with_margin, gross_contribution_margin, food_cost_percent) values");
+out.push(
+  MOCK_RECIPES.map((r) =>
+    "  (" + [
+      q(id(r.id)), n(r.pricing.totalCost), n(r.pricing.totalCostWithSecurityMargin),
+      n(r.pricing.grossContributionMargin), n(r.pricing.foodCostPercent),
+    ].join(", ") + ")",
+  ).join(",\n") + ";",
 );
 out.push("");
 
@@ -236,6 +263,14 @@ if (recipeLineRows.length) {
     `insert into recipe_lines (recipe_id, ${lineCols.join(", ")}, sub_recipe_id) values`,
   );
   out.push(recipeLineRows.join(",\n") + ";");
+  out.push("insert into recipe_line_costs (recipe_id, line_number, cost_per_unit, line_cost) values");
+  out.push(
+    MOCK_RECIPES.flatMap((r) =>
+      r.ingredientLines.map(
+        (l) => "  (" + [q(id(r.id)), n(l.lineNumber), n(l.costPerUnit), n(l.lineCost)].join(", ") + ")",
+      ),
+    ).join(",\n") + ";",
+  );
 }
 out.push("");
 

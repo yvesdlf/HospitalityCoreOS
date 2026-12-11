@@ -23,8 +23,9 @@ select t.expect_ok($$select apply_cascade_with_nutrition(
                    "calcium_mg": 0, "iron_mg": 0, "sodium_mg": 60, "kcal": 146}}]'::jsonb)$$,
   'a chef''s cascade reaches a preparation');
 select t.expect_value($$
-  select concat_ws(' ', total_cost::numeric(10,2), kcal::numeric(10,1), fat_g::numeric(10,1), sodium_mg::numeric(10,1))
-    from sub_recipes where id = 'c0000000-0000-4000-8000-0000000000e1'$$,
+  select concat_ws(' ', c.total_cost::numeric(10,2), s.kcal::numeric(10,1), s.fat_g::numeric(10,1), s.sodium_mg::numeric(10,1))
+    from sub_recipes s join sub_recipe_costs c on c.sub_recipe_id = s.id
+   where s.id = 'c0000000-0000-4000-8000-0000000000e1'$$,
   'and writes the cost and the nutrition together', '10.00 146.0 4.6 60.0');
 
 select '── under the caller''s own rights ───────────────────────────────';

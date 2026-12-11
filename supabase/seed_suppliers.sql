@@ -114,12 +114,20 @@ begin
    * what the venue currently pays, which is what that supplier charges.
    */
   insert into public.product_suppliers
-    (org_id, product_id, supplier_id, pack_qty, pack_unit, pack_price, is_preferred)
+    (org_id, product_id, supplier_id, pack_qty, pack_unit, is_preferred)
   select p.org_id, p.id, p.supplier_id,
-         nullif(p.pack_qty, 0), p.pack_unit, nullif(p.buying_price_per_pack, 0), true
+         nullif(p.pack_qty, 0), p.pack_unit, true
     from public.products p
    where p.org_id = org and p.supplier_id is not null
   on conflict (product_id, supplier_id) do nothing;
+
+  -- The link's price lives apart from the link (0166).
+  insert into public.product_supplier_costs (product_supplier_id, org_id, pack_price)
+  select ps.id, ps.org_id, nullif(c.buying_price_per_pack, 0)
+    from public.product_suppliers ps
+    join public.product_costs c on c.product_id = ps.product_id
+   where ps.org_id = org
+  on conflict (product_supplier_id) do nothing;
 
   raise notice 'created % suppliers, linked % products, % link rows (% suppliers in total)',
     made, linked,

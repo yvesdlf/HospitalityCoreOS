@@ -40,11 +40,19 @@ select t.expect_value($$
   select count(*)::text from member_access
    where user_id='a0000000-0000-0000-0000-00000000000a' and level <> 'NONE'$$,
   'a new administrator is granted most of the platform',
-  (select (count(*) - 1)::text from app_sections));
+  (select count(*)::text from app_sections where seeded_by_role));
 select t.expect_value($$
   select count(*)::text from member_access
    where user_id='a0000000-0000-0000-0000-00000000000a' and section_code='PAY'$$,
-  'and Pay is the one section they are not', '0');
+  'and Pay is one section they are not', '0');
+-- Costs (0165) is the other: the person they report to grants it.
+select t.expect_value($$
+  select count(*)::text from member_access
+   where user_id='a0000000-0000-0000-0000-00000000000a' and section_code='COSTS'$$,
+  'and Costs is the other', '0');
+select t.expect_value($$
+  select string_agg(code, ',' order by code) from app_sections where not seeded_by_role$$,
+  'and those two are the only sections joining does not grant', 'COSTS,PAY');
 
 select t.act_as('a0000000-0000-0000-0000-000000000003', 'nobody@test.local');
 select t.expect_fail($$

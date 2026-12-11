@@ -112,11 +112,15 @@ set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 
 select t.expect_rows(format($$
-  insert into products (id, org_id, category, name, pack_unit, units_per_pack,
-                        buying_price_per_pack)
+  insert into products (id, org_id, category, name, pack_unit, units_per_pack)
   values ('c0000000-0000-4000-8000-000000000661', %L, 'T-audit', 'T-audited product',
-          'kg', 1, 10000)$$, :'demo'),
+          'kg', 1)$$, :'demo'),
   'a chef adds a product', 1);
+-- and its price, which lives apart from it (0166) and is audited there
+select t.expect_rows($$
+  insert into product_costs (product_id, buying_price_per_pack)
+  values ('c0000000-0000-4000-8000-000000000661', 10000)$$,
+  'and what it costs', 1);
 
 /*
  * One line for the insert, not one per column. "Was nothing, now 10000" said
@@ -125,12 +129,12 @@ select t.expect_rows(format($$
  */
 select t.expect_value($$
   select count(*)::text from field_changes
-   where record_id = 'c0000000-0000-4000-8000-000000000661'$$,
+   where record_id = 'c0000000-0000-4000-8000-000000000661' and table_name = 'products'$$,
   'and the row''s creation is one line, not one per column', '1');
 
 select t.expect_value($$
   select action || ' by ' || changed_by_email from field_changes
-   where record_id = 'c0000000-0000-4000-8000-000000000661'$$,
+   where record_id = 'c0000000-0000-4000-8000-000000000661' and table_name = 'products'$$,
   'recorded as an insert, by the caller', 'INSERT by chef@test.local');
 
 /*
@@ -139,8 +143,8 @@ select t.expect_value($$
  * appear — one price edit is one line, not six.
  */
 select t.expect_rows($$
-  update products set buying_price_per_pack = 12500, nett_price_per_unit = 99
-   where id = 'c0000000-0000-4000-8000-000000000661'$$,
+  update product_costs set buying_price_per_pack = 12500, nett_price_per_unit = 99
+   where product_id = 'c0000000-0000-4000-8000-000000000661'$$,
   'the chef changes the price', 1);
 
 select t.expect_value($$
@@ -156,8 +160,8 @@ select t.expect_value($$
   'and the derived columns rewritten beside it are not', '1');
 
 select t.expect_rows($$
-  update products set buying_price_per_pack = 12500
-   where id = 'c0000000-0000-4000-8000-000000000661'$$,
+  update product_costs set buying_price_per_pack = 12500
+   where product_id = 'c0000000-0000-4000-8000-000000000661'$$,
   'the chef saves the same price again', 1);
 
 select t.expect_value($$
@@ -171,8 +175,8 @@ select t.expect_value($$
  * price that was set and is now blank costs every recipe using it nothing.
  */
 select t.expect_rows($$
-  update products set buying_price_per_pack = null
-   where id = 'c0000000-0000-4000-8000-000000000661'$$,
+  update product_costs set buying_price_per_pack = null
+   where product_id = 'c0000000-0000-4000-8000-000000000661'$$,
   'the chef clears the price', 1);
 
 select t.expect_value($$
@@ -187,7 +191,8 @@ select t.expect_rows($$
 
 select t.expect_value($$
   select action || ' by ' || changed_by_email from field_changes
-   where record_id = 'c0000000-0000-4000-8000-000000000661' and action = 'DELETE'$$,
+   where record_id = 'c0000000-0000-4000-8000-000000000661' and action = 'DELETE'
+     and table_name = 'products'$$,
   'the deletion is recorded, which nothing else in this database does',
   'DELETE by chef@test.local');
 
@@ -198,7 +203,10 @@ select t.expect_value($$
 select t.expect_value($$
   select count(*)::text from field_changes
    where record_id = 'c0000000-0000-4000-8000-000000000661'$$,
-  'and the history survives the row it describes', '4');
+  -- The product's insert and delete, and its cost's insert, two edits and
+  -- the delete the product took with it. Four before 0166, when the price
+  -- was a column of the product and its insert and delete were the same lines.
+  'and the history survives the row it describes', '6');
 
 select '── audit: the fields whose values are not copied ───────────────';
 
@@ -401,18 +409,26 @@ reset role;
 update member_access set level = 'WRITE'
  where org_id = :'demo' and user_id = 'a0000000-0000-0000-0000-000000000004'
    and section_code = 'RECIPES' and business_unit_id is null;
+select t.act_as_nobody();
+insert into member_access (org_id, user_id, section_code, level)
+values (:'demo', 'a0000000-0000-0000-0000-000000000004', 'COSTS', 'WRITE')
+on conflict (org_id, user_id, section_code) where business_unit_id is null
+  do update set level = 'WRITE';
 
 set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
 select t.expect_rows(format($$
-  insert into products (id, org_id, category, name, pack_unit, units_per_pack,
-                        buying_price_per_pack)
+  insert into products (id, org_id, category, name, pack_unit, units_per_pack)
   values ('c0000000-0000-4000-8000-000000000662', %L, 'T-audit', 'T-erasure product',
-          'kg', 1, 500)$$, :'demo'),
+          'kg', 1)$$, :'demo'),
   'staff@ adds a product', 1);
 select t.expect_rows($$
-  update products set buying_price_per_pack = 750
-   where id = 'c0000000-0000-4000-8000-000000000662'$$,
+  insert into product_costs (product_id, buying_price_per_pack)
+  values ('c0000000-0000-4000-8000-000000000662', 500)$$,
+  'with its price', 1);
+select t.expect_rows($$
+  update product_costs set buying_price_per_pack = 750
+   where product_id = 'c0000000-0000-4000-8000-000000000662'$$,
   'and changes its price', 1);
 
 select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
