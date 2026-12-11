@@ -29,6 +29,8 @@ import { findUnverifiedAllergens } from "@/engine/allergen-review";
 import { toCsv, downloadCsv, datedFilename } from "@/lib/csv";
 import { RecipeImportDialog } from "@/components/recipes/recipe-import-dialog";
 import { allergenNames } from "@/lib/allergens";
+import { AllergenAvoidFilter } from "@/components/shared/allergen-avoid-filter";
+import { applyAllergenFilter, type AllergenFilter, type FilterVerdict } from "@/engine/allergen-filter";
 import { useRecipeStore } from "@/stores/recipe-store";
 import { useProductStore } from "@/stores/product-store";
 import {
@@ -88,8 +90,10 @@ export function RecipesPage() {
   // SRS RCP-FUNC-006 AC5: hidden by default, reachable on request.
   const [showArchived, setShowArchived] = useState(false);
 
+  const [avoid, setAvoid] = useState<AllergenFilter>({ avoid: [], showMayContain: false });
+
   const filtered = useMemo(() => {
-    return recipes.filter((r) => {
+    const kept = recipes.filter((r) => {
       const q = searchQuery.toLowerCase();
       const matchesSearch =
         !q ||
@@ -102,7 +106,15 @@ export function RecipesPage() {
         showArchived || statusFilter === "DISCONTINUED" || r.status !== "DISCONTINUED";
       return matchesSearch && matchesCategory && matchesStatus && visible;
     });
-  }, [recipes, searchQuery, categoryFilter, statusFilter, showArchived]);
+    return applyAllergenFilter(kept, avoid).map(({ dish }) => dish);
+  }, [recipes, searchQuery, categoryFilter, statusFilter, showArchived, avoid]);
+
+  // Why each shown dish passed, for the "may contain" mark.
+  const verdicts = useMemo(() => {
+    const m = new Map<string, FilterVerdict>();
+    for (const { dish, verdict } of applyAllergenFilter(recipes, avoid)) m.set(dish.id, verdict);
+    return m;
+  }, [recipes, avoid]);
 
   const pagination = usePagination(filtered);
   const [density, setDensity] = useTableDensity();
@@ -223,9 +235,22 @@ export function RecipesPage() {
           />
           Show archived
         </label>
+        <AllergenAvoidFilter value={avoid} onChange={setAvoid} />
 
         <DensityToggle value={density} onChange={setDensity} className="ml-auto" />
       </div>
+
+      {avoid.avoid.length > 0 && (
+        // Said every time the filter is on, because the list it leaves reads
+        // like a menu for the guest and it is not that.
+        <p role="status" data-testid="avoid-note" className="mb-3 rounded-md border border-border px-3 py-2 text-sm">
+          Showing dishes that do not declare {allergenNames(avoid.avoid).join(", ")}
+          {avoid.showMayContain ? ", including ones that may contain them (marked)" : ", even as a trace"}.
+          That is not a free-from claim: a dish marked as needing checks depends on an
+          ingredient nobody has checked against its label, and cross-contact in the kitchen is
+          not recorded here.
+        </p>
+      )}
 
       {/* Recipe table */}
       {filtered.length === 0 ? (
@@ -277,6 +302,12 @@ export function RecipesPage() {
                       <AllergenReviewFlag
                         count={reviewCounts.get(recipe.id) ?? 0}
                       />
+                      {verdicts.get(recipe.id) === "may_contain" && (
+                        <span className="text-xs font-medium" data-testid="may-contain-mark">
+                          May contain{" "}
+                          {allergenNames((recipe.mayContain ?? []).filter((a) => avoid.avoid.includes(a))).join(", ")}
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">

@@ -26,8 +26,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `ALG-003 Offline allergen cache: done`
 
-## [ ] ALG-004 Allergen filter and badges
-- Priority: P0 | Size: M | Status: not started
+## [x] ALG-004 Allergen filter and badges
+- Priority: P0 | Size: M | Status: done
 - Depends on: products, recipes
 - Acceptance: High-contrast station mode
 - Tests: unit tests; RLS tests if a table is touched

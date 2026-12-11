@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Search, Sun, Moon, LogOut } from "lucide-react";
+import { Search, Sun, Moon, LogOut, ShieldAlert } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -17,6 +17,7 @@ import { Link } from "react-router-dom";
 import { useAuthStore } from "@/stores/auth-store";
 import { currentTheme, setTheme } from "@/lib/theme";
 import { VenuePicker } from "@/components/layout/venue-picker";
+import { useStationMode } from "@/stores/station-mode";
 
 const routeLabels: Record<string, string> = {
   "": "Dashboard",
@@ -216,6 +217,8 @@ export function AppHeader() {
             </Button>
           )}
 
+          <StationModeToggle />
+
           <Button variant="ghost" size="icon-sm" onClick={toggleTheme}>
             {isDark ? (
               <Sun className="size-4" />
@@ -229,5 +232,29 @@ export function AppHeader() {
 
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
     </>
+  );
+}
+
+/**
+ * Pressed state rather than a label that flips, so a screen reader says
+ * "Station mode, toggle button, pressed" and not a different name each time.
+ */
+function StationModeToggle() {
+  const on = useStationMode((s) => s.on);
+  const toggle = useStationMode((s) => s.toggle);
+  return (
+    <Button
+      variant={on ? "default" : "ghost"}
+      size="sm"
+      onClick={toggle}
+      aria-pressed={on}
+      title="Large, high-contrast allergen names for a kitchen station"
+    >
+      <ShieldAlert className="size-4" aria-hidden="true" />
+      {/* Words only where there is room: the editor's header already runs
+          close to the edge at 1440 px with a breadcrumb that is a UUID. */}
+      <span className="hidden 2xl:inline">Station mode</span>
+      <span className="sr-only 2xl:hidden">Station mode</span>
+    </Button>
   );
 }

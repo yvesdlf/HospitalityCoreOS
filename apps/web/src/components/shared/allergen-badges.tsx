@@ -3,6 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { resolveAllergens, allergenNames } from "@/lib/allergens";
 import { allergenIcon } from "@/lib/allergen-icons";
+import { useStationMode } from "@/stores/station-mode";
 
 interface AllergenBadgesProps {
   /** Stored allergen values; mapped onto the EU/UK 14 registry for display. */
@@ -36,11 +37,46 @@ export function AllergenBadges({
   emptyLabel = "No allergens recorded",
 }: AllergenBadgesProps) {
   const resolved = resolveAllergens(allergens);
+  const station = useStationMode((st) => st.on);
 
   if (resolved.length === 0) {
     return (
-      <span className={cn("text-xs text-muted-foreground", className)}>
+      <span className={cn(station ? "text-base font-semibold text-foreground" : "text-xs text-muted-foreground", className)}>
         {emptyLabel}
+      </span>
+    );
+  }
+
+  /*
+   * Station mode: every allergen, written out, no cap and no tooltip. A "+2"
+   * that has to be hovered is an allergen nobody at the pass will read, and
+   * a code is what the registry says must never stand in for the name.
+   */
+  if (station) {
+    return (
+      <span
+        role="list"
+        data-station="true"
+        aria-label={`Allergens: ${allergenNames(allergens).join(", ")}`}
+        className={cn("inline-flex flex-wrap items-center gap-1.5", className)}
+      >
+        {resolved.map((item) => {
+          const label = item.known ? item.definition.name : item.raw;
+          return (
+            <span
+              key={item.known ? item.definition.id : `unknown:${item.raw}`}
+              role="listitem"
+              className={cn(
+                "rounded border-2 border-foreground bg-background px-2 py-0.5",
+                "text-base font-bold leading-tight text-foreground",
+                // Unrecognised stays distinguishable without colour.
+                !item.known && "border-dashed",
+              )}
+            >
+              {item.known ? label : `${label} (not recognised)`}
+            </span>
+          );
+        })}
       </span>
     );
   }
