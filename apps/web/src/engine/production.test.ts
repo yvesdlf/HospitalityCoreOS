@@ -27,7 +27,7 @@ const product = (id: string, price = "10"): Product =>
     yield_: { grossQty: 1, grossUnit: "g", wasteQty: 0, wasteUnit: "g", nettQty: 1, nettUnit: "g", refPercent: 0, yieldPercent: 100 },
     status: "ACTIVE",
     nutrition: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
-    allergens: [], allergensNeedReview: false, allergenReviewNote: null,
+    allergens: [], mayContain: [], allergensNeedReview: false, freeFrom: [], allergenReviewNote: null,
     parLevel: null, reorderPoint: null, stockUnit: null,
     version: 1, createdAt: "", updatedAt: "",
   }) as Product;
@@ -39,6 +39,7 @@ const sub = (id: string, lines: IngredientLine[], yieldQty = 1000): SubRecipe =>
     totalCost: "0", costPerUnit: "0", wastePercent: 0, inflationPercent: 0, taxPercent: 21,
     nutritionPer100g: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens: [], preparation: EMPTY_PREPARATION, version: 1, createdAt: "", updatedAt: "",
+    mayContain: [],
   }) as SubRecipe;
 
 const recipe = (id: string, lines: IngredientLine[]): Recipe =>
@@ -49,6 +50,7 @@ const recipe = (id: string, lines: IngredientLine[]): Recipe =>
     wastePercent: 0, inflationPercent: 0, taxPercent: 21,
     nutritionPerPortion: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens: [], preparation: EMPTY_PREPARATION,
+    mayContain: [],
     dietaryFlags: { glutenFree: true, dairyFree: true, vegetarian: false, vegan: false, nutsFree: true, soyFree: true, sulfitesFree: true },
     version: 1, createdAt: "", updatedAt: "",
   }) as Recipe;

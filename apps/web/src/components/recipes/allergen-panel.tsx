@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import type { IngredientLine } from "@ccos/shared";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AllergenPanelList } from "@/components/shared/allergen-badges";
-import { deriveAllergens } from "@/engine/nutrition-engine";
+import { deriveAllergens, deriveMayContain } from "@/engine/nutrition-engine";
+import { allergenNames } from "@/lib/allergens";
 import { useProductStore } from "@/stores/product-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { TriangleAlert } from "lucide-react";
@@ -22,6 +23,10 @@ export function AllergenPanel({ lines }: { lines: IngredientLine[] }) {
     () => deriveAllergens(lines, { getProduct, getSubRecipe }),
     [lines, getProduct, getSubRecipe],
   );
+  const mayContain = useMemo(
+    () => deriveMayContain(lines, { getProduct, getSubRecipe }),
+    [lines, getProduct, getSubRecipe],
+  );
 
   return (
     <Card size="sm">
@@ -33,6 +38,12 @@ export function AllergenPanel({ lines }: { lines: IngredientLine[] }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <AllergenPanelList allergens={allergens} />
+        {mayContain.length > 0 && (
+          <p className="text-sm">
+            <span className="font-medium">May contain traces of:</span>{" "}
+            {allergenNames(mayContain).join(", ")}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
           Inherited from the ingredients and any nested sub-recipe, under the
           EU/UK 14 profile. Declarations follow the source ingredients — review

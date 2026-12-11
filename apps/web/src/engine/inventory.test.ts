@@ -32,7 +32,7 @@ const product = (
     yield_: { grossQty: 1, grossUnit: "KG", wasteQty: 0, wasteUnit: "KG", nettQty: 1, nettUnit: "KG", refPercent: 0, yieldPercent: 100 },
     status: "ACTIVE",
     nutrition: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
-    allergens: [], allergensNeedReview: false, allergenReviewNote: null,
+    allergens: [], mayContain: [], allergensNeedReview: false, freeFrom: [], allergenReviewNote: null,
     parLevel: over.par ?? null, reorderPoint: over.reorder ?? null, stockUnit: null,
     version: 1, createdAt: "", updatedAt: "",
   }) as Product;

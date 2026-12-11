@@ -190,6 +190,7 @@ export function RecipeImportDialog() {
           // Left empty on purpose: the cascade derives these from the lines,
           // and a guess written here would be overwritten by the truth anyway.
           allergens: [],
+          mayContain: [],
           preparation: EMPTY_PREPARATION,
           dietaryFlags: {
             glutenFree: false, dairyFree: false, vegetarian: false,

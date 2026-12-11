@@ -148,6 +148,8 @@ export function productFromRow(row: any): Product {
     reorderPoint: row.reorder_point === null || row.reorder_point === undefined ? null : num(row.reorder_point),
     stockUnit: row.stock_unit ?? null,
     version: num(row.version, 1),
+    mayContain: row.may_contain ?? [],
+    freeFrom: row.free_from ?? [],
     allergensNeedReview: row.allergens_need_review === true,
     allergenReviewNote: row.allergen_review_note ?? null,
     createdAt: row.created_at ?? "",
@@ -164,6 +166,8 @@ export function productToRow(p: Partial<Product>): Record<string, unknown> {
   if (p.brand !== undefined) row.brand = p.brand;
   if (p.status !== undefined) row.status = p.status;
   if (p.allergens !== undefined) row.allergens = p.allergens;
+  if (p.mayContain !== undefined) row.may_contain = p.mayContain;
+  if (p.freeFrom !== undefined) row.free_from = p.freeFrom;
   if (p.parLevel !== undefined) row.par_level = p.parLevel;
   if (p.reorderPoint !== undefined) row.reorder_point = p.reorderPoint;
   if (p.stockUnit !== undefined) row.stock_unit = p.stockUnit;
@@ -266,6 +270,7 @@ export function subRecipeFromRow(row: any): SubRecipe {
     securityMarginPercent: num(row.security_margin_percent, 5),
     nutritionPer100g: nutritionFromRow(row),
     allergens: row.allergens ?? [],
+    mayContain: row.may_contain ?? [],
     preparation: preparationFromRow(row),
     needsRecost: row.needs_recost === true ? true : undefined,
     version: num(row.version, 1),
@@ -328,6 +333,7 @@ export function recipeFromRow(row: any): Recipe {
     taxPercent: num(row.tax_percent, 21),
     nutritionPerPortion: nutritionFromRow(row),
     allergens: row.allergens ?? [],
+    mayContain: row.may_contain ?? [],
     preparation: preparationFromRow(row),
     dietaryFlags: {
       glutenFree: Boolean(row.gluten_free),

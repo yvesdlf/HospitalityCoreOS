@@ -15,7 +15,7 @@ Checked 2026-12-10 against a database rebuilt at 0170 and the app on
 | RCP-010 Workbook import | 85-recipe fixture within 0.01 / 0.1 % | Blocked | Needs the workbook fixture |
 | SRF-001 Sub-recipe editor | Lines, batch yield, live cost per unit | **Met** | Live cost is shown to people with Costs (PR 26) |
 | SRF-007 Workbook import | Fixtures within 0.01 | Blocked | Needs the workbook fixture |
-| ALG-001 Allergen model | Three states per allergen; custom allergens | Not met | Allergens are a list of names plus one "needs review" flag. There is no "may contain" and no custom allergen. **Data model decision, reported** |
+| ALG-001 Allergen model | Three states per allergen; custom allergens | **Met** (PR 34) | Labels and the recipe sheet do not yet print "may contain" |
 | ALG-002 Inheritance engine | Through sub-recipes with yield; removal rules | Partial | Inheritance exists (engine/allergens). The removal rule "inherited cannot be removed, only supplemented" is not enforced in the database |
 | ALG-003 Offline allergen cache | Works offline on iOS | Not met | There is no iOS app. The web app has no offline cache |
 | ALG-004 Filter and badges | High-contrast station mode | Partial | The matrix and badges exist. There is no station mode |

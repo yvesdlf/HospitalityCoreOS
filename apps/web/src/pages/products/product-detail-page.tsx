@@ -29,6 +29,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BarcodePanel } from "@/components/products/barcode-panel";
 import { EditHistoryPanel } from "@/components/shared/edit-history-panel";
 import { useCanWriteSection } from "@/stores/access-store";
+import { AllergenStatesEditor, withState, type AllergenStates } from "@/components/products/allergen-states-editor";
+import { fetchCustomAllergens, type CustomAllergen } from "@/data/custom-allergens";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useProductStore } from "@/stores/product-store";
@@ -66,7 +68,9 @@ function emptyProduct(): Omit<Product, "id" | "createdAt" | "updatedAt"> {
     supplierId: null,
     status: "ACTIVE" as ProductStatus,
     allergens: [],
+    mayContain: [],
     allergensNeedReview: false,
+    freeFrom: [],
     allergenReviewNote: null,
     parLevel: null,
     reorderPoint: null,
@@ -127,6 +131,7 @@ function ProductDetailForm() {
    * who typed it.
    */
   const canSeeHistory = useCanWriteSection("RECIPES");
+  const canAddAllergen = canSeeHistory;
   const loaded = useCatalogueLoaded();
   const existing = id ? store.getById(id) : undefined;
 
@@ -152,9 +157,11 @@ function ProductDetailForm() {
           supplierId: existing.supplierId,
           status: existing.status,
           allergens: existing.allergens,
+          mayContain: existing.mayContain,
           // Carried so a save can name the version it was loaded at.
           version: existing.version,
           allergensNeedReview: existing.allergensNeedReview,
+          freeFrom: existing.freeFrom,
           allergenReviewNote: existing.allergenReviewNote,
           parLevel: existing.parLevel,
           reorderPoint: existing.reorderPoint,
@@ -167,10 +174,18 @@ function ProductDetailForm() {
       : emptyProduct(),
   );
 
-  // Allergens as comma string for editing
-  const [allergensText, setAllergensText] = useState(
-    form.allergens.join(", "),
-  );
+  // Three declared states per allergen (ALG-001).
+  const [allergenStates, setAllergenStates] = useState<AllergenStates>({
+    contains: form.allergens,
+    mayContain: form.mayContain ?? [],
+    freeFrom: form.freeFrom ?? [],
+  });
+  const [customAllergens, setCustomAllergens] = useState<CustomAllergen[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetchCustomAllergens().then((list) => { if (live) setCustomAllergens(list); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
   const [needsReview, setNeedsReview] = useState(
     existing?.allergensNeedReview ?? false,
   );
@@ -294,11 +309,12 @@ function ProductDetailForm() {
    * "nobody has read the label yet".
    */
   const applyAllergens = useCallback((allergens: string[]) => {
-    setAllergensText((current) => {
-      const existingIds = current.split(",").map((a) => a.trim()).filter(Boolean);
-      const merged = [...existingIds];
-      for (const a of allergens) if (!merged.includes(a)) merged.push(a);
-      return merged.join(", ");
+    // A free-from claim cannot stand on a list that is back under review
+    // (0171), so a lookup withdraws them; the person re-ticks after reading.
+    setAllergenStates((current) => {
+      let next = { ...current, freeFrom: [] as string[] };
+      for (const a of allergens) next = withState(a, "contains", next);
+      return next;
     });
     setNeedsReview(true);
   }, []);
@@ -330,14 +346,11 @@ function ProductDetailForm() {
       return;
     }
 
-    const allergens = allergensText
-      .split(",")
-      .map((a) => a.trim())
-      .filter(Boolean);
-
     const data = {
       ...form,
-      allergens,
+      allergens: allergenStates.contains,
+      mayContain: allergenStates.mayContain,
+      freeFrom: needsReview ? [] : allergenStates.freeFrom,
       allergensNeedReview: needsReview,
       // Clearing the flag clears the prompt with it: the note said what to go
       // and check, and leaving it behind would read as a standing warning on a
@@ -385,7 +398,7 @@ function ProductDetailForm() {
       });
     }
     navigate("/products");
-  }, [form, allergensText, needsReview, existing, isNew, id, store, navigate]);
+  }, [form, allergenStates, needsReview, existing, isNew, id, store, navigate]);
 
   // Don't render while redirecting
   if (id && !existing) return null;
@@ -529,11 +542,17 @@ function ProductDetailForm() {
                   </Select>
                 </FormField>
 
+              </div>
+
+              <div className="mt-4">
                 <FormField label="Allergens">
-                  <Input
-                    value={allergensText}
-                    onChange={(e) => setAllergensText(e.target.value)}
-                    placeholder="dairy, gluten, nuts (comma-separated)"
+                  <AllergenStatesEditor
+                    value={allergenStates}
+                    onChange={setAllergenStates}
+                    custom={customAllergens}
+                    onCustomAdded={(a) => setCustomAllergens((list) => [...list, a])}
+                    freeFromLocked={needsReview}
+                    canAddCustom={canAddAllergen}
                   />
                 </FormField>
               </div>

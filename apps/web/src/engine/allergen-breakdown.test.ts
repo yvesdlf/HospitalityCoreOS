@@ -20,7 +20,8 @@ const product = (id: string, allergens: string[], review = false): Product =>
     status: "ACTIVE",
     nutrition: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens,
-    preparation: EMPTY_PREPARATION, allergensNeedReview: review, version: 1, allergenReviewNote: null,
+    mayContain: [],
+    preparation: EMPTY_PREPARATION, allergensNeedReview: review, freeFrom: [], version: 1, allergenReviewNote: null,
     parLevel: null, reorderPoint: null, stockUnit: null,
     createdAt: "", updatedAt: "",
   }) as Product;
@@ -38,6 +39,7 @@ const sub = (id: string, allergens: string[], inner: { productId?: string; subRe
     wastePercent: 0, inflationPercent: 0, taxPercent: 21,
     nutritionPer100g: { fatG: 0, carbsG: 0, proteinG: 0, vitAMg: 0, vitCMg: 0, calciumMg: 0, ironMg: 0, sodiumMg: 0, kcal: 0 },
     allergens,
+    mayContain: [],
     preparation: EMPTY_PREPARATION, version: 1, createdAt: "", updatedAt: "",
   }) as SubRecipe;
 

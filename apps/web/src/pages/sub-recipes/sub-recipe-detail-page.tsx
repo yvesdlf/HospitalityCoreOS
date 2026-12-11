@@ -190,6 +190,8 @@ function SubRecipeDetailForm() {
       // showed live figures while the old ones were saved.
       nutritionPer100g: deriveSubRecipeNutrition(lines, batchYieldQty, sources, batchYieldUnit),
       allergens: deriveAllergens(lines, sources),
+      // Worked out by the database from the lines when the save commits (0171).
+      mayContain: existing?.mayContain ?? [],
       preparation,
       version: existing ? existing.version + 1 : 1,
     };

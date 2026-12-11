@@ -311,3 +311,31 @@ export function deriveAllergens(
     r.known ? r.definition.id : r.raw,
   );
 }
+
+/**
+ * What a dish may contain: anything an ingredient may contain, less anything
+ * the dish contains outright (a dish with milk in it does not also warn of
+ * milk traces). The database works the stored value out the same way at save
+ * (0171); this is so the editor can show it before then.
+ */
+export function deriveMayContain(
+  lines: NutritionLine[],
+  sources: {
+    getProduct: (id: string) => { allergens?: string[]; mayContain?: string[] } | undefined;
+    getSubRecipe: (id: string) => { allergens?: string[]; mayContain?: string[] } | undefined;
+  },
+): string[] {
+  const contains = new Set(deriveAllergens(lines, sources));
+  const found: string[] = [];
+  for (const line of lines) {
+    const from = line.productId
+      ? sources.getProduct(line.productId)?.mayContain
+      : line.subRecipeId
+        ? sources.getSubRecipe(line.subRecipeId)?.mayContain
+        : undefined;
+    for (const a of from ?? []) found.push(a);
+  }
+  return resolveAllergens(found)
+    .map((r) => (r.known ? r.definition.id : r.raw))
+    .filter((code) => !contains.has(code));
+}
