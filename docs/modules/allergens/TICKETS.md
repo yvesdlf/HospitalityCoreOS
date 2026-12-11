@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `ALG-001 Allergen model and declarations: done`
 
-## [ ] ALG-002 Inheritance engine
-- Priority: P0 | Size: L | Status: not started
+## [x] ALG-002 Inheritance engine
+- Priority: P0 | Size: L | Status: done
 - Depends on: products, recipes
 - Acceptance: Through sub-recipes with yield; removal rules tested
 - Tests: unit tests; RLS tests if a table is touched
