@@ -63,6 +63,22 @@ set constraints all immediate; set constraints all deferred;
 select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113010'$$,
   'and only the supplement went', 'PEANUTS');
 
+-- KNOWN GAP (docs/PROGRESS.md, ALG-002): the screen re-costs a dish by
+-- sending the allergens its lines bring and nothing else, so a supplement
+-- made here is dropped by the next price change. The database cannot tell a
+-- person's supplement from a stale list without storing what was declared,
+-- which is a data-model decision waiting on an answer. Asserted as it is, so
+-- this goes red when it is fixed.
+update recipes set allergens = '{FISH,PEANUTS}' where id = 'b0000000-0000-4000-8000-000000113010';
+set constraints all immediate; set constraints all deferred;
+select public.apply_cascade('[]'::jsonb, jsonb_build_array(
+  (select to_jsonb(r) || jsonb_build_object('allergens', '["PEANUTS"]'::jsonb,
+     'lines', (select jsonb_agg(to_jsonb(l)) from recipe_lines l where l.recipe_id = r.id))
+     from recipes r where id = 'b0000000-0000-4000-8000-000000113010')));
+set constraints all immediate; set constraints all deferred;
+select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113010'$$,
+  'GAP: a re-cost from the screen drops a supplement (should keep FISH)', 'PEANUTS');
+
 select '── taking the ingredient out is the way to take its allergen out ──';
 
 -- A save in the order apply_cascade makes it: the header first, the lines

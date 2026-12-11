@@ -156,14 +156,14 @@ begin
      where taken_off[1] = any (array(select public.normalise_allergen(a)
                                        from unnest(coalesce(p.allergens, s.allergens)) a))
      limit 1;
-    raise exception '% contains % through %, so it cannot be taken off the card',
+    -- The screen shows the message and nothing else (data/_shared.ts fail),
+    -- so what to do goes in it. A screen opened before the ingredient changed
+    -- sends the old list on its next save, which reads as a removal: the
+    -- refusal is right (the dish does contain it), and this says why it came.
+    raise exception '% contains % through %, so it cannot be taken off the card. If you did not take it off, that ingredient changed since this page was opened: reload it.',
       card_name, lower(replace(array_to_string(taken_off, ', '), '_', ' ')), coalesce(source_name, 'an ingredient')
       using errcode = 'check_violation',
-            -- A screen opened before the ingredient changed sends the old list
-            -- on its next save, which reads as a removal: the refusal is right
-            -- (the dish does contain it), and the hint says what happened.
-            hint = 'Remove that ingredient, or correct the ingredient''s own declaration. '
-                   'If you did not take it off, the ingredient changed since this page was opened: reload it.';
+            hint = 'Remove that ingredient, or correct the ingredient''s own declaration.';
   end if;
 
   -- The cascade. The card's own row update fires its triggers, which carry
