@@ -27,16 +27,16 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PLT-003 Design tokens package: done`
 
-## [ ] PLT-004 App shell
-- Priority: P0 | Size: L | Status: not started
+## [x] PLT-004 App shell
+- Priority: P0 | Size: L | Status: done
 - Depends on: none
 - Acceptance: Sidebar, command search, venue block and theme switch match board A; 44px targets
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `PLT-004 App shell: done`
 
-## [ ] PLT-005 Sign-in page
-- Priority: P0 | Size: S | Status: not started
+## [x] PLT-005 Sign-in page
+- Priority: P0 | Size: S | Status: done
 - Depends on: none
 - Acceptance: Mark, name, email and password, both themes; matches Login board
 - Tests: unit tests; RLS tests if a table is touched

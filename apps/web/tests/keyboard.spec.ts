@@ -200,7 +200,7 @@ test.describe("keyboard operability", () => {
     await page.keyboard.press("Enter"); // submit without reaching for the button
 
     await expect(
-      page.getByRole("link", { name: "Recipes", exact: true }),
+      page.getByRole("navigation", { name: "Main" }),
     ).toBeVisible({ timeout: 15_000 });
   });
 });

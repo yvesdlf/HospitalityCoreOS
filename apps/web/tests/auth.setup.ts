@@ -19,7 +19,7 @@ setup("authenticate", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
 
   // The sidebar only renders once a session exists.
-  await expect(page.getByRole("link", { name: "Recipes", exact: true })).toBeVisible({
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible({
     timeout: 15_000,
   });
   await page.context().storageState({ path: STATE });
