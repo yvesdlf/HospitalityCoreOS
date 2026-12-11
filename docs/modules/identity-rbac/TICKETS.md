@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] IAM-001 Permission model audit
-- Priority: P0 | Size: M | Status: not started
+## [x] IAM-001 Permission model audit
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation
 - Acceptance: Report listing roles, permissions, policies and UI gaps; nothing applied
 - Tests: unit tests; RLS tests if a table is touched
