@@ -18,13 +18,14 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `CST-002 Core formulas with decimal.js: done`
 
-## [ ] CST-003 Dependency graph and cycle detection
-- Priority: P0 | Size: M | Status: not started
+## [x] CST-003 Dependency graph and cycle detection
+- Priority: P0 | Size: M | Status: done
 - Depends on: platform-foundation
 - Acceptance: Cycles rejected at save; depth limit configurable
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `CST-003 Dependency graph and cycle detection: done`
+- Evidence: cycles refused at save by 0157 (see SRF-002); depth limit is organizations.max_preparation_depth (1 to 10, default 10; capped at the depth the 0111 views walk), enforced by the same trigger and tested in supabase/tests/96. Cascade walk stays cycle-safe (cascade.test.ts). Note: no settings screen for the limit yet; it is a venue column.
 
 ## [ ] CST-004 Cascade propagation
 - Priority: P0 | Size: L | Status: not started

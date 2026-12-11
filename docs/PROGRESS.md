@@ -2437,3 +2437,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-07 PLT-002 Tenancy base schema and RLS: done (met by the ported schema; evidence in the ticket)
 - 2026-12-07 Ticket audit of the ported code (docs/modules/AUDIT.md): PUR-001, PUR-002, PUR-004, AUD-001, INS-002, INS-006, NOT-003, INT-004 met with evidence and ticked
 - 2026-12-07 HAC-003 Readings and pass-fail: done (0156: breach decided in the database; suite 1,889 checks passing)
+- 2026-12-07 SRF-002 Nesting and cycle guard: done; CST-003 Dependency graph and cycle detection: done (0157; suite 1,902 checks passing)

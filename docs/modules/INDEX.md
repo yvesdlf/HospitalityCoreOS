@@ -8,8 +8,8 @@ Status key: `[ ]` not started, `[~]` in progress, `[x]` done and verified. Agent
 | [Identity, roles and permissions](identity-rbac/SPEC.md) | IAM | P1 Foundation | platform-foundation | 10 | 0 |
 | [Audit and versioning](audit-versioning/SPEC.md) | AUD | P1 Foundation | platform-foundation, identity-rbac | 6 | 1 |
 | [Products and ingredients](products/SPEC.md) | PRD | P1 Foundation | platform-foundation, identity-rbac | 7 | 0 |
-| [Cost engine (Culinary Core OS module 1)](cost-engine/SPEC.md) | CST | P1 Foundation | platform-foundation | 10 | 0 |
-| [Sub-recipes](sub-recipes/SPEC.md) | SRF | P1 Foundation | products, cost-engine | 7 | 0 |
+| [Cost engine (Culinary Core OS module 1)](cost-engine/SPEC.md) | CST | P1 Foundation | platform-foundation | 10 | 1 |
+| [Sub-recipes](sub-recipes/SPEC.md) | SRF | P1 Foundation | products, cost-engine | 7 | 1 |
 | [Recipes](recipes/SPEC.md) | RCP | P1 Foundation | products, sub-recipes, cost-engine | 10 | 0 |
 | [Nutrition](nutrition/SPEC.md) | NUT | P1 Foundation | products, recipes | 6 | 0 |
 | [Allergens](allergens/SPEC.md) | ALG | P1 Foundation | products, recipes | 6 | 0 |
