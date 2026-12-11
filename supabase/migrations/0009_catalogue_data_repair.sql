@@ -143,7 +143,7 @@ update products set category = 'Sub Recipes', status = 'PENDING'
 
 -- ── C. Missing ingredient lines ─────────────────────────────────────────────
 -- Three burgers were costed without a bun. The dish therefore came out cheap
--- and, worse, read as gluten-free and dairy-free: the Burger Buns sub-recipe
+-- and, worse, read as gluten-free and dairy-free: a bread-roll sub-recipe
 -- already exists and already declares gluten, eggs, milk and sesame — nothing
 -- referenced it.
 --

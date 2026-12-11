@@ -11,8 +11,8 @@ import { toCsv, parseCsv, parseNumber } from "./csv";
 describe("toCsv", () => {
   it("quotes a value containing a comma", () => {
     // A real dish name from the catalogue.
-    const csv = toCsv(["name", "cost"], [["Fish soup (serves 2)", 964370]]);
-    expect(csv).toBe('"name","cost"\r\n"Fish soup (serves 2)","964370"');
+    const csv = toCsv(["name", "cost"], [["Fish soup (serves 2)", 950000]]);
+    expect(csv).toBe('"name","cost"\r\n"Fish soup (serves 2)","950000"');
   });
 
   it("keeps a comma inside one field rather than splitting it", () => {
@@ -56,7 +56,7 @@ describe("parseCsv", () => {
    */
   it("round-trips what toCsv writes", () => {
     const headers = ["Dish", "Cost"];
-    const rows = [["Fish soup (serves 2)", "964370"], ['A "quoted" name', "1"]];
+    const rows = [["Fish soup (serves 2)", "950000"], ['A "quoted" name', "1"]];
     expect(parseCsv(toCsv(headers, rows))).toEqual([headers, ...rows]);
   });
 
@@ -101,18 +101,18 @@ describe("parseNumber", () => {
   });
 
   it("reads a plain number either way", () => {
-    expect(parseNumber("590000")).toBe(590000);
-    expect(parseNumber("590000.52")).toBe(590000.52);
+    expect(parseNumber("500000")).toBe(500000);
+    expect(parseNumber("500000.52")).toBe(500000.52);
   });
 
   it("treats a lone separator as a decimal point when it is not a group", () => {
     expect(parseNumber("12,5")).toBe(12.5);
-    expect(parseNumber("590000.52")).toBe(590000.52);
+    expect(parseNumber("500000.52")).toBe(500000.52);
   });
 
   it("reads three digits after a short integer part as grouping", () => {
     // A thousands separator can only ever follow one to three digits.
-    expect(parseNumber("590.000")).toBe(590000);
+    expect(parseNumber("500.000")).toBe(500000);
     expect(parseNumber("12,500")).toBe(12500);
   });
 
@@ -136,7 +136,7 @@ describe("parseNumber", () => {
   });
 
   it("strips currency decoration", () => {
-    expect(parseNumber("Rp 590.000")).toBe(590000);
+    expect(parseNumber("Rp 500.000")).toBe(500000);
   });
 
   it("keeps a negative sign", () => {

@@ -142,7 +142,7 @@ describe("invoice against contract", () => {
   it("catches a price above contract even when it agrees with the order", () => {
     /*
      * The case contracts exist for. The order was raised at 700.000, the
-     * invoice agrees with it, and both are above the 590.000 that was agreed.
+     * invoice agrees with it, and both are above the 500.000 that was agreed.
      * Only the contract catches this.
      */
     const ex = matchInvoice({
@@ -150,14 +150,14 @@ describe("invoice against contract", () => {
       invoiceLines: [{
         lineNumber: 1, purchaseOrderLineId: "ol1", description: "Pancetta",
         quantity: 10, unitPrice: "700000", lineTotal: "7000000",
-        contractPrice: "590000",
+        contractPrice: "500000",
       }],
       invoiceTotal: "7000000",
     });
     expect(ex.some((e) => e.kind === "PRICE_ABOVE_ORDER")).toBe(false);
     const c = ex.find((e) => e.kind === "PRICE_ABOVE_CONTRACT");
     expect(c).toBeTruthy();
-    expect(c!.variance).toBe("1100000.00");
+    expect(c!.variance).toBe("2000000.00");
   });
 
   it("says nothing when the charge is at or under the contract", () => {
@@ -165,10 +165,10 @@ describe("invoice against contract", () => {
       ...base,
       invoiceLines: [{
         lineNumber: 1, purchaseOrderLineId: "ol1", description: "Pancetta",
-        quantity: 10, unitPrice: "590000", lineTotal: "5900000",
-        contractPrice: "590000",
+        quantity: 10, unitPrice: "500000", lineTotal: "5000000",
+        contractPrice: "500000",
       }],
-      invoiceTotal: "5900000",
+      invoiceTotal: "5000000",
     });
     expect(ex.some((e) => e.kind === "PRICE_ABOVE_CONTRACT")).toBe(false);
   });

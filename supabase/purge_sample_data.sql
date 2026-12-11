@@ -41,7 +41,7 @@ delete from stock_movements where actor_email = 'chef@venue.test';
 
 -- Par levels were set on a handful of ingredients to demonstrate reordering.
 update products set par_level = null, reorder_point = null, stock_unit = null
- where name in ('Pancetta','Seafood item 073','Produce item 211','Dry goods item 464');
+ where name in ('Meat item 056','Seafood item 073','Produce item 211','Dry goods item 464');
 
 commit;
 

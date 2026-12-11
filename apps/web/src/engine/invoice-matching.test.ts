@@ -21,7 +21,7 @@ const order = (over: Partial<OrderLine> = {}): OrderLine => ({
   id: "pol-1",
   description: "Pancetta",
   quantity: 10,
-  unitPrice: "590000",
+  unitPrice: "500000",
   quantityReceived: 10,
   ...over,
 });
@@ -31,8 +31,8 @@ const line = (over: Partial<InvoiceLine> = {}): InvoiceLine => ({
   purchaseOrderLineId: "pol-1",
   description: "Pancetta",
   quantity: 10,
-  unitPrice: "590000",
-  lineTotal: "5900000",
+  unitPrice: "500000",
+  lineTotal: "5000000",
   ...over,
 });
 
@@ -50,18 +50,18 @@ describe("an invoice that agrees", () => {
         ...base,
         orderLines: [order()],
         invoiceLines: [line()],
-        invoiceTotal: "5900000",
+        invoiceTotal: "5000000",
       }),
     ).toEqual([]);
   });
 
   it("accepts a price difference inside the absolute allowance", () => {
-    // 4.000 on a 590.000 line is rounding, not a dispute.
+    // 4.000 on a 500.000 line is rounding, not a dispute.
     const out = matchInvoice({
       ...base,
       orderLines: [order()],
-      invoiceLines: [line({ unitPrice: "594000", lineTotal: "5940000" })],
-      invoiceTotal: "5940000",
+      invoiceLines: [line({ unitPrice: "504000", lineTotal: "5040000" })],
+      invoiceTotal: "5040000",
     });
     expect(out).toEqual([]);
   });
@@ -101,15 +101,15 @@ describe("overcharges", () => {
     });
     const e = out.find((x) => x.kind === "PRICE_ABOVE_ORDER")!;
     expect(e).toBeDefined();
-    expect(e.variance).toBe("1100000.00");
+    expect(e.variance).toBe("2000000.00");
   });
 
   it("flags more invoiced than ordered", () => {
     const out = matchInvoice({
       ...base,
       orderLines: [order()],
-      invoiceLines: [line({ quantity: 15, lineTotal: "8850000" })],
-      invoiceTotal: "8850000",
+      invoiceLines: [line({ quantity: 15, lineTotal: "7500000" })],
+      invoiceTotal: "7500000",
     });
     expect(out.some((x) => x.kind === "QUANTITY_ABOVE_ORDER")).toBe(true);
   });
@@ -119,11 +119,11 @@ describe("overcharges", () => {
     const out = matchInvoice({
       ...base,
       orderLines: [order({ quantity: 20, quantityReceived: 8 })],
-      invoiceLines: [line({ quantity: 20, lineTotal: "11800000" })],
-      invoiceTotal: "11800000",
+      invoiceLines: [line({ quantity: 20, lineTotal: "10000000" })],
+      invoiceTotal: "10000000",
     });
     const e = out.find((x) => x.kind === "QUANTITY_ABOVE_RECEIVED")!;
-    expect(e.variance).toBe("7080000.00");
+    expect(e.variance).toBe("6000000.00");
   });
 
   it("flags an invoice where nothing has been received at all", () => {
@@ -131,7 +131,7 @@ describe("overcharges", () => {
       ...base,
       orderLines: [order({ quantityReceived: 0 })],
       invoiceLines: [line()],
-      invoiceTotal: "5900000",
+      invoiceTotal: "5000000",
     });
     expect(out.some((x) => x.kind === "NOT_RECEIVED")).toBe(true);
   });
@@ -143,7 +143,7 @@ describe("overcharges", () => {
       invoiceLines: [
         line({ lineNumber: 2, purchaseOrderLineId: "other", description: "Delivery fee" }),
       ],
-      invoiceTotal: "5900000",
+      invoiceTotal: "5000000",
     });
     expect(out.some((x) => x.kind === "LINE_NOT_ON_ORDER")).toBe(true);
   });
@@ -157,7 +157,7 @@ describe("the expensive mistakes", () => {
       existingInvoiceNumbers: ["INV-100"],
       orderLines: [order()],
       invoiceLines: [line()],
-      invoiceTotal: "5900000",
+      invoiceTotal: "5000000",
     });
     expect(out[0].kind).toBe("DUPLICATE_INVOICE");
   });
@@ -167,7 +167,7 @@ describe("the expensive mistakes", () => {
       ...base,
       orderLines: null,
       invoiceLines: [line()],
-      invoiceTotal: "5900000",
+      invoiceTotal: "5000000",
     });
     expect(out.some((x) => x.kind === "NO_ORDER")).toBe(true);
   });
