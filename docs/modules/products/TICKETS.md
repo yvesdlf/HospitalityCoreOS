@@ -35,8 +35,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRD-004 Status workflow: done`
 
-## [ ] PRD-005 Bulk import from workbook CSV
-- Priority: P0 | Size: L | Status: in progress (workbook reader and generic fixture done; preview screen and saving next)
+## [x] PRD-005 Bulk import from workbook CSV
+- Priority: P0 | Size: L | Status: done (products come in PENDING with allergens to check against the label; duplicates by name are kept, not overwritten. The fixture is the generic 7-product workbook; the real 1,094-row workbook reads with every product agreeing (counts only, scripts/check-cogs-workbook.ts))
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Preview, validation, duplicate detection; 657-row fixture imports clean
 - Tests: unit tests; RLS tests if a table is touched

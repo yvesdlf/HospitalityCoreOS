@@ -105,6 +105,8 @@ export interface WorkbookLine {
    * a reference, so only "lookup" lines are expected to agree.
    */
   statedCostSource: CostSource;
+  /** For a sub-recipe line: the card it resolved to, by its position on the sheet. */
+  card?: { row: number; col: number };
 }
 
 export type CostSource = "lookup" | "reference" | "typed" | "unknown";
@@ -358,7 +360,7 @@ export function planCogsWorkbook(grids: WorkbookGrids): WorkbookPlan {
       const s = nested ? costSub(nested) : null;
       if (s) {
         const { lineCost } = calculateLineCost(l.qty, 0, s.costPerUnit);
-        return { row: l.row, ingredient: l.name, qty: l.qty, unit: null, kind: "sub-recipe", costPerUnit: s.costPerUnit, lineCost, statedLineCost: l.stated, statedLineTyped: l.typed, statedCostSource: l.source };
+        return { row: l.row, ingredient: l.name, qty: l.qty, unit: null, kind: "sub-recipe", costPerUnit: s.costPerUnit, lineCost, statedLineCost: l.stated, statedLineTyped: l.typed, statedCostSource: l.source, card: { row: s.row, col: s.col } };
       }
       problems.push({ sheet: SHEETS.subRecipes, row: l.row, reason: `${raw.name}: ${l.name} is not in the ingredients list` });
       return { row: l.row, ingredient: l.name, qty: l.qty, unit: null, kind: "unresolved", costPerUnit: null, lineCost: null, statedLineCost: l.stated, statedLineTyped: l.typed, statedCostSource: l.source };
@@ -443,7 +445,7 @@ export function planCogsWorkbook(grids: WorkbookGrids): WorkbookPlan {
           continue;
         }
         const { lineCost } = calculateLineCost(qty, 0, cpu);
-        lines.push({ row: r, ingredient: ing, qty, unit: p?.unit ?? null, kind: s ? "sub-recipe" : "product", costPerUnit: cpu, lineCost, statedLineCost: num(plates.cell(r, col + 4)), statedLineTyped: typedOver(plates, r, col + 4), statedCostSource: costSource(plates, r, col + 3) });
+        lines.push({ row: r, ingredient: ing, qty, unit: p?.unit ?? null, kind: s ? "sub-recipe" : "product", costPerUnit: cpu, lineCost, statedLineCost: num(plates.cell(r, col + 4)), statedLineTyped: typedOver(plates, r, col + 4), statedCostSource: costSource(plates, r, col + 3), card: s ? { row: s.row, col: s.col } : undefined });
       }
       const ingredientCost = calculateRecipeTotalCost(lines.filter((l) => l.lineCost).map((l) => ({ lineCost: l.lineCost! })));
       const totalCost = calculateCostWithMargin(ingredientCost, plateWaste);

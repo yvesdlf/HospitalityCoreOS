@@ -51,8 +51,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SRF-006 Index and bulk status: done`
 
-## [ ] SRF-007 Workbook import
-- Priority: P0 | Size: L | Status: in progress (workbook reader and generic fixture done; preview screen and saving next)
+## [x] SRF-007 Workbook import
+- Priority: P0 | Size: L | Status: done (preparations are saved after the ones they use, linked by the card each line resolved to)
 - Depends on: products, cost-engine
 - Acceptance: Template parser imports fixtures with totals within 0.01
 - Tests: unit tests; RLS tests if a table is touched
