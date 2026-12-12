@@ -24,6 +24,11 @@ export interface VenueSettings {
   timezone: string;
   targetFoodCostPercent: number;
   foodCostTolerancePercent: number;
+  /**
+   * Which reference intakes nutrition percentages are of (0179). EU/UK
+   * 1169/2011 unless the venue chose otherwise.
+   */
+  nutritionReference: string;
 }
 
 function browserTimezone(): string {
@@ -39,6 +44,7 @@ export const DEFAULT_VENUE: VenueSettings = {
   timezone: browserTimezone(),
   targetFoodCostPercent: TARGET_FOOD_COST_PERCENT,
   foodCostTolerancePercent: FOOD_COST_VARIANCE_PERCENT,
+  nutritionReference: "EU_FIC",
 };
 
 let current: VenueSettings = DEFAULT_VENUE;

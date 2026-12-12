@@ -44,6 +44,7 @@ import { Percent, MessageSquare, Sparkles, Receipt } from "lucide-react";
 import { PlanPanel } from "@/components/settings/plan-panel";
 import { AiSettingsCard } from "@/components/ai/ai-settings-card";
 import { VenueClockCard } from "@/components/settings/venue-clock-card";
+import { VenueNutritionCard } from "@/components/settings/venue-nutrition-card";
 import { ApprovalLimitsCard } from "@/components/settings/approval-limits-card";
 import { SampleDataCard } from "@/components/settings/sample-data-card";
 import { IntegrationsTab } from "@/components/settings/integrations-tab";
@@ -351,6 +352,7 @@ export function SettingsPage() {
         <TabsContent value="venue" className="mt-4">
           <div className="space-y-4">
             <VenueClockCard canManage={canManage} />
+            <VenueNutritionCard canManage={canManage} />
             <SampleDataCard isOwner={myRole === "OWNER"} />
           </div>
         </TabsContent>

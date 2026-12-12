@@ -78,3 +78,41 @@ test("a dish with an ingredient by count says why per 100 g is missing, rather t
   await expect(energy.first()).toHaveText("—");
   await expect(page.getByText("Per 100 g needs every ingredient's weight")).toBeVisible();
 });
+
+// NUT-002, per venue (0179). Neither test changes the shared database: the
+// first answers the venue's settings read with the US set, the second stops
+// the save at the network and reads what it would have written. 117 proves
+// the database side (who may change it, and that only known sets are taken).
+test("a venue on the US reference values reads sodium and % Daily Value", async ({ page }) => {
+  await withKnownNutrition(page);
+  await page.route(/\/rest\/v1\/organizations\?select=currency_code/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const patch = (r: Record<string, unknown>) => ({ ...r, nutrition_reference_code: "US_FDA" });
+    await route.fulfill({ response, json: Array.isArray(body) ? body.map(patch) : patch(body) });
+  });
+  await page.goto("/recipes");
+  await page.getByRole("cell", { name: "Desserts 02", exact: true }).click({ timeout: 15_000 });
+  const table = page.getByTestId("nutrition-table");
+  await expect(table).toBeVisible({ timeout: 15_000 });
+  await expect(table.getByRole("rowheader", { name: "Sodium" })).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: "Salt" })).toHaveCount(0);
+  await expect(page.getByText(/The % Daily Value tells you/)).toBeVisible();
+});
+
+test("an owner chooses the venue's reference values in Settings", async ({ page }) => {
+  let sent: unknown = null;
+  await page.route(/\/rest\/v1\/organizations\?id=eq\./, async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    sent = route.request().postDataJSON();
+    await route.fulfill({ status: 200, json: [{ id: "x" }] });
+  });
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Venue" }).click();
+  const select = page.getByLabel("Reference values");
+  await expect(select).toHaveValue("EU_FIC");
+  await select.selectOption("US_FDA");
+  await page.getByRole("button", { name: "Save reference values" }).click();
+  await expect(page.getByText(/Nutrition now read against US Daily Values/)).toBeVisible();
+  expect(sent).toEqual({ nutrition_reference_code: "US_FDA" });
+});

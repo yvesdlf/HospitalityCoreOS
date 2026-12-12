@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { IngredientLine } from "@ccos/shared";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useProductStore } from "@/stores/product-store";
+import { useVenueStore } from "@/stores/venue-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import {
   deriveRecipeNutrition,
@@ -31,7 +32,7 @@ interface NutritionPanelProps {
   batchQty?: number;
   /** The batch's unit. Without it the batch is taken to be in grams. */
   batchUnit?: string;
-  /** Which reference intakes the percentages are of. EU 1169/2011 unless given. */
+  /** Which reference intakes the percentages are of. The venue's (0179) unless given. */
   referenceCode?: string;
 }
 
@@ -41,9 +42,10 @@ export function NutritionPanel({
   per100g = false,
   batchQty,
   batchUnit,
-  referenceCode = DEFAULT_REFERENCE,
+  referenceCode,
 }: NutritionPanelProps) {
-  const reference = referenceSet(referenceCode);
+  const venueReference = useVenueStore((s) => s.settings.nutritionReference);
+  const reference = referenceSet(referenceCode ?? venueReference ?? DEFAULT_REFERENCE);
   const gramsPerPortion = per100g ? null : portionGrams(lines, portions);
   const getProduct = useProductStore((s) => s.getById);
   const getSubRecipe = useSubRecipeStore((s) => s.getById);
