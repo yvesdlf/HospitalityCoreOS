@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] AST-001 Audit existing asset features
-- Priority: P0 | Size: S | Status: not started
+## [x] AST-001 Audit existing asset features
+- Priority: P0 | Size: S | Status: done
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Report of what 0055 and the maintenance page already cover; reuse list
 - Tests: unit tests; RLS tests if a table is touched
