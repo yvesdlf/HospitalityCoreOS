@@ -8,6 +8,8 @@
 
 begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
+-- From an empty history, whatever the browser tests left on the demo venue.
+delete from people_data_invite_authorisations where org_id = :'demo';
 
 insert into auth.users (id, email, instance_id, aud, role, email_confirmed_at)
 values ('a0000000-0000-0000-0000-0000000001a8', 'admin118@test.local',
