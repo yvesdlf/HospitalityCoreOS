@@ -29,6 +29,8 @@ export interface VenueSettings {
    * 1169/2011 unless the venue chose otherwise.
    */
   nutritionReference: string;
+  /** Optional list columns the venue hides (0183). Display only. */
+  hiddenListFields: string[];
 }
 
 function browserTimezone(): string {
@@ -45,6 +47,7 @@ export const DEFAULT_VENUE: VenueSettings = {
   targetFoodCostPercent: TARGET_FOOD_COST_PERCENT,
   foodCostTolerancePercent: FOOD_COST_VARIANCE_PERCENT,
   nutritionReference: "EU_FIC",
+  hiddenListFields: [],
 };
 
 let current: VenueSettings = DEFAULT_VENUE;
