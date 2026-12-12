@@ -603,3 +603,49 @@ export async function fetchCostsGrantsIDecide(): Promise<CostsGrantRow[]> {
     level: r.level as AccessLevel,
   }));
 }
+
+// ── People's details in invites (WSP-008, 0180) ─────────────────────────────
+
+export type PeopleDataScope = "CANDIDATES" | "STAFF";
+
+export interface PeopleDataAuthorisation {
+  id: string;
+  scope: PeopleDataScope;
+  note: string | null;
+  grantedByEmail: string | null;
+  grantedAt: string;
+  revokedByEmail: string | null;
+  revokedAt: string | null;
+}
+
+/** Every sign-off and withdrawal for the caller's venue, newest first. */
+export async function fetchPeopleDataAuthorisations(): Promise<PeopleDataAuthorisation[]> {
+  const db = requireSupabase();
+  const { data: orgId } = await db.rpc("auth_default_org_id");
+  const { data, error } = await db.from("people_data_invite_authorisations")
+    .select("id, scope, note, granted_by_email, granted_at, revoked_by_email, revoked_at")
+    .eq("org_id", orgId).order("granted_at", { ascending: false });
+  if (error) fail("fetchPeopleDataAuthorisations", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, scope: r.scope, note: r.note ?? null,
+    grantedByEmail: r.granted_by_email ?? null, grantedAt: r.granted_at,
+    revokedByEmail: r.revoked_by_email ?? null, revokedAt: r.revoked_at ?? null,
+  }));
+}
+
+/** An owner allows one kind of person's details in invites. Who and when are stamped by the database. */
+export async function signOffPeopleData(scope: PeopleDataScope, note: string): Promise<void> {
+  const db = requireSupabase();
+  const { data: orgId } = await db.rpc("auth_default_org_id");
+  const { error } = await db.from("people_data_invite_authorisations")
+    .insert({ org_id: orgId, scope, note: note.trim() || null });
+  if (error) fail("signOffPeopleData", error);
+}
+
+/** An owner withdraws a standing sign-off. The row stays, with who withdrew it and when. */
+export async function withdrawPeopleData(id: string): Promise<void> {
+  const { data, error } = await requireSupabase().from("people_data_invite_authorisations")
+    .update({ revoked_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error) fail("withdrawPeopleData", error);
+  if ((data ?? []).length === 0) throw new Error("Only an owner of this venue can withdraw it.");
+}

@@ -27,6 +27,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `WSP-003 Expiring share links: done`
 
 ## [ ] WSP-004 Calendar event creation
+- Must call require_people_data_in_invites(org, 'CANDIDATES' | 'STAFF') before putting a candidate's or employee's details in an event (WSP-008, 0180).
 - Priority: P2 | Size: M | Status: not started
 - Depends on: integrations-hub, documents-sop, identity-rbac
 - Acceptance: Supplier meeting, tasting, training, interview events from the app
@@ -58,8 +59,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `WSP-007 Meeting request inbox: done`
 
-## [ ] WSP-008 Consent gate for people data
-- Priority: P0 | Size: S | Status: not started
+## [x] WSP-008 Consent gate for people data
+- Priority: P0 | Size: S | Status: done (0180: owner sign-off per kind of person, withdrawn rather than edited; require_people_data_in_invites() is the gate WSP-004 must call)
 - Depends on: integrations-hub, documents-sop, identity-rbac
 - Acceptance: Interview invites blocked until owner authorises; test
 - Tests: unit tests; RLS tests if a table is touched
