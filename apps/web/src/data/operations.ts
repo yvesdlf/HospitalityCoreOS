@@ -543,13 +543,21 @@ export async function createAsset(input: {
   purchaseCost: number | null; warrantyUntil: string | null;
   requiredCertifications: string[];
 }): Promise<void> {
-  const { error } = await requireSupabase().from("assets").insert({
+  const db = requireSupabase();
+  const { data, error } = await db.from("assets").insert({
     code: input.code, name: input.name, category: input.category,
     location_id: input.locationId, criticality: input.criticality,
-    purchase_cost: input.purchaseCost, warranty_until: input.warrantyUntil,
+    warranty_until: input.warrantyUntil,
     required_certifications: input.requiredCertifications,
-  });
+  }).select("id").single();
   if (error) fail("createAsset", error);
+  // What it cost lives apart, behind Costs (0181). Somebody without Costs
+  // write still registers the asset; the cost is refused on its own and says so.
+  if (input.purchaseCost !== null && data) {
+    const { error: costError } = await db.from("asset_costs")
+      .insert({ asset_id: (data as any).id, purchase_cost: input.purchaseCost });
+    if (costError) fail("createAsset/cost", costError);
+  }
 }
 
 export interface MaintenanceDueRow {
