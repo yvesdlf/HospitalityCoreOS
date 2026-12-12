@@ -24,6 +24,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { FoodCostIndicator } from "@/components/shared/food-cost-indicator";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { AllergenBadges } from "@/components/shared/allergen-badges";
+import { useFieldShown } from "@/stores/venue-store";
 import { AllergenReviewFlag } from "@/components/shared/allergen-review-notice";
 import { findUnverifiedAllergens } from "@/engine/allergen-review";
 import { toCsv, downloadCsv, datedFilename } from "@/lib/csv";
@@ -91,6 +92,15 @@ export function RecipesPage() {
   const [showArchived, setShowArchived] = useState(false);
 
   const [avoid, setAvoid] = useState<AllergenFilter>({ avoid: [], showMayContain: false });
+
+  // "Fields shown" (0183), display only. The allergens column comes back
+  // whenever somebody is filtering by allergen: the "may contain" caveat and
+  // the unverified-label flag live in it, and a filtered list without them
+  // would read as a clean bill.
+  const showCategory = useFieldShown("dishes.category");
+  const showAllergens = useFieldShown("dishes.allergens") || avoid.avoid.length > 0;
+  const showIngredients = useFieldShown("dishes.ingredients");
+  const showPortions = useFieldShown("dishes.portions");
 
   const filtered = useMemo(() => {
     const kept = recipes.filter((r) => {
@@ -192,7 +202,7 @@ export function RecipesPage() {
             className="pl-8"
           />
         </div>
-        <Select
+        {showCategory && <Select
           value={categoryFilter}
           onValueChange={(v) => setCategoryFilter(v ?? "all")}
           items={CATEGORY_ITEMS}
@@ -208,7 +218,7 @@ export function RecipesPage() {
               </SelectItem>
             ))}
           </SelectContent>
-        </Select>
+        </Select>}
         <Select
           value={statusFilter}
           onValueChange={(v) => setStatusFilter(v ?? "all")}
@@ -270,13 +280,13 @@ export function RecipesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
+                {showCategory && <TableHead>Category</TableHead>}
                 <TableHead>Status</TableHead>
-                <TableHead>Allergens</TableHead>
+                {showAllergens && <TableHead>Allergens</TableHead>}
                 <TableHead className="text-right">Selling Price</TableHead>
                 <TableHead className="text-right">Food Cost %</TableHead>
-                <TableHead className="text-right">Ingredients</TableHead>
-                <TableHead className="text-right">Portions</TableHead>
+                {showIngredients && <TableHead className="text-right">Ingredients</TableHead>}
+                {showPortions && <TableHead className="text-right">Portions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -287,13 +297,13 @@ export function RecipesPage() {
                   onClick={() => navigate(`/recipes/${recipe.id}`)}
                 >
                   <TableCell className="font-medium">{recipe.name}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                  {showCategory && <TableCell className="text-muted-foreground">
                     {recipe.category}
-                  </TableCell>
+                  </TableCell>}
                   <TableCell>
                     <StatusBadge status={recipe.status} />
                   </TableCell>
-                  <TableCell>
+                  {showAllergens && <TableCell>
                     {/* Inherited from the ingredients and any nested sub-recipe. */}
                     <div className="flex flex-wrap items-center gap-1">
                       <AllergenBadges allergens={recipe.allergens} max={4} />
@@ -309,7 +319,7 @@ export function RecipesPage() {
                         </span>
                       )}
                     </div>
-                  </TableCell>
+                  </TableCell>}
                   <TableCell className="text-right">
                     <CurrencyDisplay
                       value={recipe.pricing.priceInclTax}
@@ -319,12 +329,12 @@ export function RecipesPage() {
                   <TableCell className="text-right">
                     <FoodCostIndicator value={recipe.pricing.foodCostPercent} />
                   </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
+                  {showIngredients && <TableCell className="text-right text-muted-foreground">
                     {recipe.ingredientLines.length}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
+                  </TableCell>}
+                  {showPortions && <TableCell className="text-right text-muted-foreground">
                     {recipe.portion.yieldQty}
-                  </TableCell>
+                  </TableCell>}
                 </TableRow>
               ))}
             </TableBody>

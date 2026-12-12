@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useFieldShown } from "@/stores/venue-store";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -65,6 +66,9 @@ export function SubRecipesPage() {
   );
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  // "Fields shown" (0183), display only.
+  const showCategory = useFieldShown("preparations.category");
+  const showBatchYield = useFieldShown("preparations.batch_yield");
 
   const filtered = useMemo(() => {
     return subRecipes.filter((s) => {
@@ -108,7 +112,7 @@ export function SubRecipesPage() {
             className="pl-8"
           />
         </div>
-        <Select
+        {showCategory && <Select
           value={categoryFilter}
           onValueChange={(v) => setCategoryFilter(v ?? "all")}
           items={CATEGORY_ITEMS}
@@ -124,7 +128,7 @@ export function SubRecipesPage() {
               </SelectItem>
             ))}
           </SelectContent>
-        </Select>
+        </Select>}
         <Select
           value={statusFilter}
           onValueChange={(v) => setStatusFilter(v ?? "all")}
@@ -161,9 +165,9 @@ export function SubRecipesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
+                {showCategory && <TableHead>Category</TableHead>}
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Batch Yield</TableHead>
+                {showBatchYield && <TableHead className="text-right">Batch Yield</TableHead>}
                 <TableHead className="text-right">Total Cost</TableHead>
                 <TableHead className="text-right">Cost/Unit</TableHead>
               </TableRow>
@@ -176,15 +180,15 @@ export function SubRecipesPage() {
                   onClick={() => navigate(`/sub-recipes/${sub.id}`)}
                 >
                   <TableCell className="font-medium">{sub.name}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                  {showCategory && <TableCell className="text-muted-foreground">
                     {sub.category}
-                  </TableCell>
+                  </TableCell>}
                   <TableCell>
                     <StatusBadge status={sub.status} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  {showBatchYield && <TableCell className="text-right tabular-nums">
                     {formatWeight(sub.batchYield.qty, sub.batchYield.unit)}
-                  </TableCell>
+                  </TableCell>}
                   <TableCell className="text-right">
                     <CurrencyDisplay cost value={sub.totalCost} />
                   </TableCell>

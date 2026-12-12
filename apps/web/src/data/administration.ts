@@ -205,7 +205,7 @@ export async function fetchVenueSettings(
   const { data: orgId } = await db.rpc("auth_default_org_id");
   if (!orgId) return fallback;
   const [org, params] = await Promise.all([
-    db.from("organizations").select("currency_code, timezone, nutrition_reference_code").eq("id", orgId).maybeSingle(),
+    db.from("organizations").select("currency_code, timezone, nutrition_reference_code, hidden_list_fields").eq("id", orgId).maybeSingle(),
     db.from("venue_parameters").select("code, value")
       .eq("org_id", orgId).in("code", ["TARGET_FOOD_COST", "FOOD_COST_TOLERANCE"]),
   ]);
@@ -221,6 +221,7 @@ export async function fetchVenueSettings(
     targetFoodCostPercent: value("TARGET_FOOD_COST") ?? fallback.targetFoodCostPercent,
     foodCostTolerancePercent: value("FOOD_COST_TOLERANCE") ?? fallback.foodCostTolerancePercent,
     nutritionReference: org.data?.nutrition_reference_code ?? fallback.nutritionReference,
+    hiddenListFields: org.data?.hidden_list_fields ?? fallback.hiddenListFields,
   };
 }
 
@@ -233,6 +234,16 @@ export async function saveVenueNutritionReference(code: string): Promise<void> {
   if (error) fail("saveVenueNutritionReference", error);
   // Row security hides the row from someone who may not change it, so the
   // update reports success and changes nothing; say so instead.
+  if ((data ?? []).length === 0) throw new Error("Only an owner or administrator can change this.");
+}
+
+/** Change which optional list columns the venue hides. Owners and administrators only (0183). */
+export async function saveVenueHiddenListFields(keys: string[]): Promise<void> {
+  const db = requireSupabase();
+  const { data: orgId } = await db.rpc("auth_default_org_id");
+  const { data, error } = await db.from("organizations")
+    .update({ hidden_list_fields: keys }).eq("id", orgId).select("id");
+  if (error) fail("saveVenueHiddenListFields", error);
   if ((data ?? []).length === 0) throw new Error("Only an owner or administrator can change this.");
 }
 

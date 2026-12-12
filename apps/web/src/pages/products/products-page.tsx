@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import { useState, useMemo } from "react";
+import { useFieldShown } from "@/stores/venue-store";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Search, Download } from "lucide-react";
 import type { Product } from "@ccos/shared";
@@ -103,6 +104,14 @@ export function ProductsPage() {
   const [showArchived, setShowArchived] = useState(
     () => params.get("archived") === "1",
   );
+
+  // "Fields shown" (0183), display only: the values are still on each product.
+  const showCategory = useFieldShown("products.category");
+  const showBrand = useFieldShown("products.brand");
+  const showSupplier = useFieldShown("products.supplier");
+  const showPack = useFieldShown("products.pack");
+  const showYield = useFieldShown("products.yield");
+  const hiddenCount = [showCategory, showSupplier, showPack, showYield].filter((v) => !v).length;
 
   // Filtered list
   const filtered = useMemo(() => {
@@ -217,7 +226,7 @@ export function ProductsPage() {
         </div>
 
         {/* Category filter */}
-        <Select
+        {showCategory && <Select
           value={category}
           onValueChange={(val) => setCategory(val ?? "__all__")}
           items={CATEGORY_ITEMS}
@@ -233,7 +242,7 @@ export function ProductsPage() {
               </SelectItem>
             ))}
           </SelectContent>
-        </Select>
+        </Select>}
 
         {/* Status filter */}
         <Select
@@ -296,11 +305,11 @@ export function ProductsPage() {
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
-            <TableHead>Category</TableHead>
-            <TableHead>Supplier</TableHead>
-            <TableHead>Pack</TableHead>
+            {showCategory && <TableHead>Category</TableHead>}
+            {showSupplier && <TableHead>Supplier</TableHead>}
+            {showPack && <TableHead>Pack</TableHead>}
             <TableHead className="text-right">Unit Cost</TableHead>
-            <TableHead className="text-right">Yield %</TableHead>
+            {showYield && <TableHead className="text-right">Yield %</TableHead>}
             <TableHead>Status</TableHead>
           </TableRow>
         </TableHeader>
@@ -308,7 +317,7 @@ export function ProductsPage() {
           {filtered.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={7 - hiddenCount}
                 className="h-24 text-center text-muted-foreground"
               >
                 No products found.
@@ -325,7 +334,7 @@ export function ProductsPage() {
                 <TableCell>
                   <div>
                     <span className="font-medium">{product.name}</span>
-                    {product.brand && (
+                    {showBrand && product.brand && (
                       <span className="block text-xs text-muted-foreground">
                         {product.brand}
                       </span>
@@ -334,17 +343,17 @@ export function ProductsPage() {
                 </TableCell>
 
                 {/* Category */}
-                <TableCell>
+                {showCategory && <TableCell>
                   <Badge variant="secondary">{product.category}</Badge>
-                </TableCell>
+                </TableCell>}
 
                 {/* Supplier */}
-                <TableCell>{product.supplier ?? "--"}</TableCell>
+                {showSupplier && <TableCell>{product.supplier ?? "--"}</TableCell>}
 
                 {/* Pack */}
-                <TableCell className="tabular-nums">
+                {showPack && <TableCell className="tabular-nums">
                   {formatPacking(product.packing)}
-                </TableCell>
+                </TableCell>}
 
                 {/* Unit Cost */}
                 <TableCell className="text-right">
@@ -356,14 +365,14 @@ export function ProductsPage() {
                 </TableCell>
 
                 {/* Yield % */}
-                <TableCell
+                {showYield && <TableCell
                   className={cn(
                     "text-right tabular-nums font-medium",
                     yieldColor(product.yield_.yieldPercent),
                   )}
                 >
                   {formatPercent(product.yield_.yieldPercent)}
-                </TableCell>
+                </TableCell>}
 
                 {/* Status */}
                 <TableCell>

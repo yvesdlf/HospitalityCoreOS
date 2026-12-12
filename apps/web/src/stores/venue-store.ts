@@ -48,3 +48,8 @@ export function useFoodCostTarget(): { target: number; tolerance: number } {
   const s = useVenueStore((v) => v.settings);
   return { target: s.targetFoodCostPercent, tolerance: s.foodCostTolerancePercent };
 }
+
+/** Whether the venue shows an optional list column ("Fields shown", 0183). Display only. */
+export function useFieldShown(key: string): boolean {
+  return useVenueStore((s) => !s.settings.hiddenListFields.includes(key));
+}
