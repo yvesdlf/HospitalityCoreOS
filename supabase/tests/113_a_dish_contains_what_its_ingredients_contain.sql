@@ -11,6 +11,7 @@
 begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+set local role authenticated;
 
 insert into products (id, org_id, name, category, pack_unit, status) values
   ('b0000000-0000-4000-8000-000000113001', :'demo', 'T-113-nuts', 'Dry', 'kg', 'ACTIVE');
