@@ -35,8 +35,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `HAC-004 Corrective action verification: done`
 
-## [ ] HAC-005 Cooling log
-- Priority: P1 | Size: L | Status: not started
+## [x] HAC-005 Cooling log
+- Priority: P1 | Size: L | Status: done (0100 stages and limits; 0185 cooling_status with due and overdue, a missed stage or early finish is a breach needing a corrective action; Hygiene, Cooling tab with countdowns)
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Stage timers and prompts; breach creates failed log
 - Tests: unit tests; RLS tests if a table is touched
