@@ -166,10 +166,15 @@ select coalesce(string_agg(f, E'\n'), '') as fixture_problems from (
     select id,'T-R900','Test room 900','GUEST_ROOM' from organizations where name='Demo Kitchen' limit 1 $$)
   union all select t.fixture($$
     insert into assets (org_id, code, name, category, location_id, criticality,
-                        required_certifications, purchase_cost)
+                        required_certifications)
     select id,'T-CH','Test chiller','HVAC',
            (select id from locations where org_id=organizations.id and code='T-PLANT'),
-           'CRITICAL', array['ELECTRICAL'], 100000000 from organizations where name='Demo Kitchen' limit 1 $$)
+           'CRITICAL', array['ELECTRICAL'] from organizations where name='Demo Kitchen' limit 1 $$)
+  union all select t.fixture($$
+    -- What it cost lives apart, behind Costs (0181).
+    insert into asset_costs (asset_id, purchase_cost)
+    select a.id, 100000000 from assets a join organizations o on o.id = a.org_id
+     where o.name='Demo Kitchen' and a.code='T-CH' $$)
   union all select t.fixture($$
     insert into maintenance_plans (org_id, asset_id, code, title, interval_days,
                                    estimated_minutes, statutory, required_certifications)

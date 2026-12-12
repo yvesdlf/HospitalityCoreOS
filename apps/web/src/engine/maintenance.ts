@@ -115,6 +115,11 @@ export interface AssetHealthLike {
   partsCostYear: number;
   purchaseCost: number | null;
   criticality: "CRITICAL" | "IMPORTANT" | "ROUTINE";
+  /**
+   * The reader may not see what assets cost (0181), so a missing purchase
+   * cost means hidden, not unrecorded, and the verdict must not say otherwise.
+   */
+  costHidden?: boolean;
 }
 
 export interface AssetVerdict {
@@ -143,7 +148,9 @@ export function assetVerdict(a: AssetHealthLike): AssetVerdict {
     return {
       grade: "unknown",
       spendRatio: null,
-      reason: "No purchase cost recorded, so repair spend cannot be judged against it.",
+      reason: a.costHidden
+        ? "What it cost needs cost access, so repair spend is not judged here."
+        : "No purchase cost recorded, so repair spend cannot be judged against it.",
     };
   }
 

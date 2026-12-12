@@ -107,6 +107,9 @@ describe("repair or replace", () => {
   it("refuses to grade an asset nobody costed as healthy", () => {
     // An asset with no purchase cost is not thereby cheap to run. Grading it
     // green hides exactly the equipment most likely to be old.
+    const hidden = assetVerdict(asset({ purchaseCost: null, costHidden: true }));
+    expect(hidden.grade).toBe("unknown");
+    expect(hidden.reason).toMatch(/needs cost access/);
     const v = assetVerdict(asset({ purchaseCost: null }));
     expect(v.grade).toBe("unknown");
     expect(v.spendRatio).toBeNull();

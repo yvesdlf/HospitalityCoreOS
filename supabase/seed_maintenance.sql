@@ -101,9 +101,9 @@ begin
    * register. Two are not in service on purpose: the report has a concern for
    * each state and neither would ever fire otherwise.
    */
-  insert into public.assets
-    (org_id, code, name, category, location_id, criticality, status,
-     manufacturer, model, commissioned_on, warranty_until, purchase_cost)
+  -- What each one cost goes in asset_costs, which only Costs can read (0181).
+  with v (org_id, code, name, category, location_id, criticality, status,
+          manufacturer, model, commissioned_on, warranty_until, purchase_cost) as (
   values
     (org, 'FR-01', 'Walk-in chiller',          'REFRIGERATION', loc_boh,
      'CRITICAL',  'IN_SERVICE',     'Foster',    'PROG1350', current_date - 900, current_date + 120, 48000000),
@@ -132,7 +132,17 @@ begin
     (org, 'PL-02', 'Hot water calorifier',     'PLUMBING',      loc_plant,
      'CRITICAL',  'IN_SERVICE',     null,        null,      current_date - 1600, null, 54000000),
     (org, 'FS-01', 'Fire alarm panel',         'FIRE_SAFETY',   loc_site,
-     'CRITICAL',  'IN_SERVICE',     'Advanced',  'MxPro 5', current_date - 1000, null, 88000000);
+     'CRITICAL',  'IN_SERVICE',     'Advanced',  'MxPro 5', current_date - 1000, null, 88000000) ),
+  ins as (
+    insert into public.assets
+      (org_id, code, name, category, location_id, criticality, status,
+       manufacturer, model, commissioned_on, warranty_until)
+    select org_id, code, name, category, location_id, criticality::public.asset_criticality,
+           status::public.asset_status, manufacturer, model, commissioned_on, warranty_until
+      from v
+    returning id, code)
+  insert into public.asset_costs (asset_id, org_id, purchase_cost)
+  select ins.id, org, v.purchase_cost from ins join v using (code);
 
   -- ── The programme on paper ──────────────────────────────────────────────
   /*

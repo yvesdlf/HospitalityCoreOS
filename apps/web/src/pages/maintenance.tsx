@@ -25,6 +25,7 @@ import { MediaUpload } from "@/components/shared/media-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -77,6 +78,7 @@ function minutes(n: number): string {
 }
 
 export function MaintenancePage() {
+  const canSeeCosts = useCanSeeCosts();
   const [assets, setAssets] = useState<AssetRow[]>([]);
   const [due, setDue] = useState<MaintenanceDueRow[]>([]);
   const [orders, setOrders] = useState<WorkOrderRow[]>([]);
@@ -370,7 +372,7 @@ export function MaintenancePage() {
                       code: a.code, jobsYear: a.jobsYear, jobsOpen: a.jobsOpen,
                       downtimeMinutesYear: a.downtimeMinutesYear,
                       partsCostYear: a.partsCostYear, purchaseCost: a.purchaseCost,
-                      criticality: a.criticality,
+                      criticality: a.criticality, costHidden: !canSeeCosts,
                     });
                     return (
                       <TableRow key={a.id}>
