@@ -12,6 +12,15 @@ vi.mock("./persistence", () => ({
   createRecipe: vi.fn(async (body: any) => { saved.push({ kind: "recipe", body }); return { ...body, id: `r${++n}` }; }),
 }));
 
+// Each record is remembered against the import as soon as it exists (0182),
+// so undo can remove exactly what was made, including after a failure.
+const remembered: string[] = [];
+vi.mock("@/lib/supabase", () => ({ isSupabaseConfigured: true }));
+vi.mock("@/data/imports", () => ({
+  startImport: vi.fn(async () => "batch-1"),
+  recordImported: vi.fn(async (_b: string, kind: string, id: string) => { remembered.push(`${kind}:${id}`); }),
+}));
+
 import { saveWorkbookWrites } from "./workbook-import";
 
 const line = (productId: string | null, subRecipeId: string | null) => ({ productId, subRecipeId }) as any;
@@ -30,7 +39,8 @@ describe("saving a workbook import", () => {
     const progress: number[] = [];
     const r = await saveWorkbookWrites(writes, (d) => progress.push(d));
 
-    expect(r).toEqual({ products: 1, subRecipes: 2, recipes: 1 });
+    expect(r).toEqual({ batchId: "batch-1", products: 1, subRecipes: 2, recipes: 1 });
+    expect(remembered).toEqual(["PRODUCT:p1", "SUB_RECIPE:s2", "SUB_RECIPE:s3", "RECIPE:r4"]);
     expect(progress).toEqual([1, 2, 3, 4]);
     expect(JSON.stringify(saved)).not.toContain("wbk:");
     expect(saved[2].body.ingredientLines.map((l: any) => l.subRecipeId ?? l.productId)).toEqual(["s2", "existing"]);

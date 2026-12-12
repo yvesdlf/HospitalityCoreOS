@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] AI-001 Workbook import tool
-- Priority: P0 | Size: L | Status: not started
+## [x] AI-001 Workbook import tool
+- Priority: P0 | Size: L | Status: done (parse and preview in PRD-005; rollback in 0182: each import remembered, undo removes only what is as the import left it and lists what it kept)
 - Depends on: recipes, products, identity-rbac
 - Acceptance: Parses templates; validation dashboard; rollback
 - Tests: unit tests; RLS tests if a table is touched
