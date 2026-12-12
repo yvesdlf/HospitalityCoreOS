@@ -49,6 +49,7 @@ import {
 import {
   deriveSubRecipeNutrition,
   deriveAllergens,
+  withDeclared,
 } from "@/engine/nutrition-engine";
 import { useProductStore } from "@/stores/product-store";
 
@@ -108,6 +109,9 @@ function SubRecipeDetailForm() {
   );
   // A viewer is offered nothing that adds, removes or reorders (IAM-008).
   const canEdit = useCanWrite();
+  const [declaredAllergens, setDeclaredAllergens] = useState<string[]>(
+    existing?.declaredAllergens ?? [],
+  );
   const [lines, setLines] = useState<IngredientLine[]>(
     existing?.ingredientLines ?? [],
   );
@@ -189,7 +193,8 @@ function SubRecipeDetailForm() {
       // Derived, not carried. Reusing the previous values here meant the panel
       // showed live figures while the old ones were saved.
       nutritionPer100g: deriveSubRecipeNutrition(lines, batchYieldQty, sources, batchYieldUnit),
-      allergens: deriveAllergens(lines, sources),
+      allergens: withDeclared(deriveAllergens(lines, sources), declaredAllergens),
+      declaredAllergens,
       // Worked out by the database from the lines when the save commits (0171).
       mayContain: existing?.mayContain ?? [],
       preparation,
@@ -413,7 +418,12 @@ function SubRecipeDetailForm() {
             batchQty={batchYieldQty}
             batchUnit={batchYieldUnit}
           />
-          <AllergenPanel lines={lines} />
+          <AllergenPanel
+            lines={lines}
+            declared={declaredAllergens}
+            onDeclaredChange={setDeclaredAllergens}
+            readOnly={!canEdit}
+          />
           <AllergenReviewNotice reviews={allergenReviews} />
           {!isNew && id && <WhereUsed entityId={id} selfId={id} draft={whereUsedDraft} />}
         </div>

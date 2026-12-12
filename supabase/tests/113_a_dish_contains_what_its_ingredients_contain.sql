@@ -11,6 +11,7 @@
 begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+set local role authenticated;
 
 insert into products (id, org_id, name, category, pack_unit, status) values
   ('b0000000-0000-4000-8000-000000113001', :'demo', 'T-113-nuts', 'Dry', 'kg', 'ACTIVE');
@@ -50,34 +51,50 @@ select t.expect_refused($$update sub_recipes set allergens = '{}' where id = 'b0
                           set constraints all immediate$$,
   'the same for a preparation', 'contains peanuts through T-113-nuts');
 
-select '── supplementing is allowed, and stays a person''s to remove ──────';
+select '── a chef''s own allergen is kept, and stays theirs to remove (0178) ──';
 
-select t.expect_rows($$update recipes set allergens = '{FISH,PEANUTS}' where id = 'b0000000-0000-4000-8000-000000113010'$$,
-  'a person adds fish (a shared fryer) to the dish', 1);
+select t.expect_rows($$update recipes set declared_allergens = '{fish}' where id = 'b0000000-0000-4000-8000-000000113010'$$,
+  'a chef adds fish (a shared fryer) to the dish', 1);
 set constraints all immediate; set constraints all deferred;
 select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113010'$$,
-  'and it is kept, though no ingredient brings it in', 'FISH,PEANUTS');
-select t.expect_rows($$update recipes set allergens = '{PEANUTS}' where id = 'b0000000-0000-4000-8000-000000113010'$$,
-  'a person can take their own supplement off again', 1);
-set constraints all immediate; set constraints all deferred;
-select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113010'$$,
-  'and only the supplement went', 'PEANUTS');
+  'and the card lists it beside what the ingredients bring', 'FISH,PEANUTS');
+select t.expect_value($$select array_to_string(declared_allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113010'$$,
+  'stored as declared, in the canonical code', 'FISH');
 
--- KNOWN GAP (docs/PROGRESS.md, ALG-002): the screen re-costs a dish by
--- sending the allergens its lines bring and nothing else, so a supplement
--- made here is dropped by the next price change. The database cannot tell a
--- person's supplement from a stale list without storing what was declared,
--- which is a data-model decision waiting on an answer. Asserted as it is, so
--- this goes red when it is fixed.
-update recipes set allergens = '{FISH,PEANUTS}' where id = 'b0000000-0000-4000-8000-000000113010';
-set constraints all immediate; set constraints all deferred;
+-- The screen re-costs a dish by sending the allergens its lines bring and
+-- nothing else. Before 0178 this dropped the fish (asserted then as a gap).
 select public.apply_cascade('[]'::jsonb, jsonb_build_array(
-  (select to_jsonb(r) || jsonb_build_object('allergens', '["PEANUTS"]'::jsonb,
+  (select to_jsonb(r) - 'declared_allergens' || jsonb_build_object('allergens', '["PEANUTS"]'::jsonb,
      'lines', (select jsonb_agg(to_jsonb(l)) from recipe_lines l where l.recipe_id = r.id))
      from recipes r where id = 'b0000000-0000-4000-8000-000000113010')));
 set constraints all immediate; set constraints all deferred;
 select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113010'$$,
-  'GAP: a re-cost from the screen drops a supplement (should keep FISH)', 'PEANUTS');
+  'a re-cost from the screen keeps the chef''s fish', 'FISH,PEANUTS');
+select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113011'$$,
+  'and a declaration on one dish reaches no other', 'PEANUTS');
+
+select t.expect_rows($$update sub_recipes set declared_allergens = '{SESAME}' where id = 'b0000000-0000-4000-8000-000000113020'$$,
+  'a chef declares sesame on the preparation, touching nothing else', 1);
+set constraints all immediate; set constraints all deferred;
+select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113011'$$,
+  'and the dish built on it gains sesame', 'PEANUTS,SESAME');
+-- Undeclared again, and the dish's own list put back, so the checks below
+-- start from where they did before 0178.
+update sub_recipes set declared_allergens = '{}' where id = 'b0000000-0000-4000-8000-000000113020';
+update recipes set allergens = '{PEANUTS}' where id = 'b0000000-0000-4000-8000-000000113011';
+set constraints all immediate; set constraints all deferred;
+
+select t.expect_rows($$update recipes set declared_allergens = '{}' where id = 'b0000000-0000-4000-8000-000000113010'$$,
+  'the chef takes their fish off again', 1);
+set constraints all immediate; set constraints all deferred;
+select t.expect_value($$select array_to_string(allergens, ',') from recipes where id = 'b0000000-0000-4000-8000-000000113010'$$,
+  'and only the fish went', 'PEANUTS');
+
+select t.expect_refused($$update recipes set declared_allergens = '{PEANUTS}', allergens = '{PEANUTS}' where id = 'b0000000-0000-4000-8000-000000113010';
+                          update recipes set declared_allergens = '{}', allergens = '{}' where id = 'b0000000-0000-4000-8000-000000113010';
+                          set constraints all immediate$$,
+  'declaring what an ingredient brings, then undeclaring it, cannot take it off', 'contains peanuts through T-113-nuts');
+set constraints all deferred;
 
 select '── taking the ingredient out is the way to take its allergen out ──';
 

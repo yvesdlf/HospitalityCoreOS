@@ -36,6 +36,7 @@ import {
 } from "./cost-engine";
 import {
   deriveAllergens,
+  withDeclared,
   deriveDietaryFlags,
   deriveRecipeNutrition,
   deriveSubRecipeNutrition,
@@ -238,9 +239,9 @@ export function recalculateSubRecipe(
     ingredientLines: results.map((r) => r.line),
     totalCost: totalCost.toFixed(MONEY_DP),
     costPerUnit: costPerUnit.toFixed(UNIT_COST_DP),
-    allergens: deriveAllergens(
-      sub.ingredientLines,
-      allergenSources(productById, subRecipeById),
+    allergens: withDeclared(
+      deriveAllergens(sub.ingredientLines, allergenSources(productById, subRecipeById)),
+      sub.declaredAllergens,
     ),
     nutritionPer100g: deriveSubRecipeNutrition(
       sub.ingredientLines,
@@ -281,9 +282,9 @@ export function recalculateRecipe(
   const grossProfit = calculateContributionMargin(menuPrice, totalCog);
   const grossProfitPercent = calculateGrossProfitPercent(menuPrice, totalCog);
 
-  const allergens = deriveAllergens(
-    recipe.ingredientLines,
-    allergenSources(productById, subRecipeById),
+  const allergens = withDeclared(
+    deriveAllergens(recipe.ingredientLines, allergenSources(productById, subRecipeById)),
+    recipe.declaredAllergens,
   );
 
   return {
