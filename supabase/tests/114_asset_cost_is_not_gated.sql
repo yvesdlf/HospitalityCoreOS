@@ -29,6 +29,7 @@ insert into assets (id, org_id, code, name, purchase_cost)
 values ('b0000000-0000-4000-8000-000000114001', :'demo', 'T-114', 'T-Combi oven', 182000000);
 
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
+set local role authenticated;
 
 select t.expect_value($$select name from assets where id = 'b0000000-0000-4000-8000-000000114001'$$,
   'staff@ can read the asset, as Maintenance READ should allow', 'T-Combi oven');
