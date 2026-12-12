@@ -313,6 +313,18 @@ export function deriveAllergens(
 }
 
 /**
+ * The card's list: what the lines bring and what a chef declared, in registry
+ * order. The database keeps the same union (0178), so a save that sent only
+ * the derived list would get the declared ones back anyway; this is so the
+ * editor shows and stores what the database will hold.
+ */
+export function withDeclared(derived: string[], declared: string[] | undefined): string[] {
+  return resolveAllergens([...derived, ...(declared ?? [])]).map((r) =>
+    r.known ? r.definition.id : r.raw,
+  );
+}
+
+/**
  * What a dish may contain: anything an ingredient may contain, less anything
  * the dish contains outright (a dish with milk in it does not also warn of
  * milk traces). The database works the stored value out the same way at save

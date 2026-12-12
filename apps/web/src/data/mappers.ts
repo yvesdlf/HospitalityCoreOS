@@ -273,6 +273,7 @@ export function subRecipeFromRow(row: any): SubRecipe {
     securityMarginPercent: num(row.security_margin_percent, 5),
     nutritionPer100g: nutritionFromRow(row),
     allergens: row.allergens ?? [],
+    declaredAllergens: row.declared_allergens ?? [],
     mayContain: row.may_contain ?? [],
     preparation: preparationFromRow(row),
     needsRecost: row.needs_recost === true ? true : undefined,
@@ -294,6 +295,7 @@ export function subRecipeToRow(s: Partial<SubRecipe>): Record<string, unknown> {
     row.inflation_percent = s.inflationPercent;
   if (s.taxPercent !== undefined) row.tax_percent = s.taxPercent;
   if (s.allergens !== undefined) row.allergens = s.allergens;
+  if (s.declaredAllergens !== undefined) row.declared_allergens = s.declaredAllergens;
   preparationToRow(s.preparation, row);
   if (s.version !== undefined) row.version = s.version;
   if (s.batchYield) {
@@ -336,6 +338,7 @@ export function recipeFromRow(row: any): Recipe {
     taxPercent: num(row.tax_percent, 21),
     nutritionPerPortion: nutritionFromRow(row),
     allergens: row.allergens ?? [],
+    declaredAllergens: row.declared_allergens ?? [],
     mayContain: row.may_contain ?? [],
     preparation: preparationFromRow(row),
     dietaryFlags: {
@@ -360,6 +363,7 @@ export function recipeToRow(r: Partial<Recipe>): Record<string, unknown> {
   if (r.category !== undefined) row.category = r.category;
   if (r.status !== undefined) row.status = r.status;
   if (r.allergens !== undefined) row.allergens = r.allergens;
+  if (r.declaredAllergens !== undefined) row.declared_allergens = r.declaredAllergens;
   preparationToRow(r.preparation, row);
   if (r.version !== undefined) row.version = r.version;
   if (r.portion) {

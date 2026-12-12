@@ -84,6 +84,18 @@ describe("cascade re-costing", () => {
     expect(out.recipes[0].pricing.totalCost).toBe("177375.00");
   });
 
+  it("keeps an allergen a chef declared when a price change re-costs the dish (0178)", () => {
+    const products = [{ ...product("flour", "10"), allergens: ["GLUTEN_CEREALS"] }];
+    const subRecipes = [{ ...sub("batter", [line({ productId: "flour", nettQty: 100 })]), declaredAllergens: ["sesame"] }];
+    const recipes = [
+      { ...recipe("fried", [line({ productId: null, subRecipeId: "batter", nettQty: 50 })]), declaredAllergens: ["FISH"] },
+    ];
+    const out = cascadeFrom("flour", { products, subRecipes, recipes });
+    expect(out.subRecipes[0].allergens).toEqual(["GLUTEN_CEREALS", "SESAME"]);
+    expect(out.recipes[0].allergens).toEqual(["GLUTEN_CEREALS", "FISH", "SESAME"]);
+    expect(out.recipes[0].dietaryFlags.glutenFree).toBe(false);
+  });
+
   it("applies each recipe's own buffers rather than a global constant", () => {
     const products = [product("p", "1")];
     const recipes = [

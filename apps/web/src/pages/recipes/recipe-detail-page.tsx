@@ -47,6 +47,7 @@ import {
 import {
   deriveRecipeNutrition,
   deriveAllergens,
+  withDeclared,
   deriveDietaryFlags,
 } from "@/engine/nutrition-engine";
 import { formatCurrency } from "@/lib/format";
@@ -127,6 +128,9 @@ function RecipeDetailForm() {
 
   // A dish is a leaf in the cost chain, so only a printed pack holds it.
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [declaredAllergens, setDeclaredAllergens] = useState<string[]>(
+    existing?.declaredAllergens ?? [],
+  );
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     fetchCollections().then(setCollections).catch(() => setCollections([]));
@@ -195,7 +199,7 @@ function RecipeDetailForm() {
     // One derivation shared with the nutrition panel.
     const sources = { getProduct, getSubRecipe };
     const derivedNutrition = deriveRecipeNutrition(lines, yieldQty, sources);
-    const derivedAllergens = deriveAllergens(lines, sources);
+    const derivedAllergens = withDeclared(deriveAllergens(lines, sources), declaredAllergens);
 
     const recipeData = {
       name: name.trim(),
@@ -222,6 +226,7 @@ function RecipeDetailForm() {
       // nutrition panel showed live figures while the old ones were saved.
       nutritionPerPortion: derivedNutrition,
       allergens: derivedAllergens,
+      declaredAllergens,
       // Worked out by the database from the lines when the save commits (0171).
       mayContain: existing?.mayContain ?? [],
       // Author-written, so it is carried rather than derived.
@@ -468,7 +473,12 @@ function RecipeDetailForm() {
             needsRecost={existing?.needsRecost}
           />
           <NutritionPanel lines={lines} portions={yieldQty} />
-          <AllergenPanel lines={lines} />
+          <AllergenPanel
+            lines={lines}
+            declared={declaredAllergens}
+            onDeclaredChange={setDeclaredAllergens}
+            readOnly={!canEdit}
+          />
           {lines.length > 0 && (
             <Card size="sm">
               <CardHeader>

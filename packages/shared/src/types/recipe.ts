@@ -93,6 +93,12 @@ export interface SubRecipe {
 
   nutritionPer100g: NutritionPer100g;
   allergens: string[];
+  /**
+   * Allergens a chef added by hand (a shared fryer, an uncosted garnish).
+   * Always also in `allergens`, which is these and what the lines bring; kept
+   * apart so a re-cost from the lines cannot drop them (0178).
+   */
+  declaredAllergens?: string[];
   /** Inherited from the lines by the database (0171); never authored here. */
   mayContain: string[];
 
@@ -161,6 +167,12 @@ export interface Recipe {
 
   nutritionPerPortion: NutritionPer100g;
   allergens: string[];
+  /**
+   * Allergens a chef added by hand (a shared fryer, an uncosted garnish).
+   * Always also in `allergens`, which is these and what the lines bring; kept
+   * apart so a re-cost from the lines cannot drop them (0178).
+   */
+  declaredAllergens?: string[];
   /** Inherited from the lines by the database (0171); never authored here. */
   mayContain: string[];
   dietaryFlags: {
