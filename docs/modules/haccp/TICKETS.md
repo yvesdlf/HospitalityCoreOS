@@ -27,8 +27,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `HAC-003 Readings and pass-fail: done`
 - Evidence: migration 0156 decides the breach in the database from the form's limits on every insert and edit (it can turn a breach on, never off); 0035 enforce_haccp_breach then refuses it without a corrective action. supabase/tests/95_the_breach_is_decided_here.sql: a client sending breach=false for 9 °C is refused, then stored as a breach with the reading named, opens a request, edits cannot launder it; dropping the trigger turns 4 checks red.
 
-## [ ] HAC-004 Corrective action verification
-- Priority: P1 | Size: S | Status: not started
+## [x] HAC-004 Corrective action verification
+- Priority: P1 | Size: S | Status: done (0184: recorder and verifier stamped by the database, verifier differs, once, verified record closed, readings never edited)
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Verifier differs from recorder (SOD)
 - Tests: unit tests; RLS tests if a table is touched

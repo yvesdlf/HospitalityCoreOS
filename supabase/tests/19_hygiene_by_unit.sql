@@ -129,10 +129,13 @@ select t.expect_value($$
   select count(*)::text from requests where title like 'Hygiene breach%'$$,
   'and no second request is opened for the same failure', '1');
 
+-- Countersigned by somebody other than the recorder (0184).
+select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
 select t.expect_rows($$
-  update haccp_records set verified_by_email='chef@test.local', verified_at=now()
+  update haccp_records set verified_by_email='owner@test.local', verified_at=now()
    where breach_detail='T-rinse never got above 54'$$,
   'nor when it is verified', 1);
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.expect_value($$
   select count(*)::text from requests where title like 'Hygiene breach%'$$,
   'still one', '1');

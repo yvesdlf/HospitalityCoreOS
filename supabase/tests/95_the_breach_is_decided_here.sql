@@ -94,23 +94,21 @@ select t.expect_value($$
 
 select '── breach: an edit cannot launder a reading ─────────────────────';
 
-select t.expect_rows($$
+-- Since 0184 a reading cannot be edited at all, which is the stronger form of
+-- this rule: before it, an edit to an out-of-limit value was re-judged and
+-- became a breach, and these checks asserted that.
+select t.expect_refused($$
   update haccp_records set values='{"Walk-in": "12"}'::jsonb, corrective_action='T-binned'
    where form_id=(select id from haccp_forms where code='T-HAC3') and covers_date=current_date - 2$$,
-  'a clean record edited to an out-of-limit reading', 1);
-select t.expect_value($$
-  select breach::text from haccp_records r join haccp_forms f on f.id=r.form_id
-   where f.code='T-HAC3' and r.covers_date=current_date - 2$$,
-  'becomes a breach', 'true');
-
-select t.expect_rows($$
+  'a recorded reading is not edited, in or out of limits', 'cannot be changed');
+select t.expect_refused($$
   update haccp_records set breach=false
-   where form_id=(select id from haccp_forms where code='T-HAC3') and covers_date=current_date - 2$$,
-  'setting breach back to false', 1);
+   where form_id=(select id from haccp_forms where code='T-HAC3') and covers_date=current_date - 4$$,
+  'nor is a breach set back to false', 'cannot be changed');
 select t.expect_value($$
   select breach::text from haccp_records r join haccp_forms f on f.id=r.form_id
-   where f.code='T-HAC3' and r.covers_date=current_date - 2$$,
-  'does not clear it while the reading is still out of limits', 'true');
+   where f.code='T-HAC3' and r.covers_date=current_date - 4$$,
+  'so it stays a breach', 'true');
 
 select t.expect_refused($$
   insert into haccp_records (form_id, covers_date, values, corrective_action, completed_by_email)
