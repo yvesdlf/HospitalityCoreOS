@@ -23,6 +23,8 @@ import { useProductStore } from "@/stores/product-store";
 import { useRecipeStore } from "@/stores/recipe-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { saveWorkbookWrites } from "@/stores/workbook-import";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { ImportHistory } from "./import-history";
 
 const PREVIEW_ROWS = 12;
 
@@ -35,6 +37,7 @@ export function WorkbookImportDialog() {
   const [filename, setFilename] = useState("");
   const [reading, setReading] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [saves, setSaves] = useState(0);
 
   const writes = useMemo(
     () => (plan ? planWorkbookWrites(plan, { products, subRecipes, recipes }, { currency: venue().currency, taxPercent: DEFAULT_TAX_PERCENT }) : null),
@@ -77,9 +80,9 @@ export function WorkbookImportDialog() {
     if (!writes) return;
     setProgress({ done: 0, total: 0 });
     try {
-      const r = await saveWorkbookWrites(writes, (done, total) => setProgress({ done, total }));
+      const r = await saveWorkbookWrites(writes, (done, total) => setProgress({ done, total }), filename);
       toast.success(`${r.products} products, ${r.subRecipes} preparations and ${r.recipes} dishes created`, {
-        description: "Dishes and preparations are NEW, products are PENDING, and every product's allergens are marked to check against the label.",
+        description: "Dishes and preparations are NEW, products are PENDING, and every product's allergens are marked to check against the label. Recent imports below can be undone.",
       });
       reset();
     } catch (err) {
@@ -88,6 +91,7 @@ export function WorkbookImportDialog() {
       });
     } finally {
       setProgress(null);
+      setSaves((n) => n + 1);
     }
   }
 
@@ -110,6 +114,7 @@ export function WorkbookImportDialog() {
         <FileSpreadsheet className="mr-1 size-4" aria-hidden="true" />
         {reading ? "Reading…" : "Import workbook"}
       </Button>
+      {isSupabaseConfigured && !plan && <ImportHistory refreshKey={saves} />}
 
       {plan && writes && (
         <div className="mt-4 rounded-lg border p-4">
