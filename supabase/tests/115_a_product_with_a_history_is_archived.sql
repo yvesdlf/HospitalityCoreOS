@@ -14,6 +14,7 @@ insert into stock_movements (org_id, product_id, kind, quantity, unit, unit_cost
 values (:'demo', 'b0000000-0000-4000-8000-000000115001', 'COUNT', 500, 'g', 2, 'T-115 opening count');
 
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+set local role authenticated;
 
 select '── a product with a history cannot be deleted ─────────────────────';
 

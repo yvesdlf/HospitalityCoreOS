@@ -27,6 +27,7 @@ values (:'demo', 'b0000000-0000-4000-8000-000000116010', 'COUNT', 100, 'g', 1, '
 update recipes set status = 'PENDING' where id = 'b0000000-0000-4000-8000-000000116002';
 
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+set local role authenticated;
 
 select '── a dish with a history cannot be deleted ────────────────────────';
 
