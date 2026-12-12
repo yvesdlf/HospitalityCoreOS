@@ -64,6 +64,14 @@ as $$
 declare
   dropped text[] := '{}';
 begin
+  -- Nearly every write in a cascade is to a card nobody declared anything
+  -- on: nothing to merge, and the allergens are normalised by their own
+  -- trigger. Returning here keeps the thousand-dish cascade inside its ten
+  -- seconds (supabase/bench).
+  if cardinality(new.declared_allergens) = 0
+     and (tg_op = 'INSERT' or cardinality(old.declared_allergens) = 0) then
+    return new;
+  end if;
   new.declared_allergens := array(
     select distinct public.normalise_allergen(a)
       from unnest(coalesce(new.declared_allergens, '{}')) a
