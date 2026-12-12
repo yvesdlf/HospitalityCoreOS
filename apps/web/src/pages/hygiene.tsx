@@ -12,6 +12,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useMemo, useState } from "react";
+import { useAuthStore } from "@/stores/auth-store";
 import { ClipboardList, TriangleAlert, ShieldCheck, Check, FileUp } from "lucide-react";
 import { toast } from "sonner";
 
@@ -51,6 +52,7 @@ function isOverdue(f: HaccpForm): boolean {
 }
 
 export function HygienePage() {
+  const myEmail = useAuthStore((s) => s.session?.user?.email?.toLowerCase() ?? null);
   const [forms, setForms] = useState<HaccpForm[]>([]);
   const [records, setRecords] = useState<HaccpRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -225,11 +227,22 @@ export function HygienePage() {
                             <span className="inline-flex items-center gap-1 text-xs text-status-success">
                               <ShieldCheck className="size-3" />countersigned
                             </span>
+                          ) : myEmail && r.completedByEmail?.toLowerCase() === myEmail ? (
+                            // The database refuses it too (0184); this only says so first.
+                            <span className="text-xs text-muted-foreground" data-testid="needs-countersign">
+                              Needs someone else to countersign
+                            </span>
                           ) : (
                             <PermissionGate>
                               <Button size="sm" variant="ghost" onClick={async () => {
-                                await verifyHaccpRecord(r.id);
-                                toast.success("Countersigned");
+                                try {
+                                  await verifyHaccpRecord(r.id);
+                                  toast.success("Countersigned");
+                                } catch (err) {
+                                  toast.error("Not countersigned", {
+                                    description: err instanceof Error ? err.message : String(err),
+                                  });
+                                }
                                 await load();
                               }}>
                                 <Check className="size-4" />Verify

@@ -458,11 +458,14 @@ export async function recordHaccp(input: {
 export async function verifyHaccpRecord(id: string): Promise<void> {
   const db = requireSupabase();
   const { data: auth } = await db.auth.getUser();
-  const { error } = await db.from("haccp_records").update({
+  // Who and when are stamped by the database (0184); these are only sent
+  // so the update names the columns it means.
+  const { data, error } = await db.from("haccp_records").update({
     verified_by_email: auth.user?.email ?? null,
     verified_at: new Date().toISOString(),
-  }).eq("id", id);
+  }).eq("id", id).select("id");
   if (error) fail("verifyHaccpRecord", error);
+  if ((data ?? []).length === 0) throw new Error("You may not countersign records in this section.");
 }
 
 // ── Maintenance ─────────────────────────────────────────────────────────────
