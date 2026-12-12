@@ -37,6 +37,7 @@ import {
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { HaccpImportDialog } from "@/components/hygiene/haccp-import-dialog";
+import { CoolingTab } from "@/components/hygiene/cooling-tab";
 import { checkFieldLimits, type HaccpField } from "@/engine/haccp-import";
 import { venueToday } from "@/lib/today";
 
@@ -143,10 +144,15 @@ export function HygienePage() {
             <ClipboardList className="size-4" />All forms ({forms.length})
           </TabsTrigger>
           <TabsTrigger value="records">Records ({records.length})</TabsTrigger>
+          <TabsTrigger value="cooling">Cooling</TabsTrigger>
           <TabsTrigger value="templates">
             <FileUp className="size-4" />Templates
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="cooling" className="mt-4">
+          {isSupabaseConfigured && <CoolingTab />}
+        </TabsContent>
 
         <TabsContent value="due" className="mt-4">
           {loading ? (
