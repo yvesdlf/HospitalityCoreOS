@@ -21,6 +21,7 @@ import {
   createWorkOrder, fetchAssets, fetchWorkOrders, type AssetRow, type WorkOrderRow,
 } from "@/data/repository";
 import { assetUrl } from "@/lib/qr";
+import { venueToday } from "@/lib/today";
 
 export function AssetPage() {
   const { id = "" } = useParams();
@@ -52,6 +53,10 @@ export function AssetPage() {
     );
   }
 
+  // The owner is told at 90, 30 and 7 days (0193); the page says it too, so
+  // whoever is about to raise a repair knows a claim may still be possible.
+  const warrantyDays = asset.warrantyUntil
+    ? Math.round((Date.parse(asset.warrantyUntil) - Date.parse(venueToday())) / 86_400_000) : null;
   const open = jobs.filter((w) => !["COMPLETED", "VERIFIED", "CANCELLED"].includes(w.status));
   const closed = jobs.filter((w) => !open.includes(w));
 
@@ -112,7 +117,14 @@ export function AssetPage() {
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
             <dt className="text-muted-foreground">Faults this year</dt><dd>{asset.jobsYear}</dd>
             <dt className="text-muted-foreground">Last serviced</dt><dd>{asset.lastServicedAt?.slice(0, 10) ?? "never"}</dd>
-            <dt className="text-muted-foreground">Warranty until</dt><dd>{asset.warrantyUntil ?? "not recorded"}</dd>
+            <dt className="text-muted-foreground">Warranty until</dt>
+            <dd data-testid="asset-warranty">
+              {asset.warrantyUntil ?? "not recorded"}
+              {warrantyDays !== null && warrantyDays >= 0 && warrantyDays <= 90 && (
+                <span className="ml-1 text-status-warning">(ends in {warrantyDays} days)</span>
+              )}
+              {warrantyDays !== null && warrantyDays < 0 && <span className="ml-1 text-muted-foreground">(ended)</span>}
+            </dd>
             <dt className="text-muted-foreground">Status</dt><dd>{asset.status.toLowerCase().replace(/_/g, " ")}</dd>
           </dl>
           {closed.length > 0 && (
