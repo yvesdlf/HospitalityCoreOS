@@ -55,3 +55,39 @@ test("a day is started, staffed and noted, and a summary that could not save is 
     await db.from("daily_logs").delete().eq("on_date", day);
   }
 });
+
+test("the day's covers and sales are pulled from the takings, a correction keeps both numbers, weather is typed", async ({ page }) => {
+  test.skip(!(URL && ANON) && !process.env.CI, "needs a local stack");
+  const db = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  expect((await db.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })).error).toBeNull();
+  const { data: takings } = await db.from("daily_takings").select("on_date, covers").order("on_date", { ascending: false }).limit(50);
+  const day = takings![0].on_date as string;
+  const covers = takings!.filter((t) => t.on_date === day).reduce((s, t) => s + (t.covers ?? 0), 0);
+  await db.from("daily_logs").delete().eq("on_date", day);
+
+  try {
+    await page.goto(`/daily-log?date=${day}`);
+    await page.getByRole("button", { name: "Start the log" }).click();
+    await expect(page.getByTestId("figure-covers")).toContainText("Not pulled yet");
+    await page.getByRole("button", { name: "Pull from takings" }).click();
+    await expect(page.getByTestId("figure-covers")).toContainText(`Covers: ${covers}`);
+    await expect(page.getByTestId("figure-covers")).toContainText(`from the takings`);
+    await expect(page.getByTestId("figure-sales")).toContainText("gross");
+
+    await page.getByRole("button", { name: "Correct covers" }).click();
+    await page.getByLabel("Covers you stand behind").fill(String(covers + 15));
+    await expect(page.getByRole("button", { name: "Save correction" })).toBeDisabled();
+    await page.getByLabel("Why it differs").fill("A party of 15 paid through the bar");
+    await page.getByRole("button", { name: "Save correction" }).click();
+    await expect(page.getByTestId("figure-covers"))
+      .toContainText(`${covers + 15} (the takings said ${covers}: A party of 15 paid through the bar)`);
+
+    await page.getByLabel("Conditions").fill("Heavy rain");
+    await page.getByLabel("High °C").fill("24");
+    await page.getByRole("button", { name: "Record weather" }).click();
+    await expect(page.getByTestId("figure-weather")).toContainText("Heavy rain, high 24 °C");
+    await expect(page.getByTestId("figure-weather")).toContainText("typed in");
+  } finally {
+    await db.from("daily_logs").delete().eq("on_date", day);
+  }
+});

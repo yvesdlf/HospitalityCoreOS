@@ -45,3 +45,41 @@ export function saveStateLabel(s: SaveState): string {
     case "locked": return "Submitted and locked";
   }
 }
+
+// ── The day's figures (LOG-004) ─────────────────────────────────────────────
+
+export type PullKind = "SALES" | "COVERS" | "WEATHER";
+
+export interface Pull {
+  id: string;
+  kind: PullKind;
+  source: string;
+  takenAt: string;
+  takenByEmail: string | null;
+  payload: Record<string, unknown>;
+  overrideValue: number | null;
+  overrideReason: string | null;
+}
+
+/** The newest pull of each kind. Older ones stay in the table, beside it. */
+export function latestByKind(pulls: Pull[]): Partial<Record<PullKind, Pull>> {
+  const out: Partial<Record<PullKind, Pull>> = {};
+  for (const p of pulls) {
+    const seen = out[p.kind];
+    if (!seen || Date.parse(p.takenAt) > Date.parse(seen.takenAt)) out[p.kind] = p;
+  }
+  return out;
+}
+
+/**
+ * Covers as the log states them. With an override, both numbers, because
+ * the spec says so and because "97" alone hides that the till said 80.
+ * Unknown is said as unknown: a day with no takings is not an empty room.
+ */
+export function coversLine(p: Pull | undefined): string {
+  if (!p) return "Not pulled yet";
+  const pulled = p.payload.covers;
+  const till = pulled === null || pulled === undefined ? "unknown" : String(pulled);
+  if (p.overrideValue === null) return till === "unknown" ? "Unknown: no covers were recorded in the takings" : till;
+  return `${p.overrideValue} (the takings said ${till}: ${p.overrideReason})`;
+}

@@ -8,6 +8,7 @@
 
 import { requireSupabase } from "@/lib/supabase";
 import { fail } from "./_shared";
+import type { Pull } from "@/engine/daily-log";
 
 export type DailyLogStatus = "DRAFT" | "SUBMITTED";
 
@@ -125,4 +126,43 @@ export async function updateDailyLogNote(id: string, body: string): Promise<void
 export async function deleteDailyLogNote(id: string): Promise<void> {
   const { error } = await requireSupabase().from("daily_log_notes").delete().eq("id", id);
   if (error) fail("deleteDailyLogNote", error);
+}
+
+// ── The day's figures (0200, LOG-004) ───────────────────────────────────────
+
+
+export async function fetchDailyLogPulls(logId: string): Promise<Pull[]> {
+  // Sales rows a reader may not see are not sent (0199's policy), so nothing here filters.
+  const { data, error } = await requireSupabase().from("daily_log_data_pulls").select("*")
+    .eq("log_id", logId).order("taken_at", { ascending: false });
+  if (error) fail("fetchDailyLogPulls", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, kind: r.kind, source: r.source, takenAt: r.taken_at, takenByEmail: r.taken_by_email ?? null,
+    payload: r.payload ?? {}, overrideValue: r.override_value === null ? null : Number(r.override_value),
+    overrideReason: r.override_reason ?? null,
+  }));
+}
+
+/** Covers, and sales where the caller may see them. Returns which kinds were pulled. */
+export async function pullDailyLogFigures(logId: string): Promise<string[]> {
+  const { data, error } = await requireSupabase().rpc("pull_daily_log_figures", { p_log: logId });
+  if (error) fail("pullDailyLogFigures", error);
+  return (data ?? []) as string[];
+}
+
+/** A correction is a new pull carrying the takings' figures and the manager's, never an edit. */
+export async function correctDailyLogCovers(logId: string, from: Pull | undefined, value: number, reason: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_data_pulls").insert({
+    log_id: logId, kind: "COVERS", source: from?.source ?? "manual", payload: from?.payload ?? { covers: null },
+    override_value: value, override_reason: reason.trim(),
+  });
+  if (error) fail("correctDailyLogCovers", error);
+}
+
+export async function recordDailyLogWeather(logId: string, w: { conditions: string; highC: number | null; lowC: number | null }): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_data_pulls").insert({
+    log_id: logId, kind: "WEATHER", source: "manual",
+    payload: { conditions: w.conditions.trim(), high_c: w.highC, low_c: w.lowC },
+  });
+  if (error) fail("recordDailyLogWeather", error);
 }
