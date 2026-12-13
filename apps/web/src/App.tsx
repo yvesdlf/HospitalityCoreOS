@@ -11,6 +11,8 @@ import { LoginPage } from "@/pages/login";
 import { useAuthStore, useIsAuthenticated } from "@/stores/auth-store";
 import { fetchMyProfile, type MyProfile } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { mfaState, type MfaState } from "@/data/mfa";
+import { ChallengeScreen, RequiredEnrolmentScreen } from "@/components/auth/two-step";
 
 /*
  * Secondary routes load on demand.
@@ -66,6 +68,25 @@ export function App() {
   const organizations = useAuthStore((s) => s.organizations);
   const session = useAuthStore((s) => s.session);
   const authenticated = useIsAuthenticated();
+  const activeOrgId = useAuthStore((s) => s.activeOrg?.id ?? null);
+
+  /*
+   * The second step (IAM-009). Asked after every sign-in and venue switch:
+   * somebody with an authenticator app is asked for its code, and an owner or
+   * admin whose venue now requires one and who has none is sent to set it up.
+   * The database holds the rule (0204); if this check fails, the app opens
+   * and the database still refuses what it must.
+   */
+  const [mfa, setMfa] = useState<MfaState | undefined>(isSupabaseConfigured ? undefined : "ok");
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    if (!session) { setMfa(undefined); return; }
+    let cancelled = false;
+    void mfaState(activeOrgId)
+      .then((s) => { if (!cancelled) setMfa(s); })
+      .catch(() => { if (!cancelled) setMfa("ok"); });
+    return () => { cancelled = true; };
+  }, [session, activeOrgId]);
 
   /*
    * Which application is this?
@@ -116,8 +137,11 @@ export function App() {
     return <LoginPage />;
   }
 
+  if (mfa === "challenge") return <ChallengeScreen />;
+  if (mfa === "enrol") return <RequiredEnrolmentScreen />;
+
   // Waiting on the answer, not on the data behind it.
-  if (profile === undefined) {
+  if (profile === undefined || mfa === undefined) {
     return (
       <div className="flex min-h-svh items-center justify-center">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />

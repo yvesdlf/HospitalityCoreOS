@@ -211,3 +211,20 @@ Other rules:
 - The checks run in the supervisor's browser, over records they can already read. Nothing goes to a server or a model.
 - Accepting a flag doesn't change the record; any follow-up happens where the record lives.
 Correction, same day: the count checks read stocktake lines, not COUNT stock movements. A COUNT movement holds the correction a count made (counted minus expected), so "below zero" fired on every ordinary shortfall. The table already refuses a counted quantity below zero, so that check was replaced: a count more than ten times off the expected quantity, either way, which is usually a unit typed wrong.
+
+## 2026-12-13 IAM-009: two-step sign-in for owners and admins (decided on yves's behalf, auth: awaiting yves's sign-off)
+
+What is enforced (0204), and where:
+- **Who:** owners and admins of a venue must confirm their sign-in with an authenticator app (TOTP, through Supabase Auth). Chefs, cooks and viewers may add one and are never made to.
+- **What happens without it:** past the venue's deadline, an owner or admin signed in with a password alone can still open the app and read what their sections allow, so they can set the second step up. They cannot write anything. Every section is at most READ, auth_can_write, auth_is_owner and auth_is_admin say no, and membership and invitations refuse by trigger. The database holds this rule, not the screen. The screen sends them to a set-up page first.
+- **Grace:** each venue gets fourteen days, `organizations.mfa_required_from`. That counts from creation for a new venue, and from this migration for existing ones, so a deploy locks nobody out. An owner may bring the date forward, never put it back. Otherwise the person the rule is for could switch it off the day before.
+- **Read-only lists:** three lists only owners and admins read (privacy actions, report schedules, the permission log) stay hidden until the second step. Their read policies ask the same question as the writes. I accepted that rather than split the function.
+
+Open, and awaiting sign-off:
+- **A sole owner who loses their only device.** Nobody in the venue can remove the factor. The prompt says to contact support, and support would remove it through the Supabase dashboard after checking identity. The settings card tells people to add a second device. There are no recovery codes yet, because Supabase Auth has none for TOTP and building our own is its own ticket.
+- **Hosted setup:** the hosted project needs TOTP switched on under Authentication > Multi-factor before this ships, or every owner hits a set-up screen that cannot work after fourteen days.
+
+Sign in with Apple:
+- **Prepared, not live.** The button shows only when `VITE_AUTH_APPLE=on`, and the provider is commented out in `supabase/config.toml`. Apple's team id, Services ID and key belong in the hosted project's settings, never in the repository.
+- **What a first sign-in does:** a first Apple sign-in carries no venue name, so `handle_new_user` (0078) names the venue after the part of the email before the @. If the person hides their email from Apple, that is a relay address, so the venue gets a meaningless name until they rename it. That needs checking against a real Apple account once keys exist.
+- **Status:** IAM-009 stays in progress until then.
