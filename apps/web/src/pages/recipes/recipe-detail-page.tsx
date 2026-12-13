@@ -76,7 +76,7 @@ function RecipeDetailForm() {
   const getSubRecipe = useSubRecipeStore((s) => s.getById);
   const allProducts = useProductStore((s) => s.products);
   const allSubRecipes = useSubRecipeStore((s) => s.subRecipes);
-  const [restored, setRestored] = useState<{ versionNo: number; nextNo: number } | null>(null);
+  const [restored, setRestored] = useState<{ versionNo: number; nextNo: number; leftOut: number } | null>(null);
 
 
   const loaded = useCatalogueLoaded();
@@ -266,7 +266,7 @@ function RecipeDetailForm() {
 
   return (
     <div>
-      {restored && <RestoredBanner versionNo={restored.versionNo} nextNo={restored.nextNo} />}
+      {restored && <RestoredBanner versionNo={restored.versionNo} nextNo={restored.nextNo} leftOut={restored.leftOut} />}
       <PageHeader title={isNew ? "New Recipe" : name || "Edit Recipe"}>
         {/* Only for a saved recipe: there is nothing to format until it
             exists. */}
@@ -503,7 +503,7 @@ function RecipeDetailForm() {
           {!isNew && id && existing && (
             <VersionCompare entity="recipes" entityId={id} extra={(from, to, latest) => (
               <RestoreVersionButton from={from} to={to} latest={latest} onRestore={(v) => {
-                const old = recipeFromVersion(v.snapshot, existing, allProducts, allSubRecipes);
+                const { recipe: old, leftOut } = recipeFromVersion(v.snapshot, existing, allProducts, allSubRecipes);
                 setName(old.name);
                 setCategory(old.category);
                 setYieldQty(old.portion.yieldQty);
@@ -515,7 +515,7 @@ function RecipeDetailForm() {
                 setLines(old.ingredientLines);
                 setPreparation(old.preparation ?? EMPTY_PREPARATION);
                 setDeclaredAllergens(old.declaredAllergens ?? []);
-                setRestored({ versionNo: v.versionNo, nextNo: latest.versionNo + 1 });
+                setRestored({ versionNo: v.versionNo, nextNo: latest.versionNo + 1, leftOut });
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }} />
             )} />

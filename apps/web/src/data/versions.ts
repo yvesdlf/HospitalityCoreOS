@@ -40,14 +40,23 @@ export async function fetchVersions(entity: VersionedEntity, entityId: string): 
 
 export function recipeFromVersion(
   snapshot: Snapshot, current: Recipe, products: Product[], subRecipes: SubRecipe[],
-): Recipe {
+): { recipe: Recipe; leftOut: number } {
+  const productById = new Map(products.map((p) => [p.id, p]));
+  const subRecipeById = new Map(subRecipes.map((s) => [s.id, s]));
   const old = recipeFromRow({ ...snapshot, recipe_lines: Array.isArray(snapshot.lines) ? snapshot.lines : [] });
-  const merged: Recipe = { ...old, id: current.id, status: current.status, version: current.version };
-  return recalculateRecipe(
-    merged,
-    new Map(products.map((p) => [p.id, p])),
-    new Map(subRecipes.map((s) => [s.id, s])),
-  );
+  /*
+   * A line whose ingredient has since been deleted cannot come back. The save
+   * replaces the lines by deleting them and inserting the new set, so one
+   * line the database refuses would leave the dish with none. It is left out
+   * and counted, and the banner says how many.
+   */
+  const lines = old.ingredientLines.filter((l) =>
+    l.subRecipeId ? subRecipeById.has(l.subRecipeId) : l.productId ? productById.has(l.productId) : false);
+  const merged: Recipe = { ...old, ingredientLines: lines, id: current.id, status: current.status, version: current.version };
+  return {
+    recipe: recalculateRecipe(merged, productById, subRecipeById),
+    leftOut: old.ingredientLines.length - lines.length,
+  };
 }
 
 export function productFromVersion(snapshot: Snapshot, current: Product): Product {
