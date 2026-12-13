@@ -13,6 +13,10 @@
 begin;
 select set_config('hcos.change_reason', 'T-126', true);
 update organizations set timezone = 'UTC' where name = 'Demo Kitchen';
+-- The hourly job writes the live database's tasks for today, and this
+-- year's annual sheets cover 4 March too: start from none, or the counts
+-- depend on whether the job has run since the database was built.
+delete from haccp_tasks where org_id = (select id from organizations where name = 'Demo Kitchen');
 
 select t.expect_value($$select string_agg(name || ' ' || to_char(starts_at, 'HH24:MI') || '-' || to_char(ends_at, 'HH24:MI'), ', ' order by starts_at)
                           from haccp_shifts where org_id = (select id from organizations where name = 'Demo Kitchen')$$,
