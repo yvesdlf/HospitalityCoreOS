@@ -37,7 +37,13 @@ import { useRecipeStore } from "@/stores/recipe-store";
 import { useProductStore } from "@/stores/product-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { findUnverifiedAllergens } from "@/engine/allergen-review";
-import { ALLERGEN_SUBSTANCES, resolveAllergens } from "@/lib/allergens";
+import { byAllergen, matrixRows, type MatrixScope } from "@/engine/allergen-matrix";
+import { ALLERGEN_SUBSTANCES } from "@/lib/allergens";
+import { useAuthStore } from "@/stores/auth-store";
+import { PermissionGate } from "@/components/shared/permission-gate";
+import { markMatrixIssued } from "@/data/allergen-matrix";
+import { venueToday } from "@/lib/today";
+import { toast } from "sonner";
 import { toCsv, downloadCsv, datedFilename } from "@/lib/csv";
 import { AllergenGlyph } from "@/components/shared/allergen-glyph";
 import { MatrixIssueBanner } from "@/components/allergens/matrix-issue-banner";
@@ -47,34 +53,33 @@ export function AllergenMatrixPage() {
   const recipes = useRecipeStore((s) => s.recipes);
   const products = useProductStore((s) => s.products);
   const subRecipes = useSubRecipeStore((s) => s.subRecipes);
+  const venueName = useAuthStore((s) => s.activeOrg?.name) ?? "";
   const [search, setSearch] = useState("");
+  // The printed matrix is a menu document: dishes a guest can order, unless
+  // somebody asks for every dish (engine/allergen-matrix.ts says why).
+  const [scope, setScope] = useState<MatrixScope>("menu");
+  const [view, setView] = useState<"dish" | "allergen">("dish");
 
   const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return recipes
-      .filter((r) => !q || r.name.toLowerCase().includes(q) || r.category.toLowerCase().includes(q))
-      .map((recipe) => {
-        // Resolved rather than compared raw: a product declaring "dairy" and
-        // one declaring MILK must land in the same column.
-        const resolved = resolveAllergens(recipe.allergens);
-        return {
-          recipe,
-          ids: new Set(resolved.filter((r) => r.known).map((r) => r.definition.id)),
-          // Kept visible rather than dropped — an allergen we cannot map is
-          // still an allergen, and it has no column to sit in.
-          unmapped: resolved.filter((r) => !r.known).map((r) => r.raw),
-          unverified: findUnverifiedAllergens(recipe.ingredientLines, {
-            products,
-            subRecipes,
-          }).length,
-        };
-      })
-      .sort(
-        (a, b) =>
-          a.recipe.category.localeCompare(b.recipe.category) ||
-          a.recipe.name.localeCompare(b.recipe.name),
-      );
-  }, [recipes, products, subRecipes, search]);
+    return matrixRows(recipes, scope, search).map((row) => ({
+      ...row,
+      ids: row.contains,
+      unverified: findUnverifiedAllergens(row.recipe.ingredientLines, {
+        products,
+        subRecipes,
+      }).length,
+    }));
+  }, [recipes, products, subRecipes, search, scope]);
+  const blocks = useMemo(() => byAllergen(rows), [rows]);
+
+  async function printAndIssue() {
+    try {
+      await markMatrixIssued();
+      window.print();
+    } catch (err) {
+      toast.error("Not marked as issued", { description: err instanceof Error ? err.message : String(err) });
+    }
+  }
 
   const unverifiedTotal = rows.filter((r) => r.unverified > 0).length;
 
@@ -93,10 +98,10 @@ export function AllergenMatrixPage() {
       toCsv(
         ["Dish", "Category", ...ALLERGEN_SUBSTANCES.map((a) => a.name),
          "Also declared", "Ingredients to verify"],
-        rows.map(({ recipe, ids, unmapped, unverified }) => [
+        rows.map(({ recipe, ids, mayContain, unmapped, unverified }) => [
           recipe.name,
           recipe.category,
-          ...ALLERGEN_SUBSTANCES.map((a) => (ids.has(a.id) ? "Yes" : "")),
+          ...ALLERGEN_SUBSTANCES.map((a) => (ids.has(a.id) ? "Yes" : mayContain.has(a.id) ? "May contain" : "")),
           unmapped.join("; "),
           unverified,
         ]),
@@ -106,9 +111,25 @@ export function AllergenMatrixPage() {
 
   return (
     <div>
+      {/* On paper, the page header and toolbars are gone; this says whose
+          matrix it is, how current, and what it covers. Branding (logo,
+          colours) waits for the branding module, which is on hold. */}
+      {/* A div, not a <header>: the print stylesheet hides the app's header
+          by element, and took this one with it on the first run. */}
+      <div className="mb-4 hidden print:block" data-testid="matrix-print-header">
+        <h1 className="text-xl font-semibold">{venueName} · Allergen information</h1>
+        <p className="text-sm">
+          Printed {venueToday()} · {rows.length} {scope === "menu" ? "dishes on the menu" : "dishes, including some not on the menu"}
+          {" "}· the fourteen allergens of EU FIC 1169/2011, Annex II.
+        </p>
+        <p className="text-sm">
+          Re-issue this sheet whenever a dish's allergens change. If in doubt, ask the kitchen before serving.
+        </p>
+      </div>
+
       <PageHeader
         title="Allergen matrix"
-        description={`${rows.length} dishes against the regulated fourteen (EU FIC 1169/2011)`}
+        description={`${rows.length} ${scope === "menu" ? "dishes on the menu" : "dishes"} against the regulated fourteen (EU FIC 1169/2011)`}
       >
         <Button
           variant="outline"
@@ -120,8 +141,16 @@ export function AllergenMatrixPage() {
         </Button>
         <Button variant="outline" onClick={() => window.print()}>
           <Printer className="mr-1 size-4" aria-hidden="true" />
-          Print
+          Print or save as PDF
         </Button>
+        {isSupabaseConfigured && scope === "menu" && (
+          <PermissionGate>
+            <Button onClick={printAndIssue}>
+              <Printer className="mr-1 size-4" aria-hidden="true" />
+              Print and mark as issued
+            </Button>
+          </PermissionGate>
+        )}
       </PageHeader>
 
       {isSupabaseConfigured && <MatrixIssueBanner />}
@@ -152,15 +181,46 @@ export function AllergenMatrixPage() {
         </div>
       )}
 
-      <div className="mb-4 max-w-xs print:hidden">
+      <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <Input
           placeholder="Search dishes or categories..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search the matrix"
+          className="max-w-xs"
         />
+        <select aria-label="Which dishes" className="h-9 rounded-md border bg-transparent px-2 text-sm"
+          value={scope} onChange={(e) => setScope(e.target.value as MatrixScope)}>
+          <option value="menu">On the menu</option>
+          <option value="all">All dishes, drafts and discontinued too</option>
+        </select>
+        <select aria-label="Layout" className="h-9 rounded-md border bg-transparent px-2 text-sm"
+          value={view} onChange={(e) => setView(e.target.value as "dish" | "allergen")}>
+          <option value="dish">By dish</option>
+          <option value="allergen">By allergen</option>
+        </select>
       </div>
 
+      {view === "allergen" ? (
+        <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2" data-testid="matrix-by-allergen">
+          {blocks.map((b) => (
+            <section key={b.id} className="break-inside-avoid rounded-lg border p-3" aria-labelledby={`blk-${b.id}`}>
+              <h2 id={`blk-${b.id}`} className="flex items-center gap-2 text-sm font-medium">
+                <AllergenGlyph id={b.id} className="size-4" />
+                {b.name}
+              </h2>
+              <p className="mt-1 text-sm">
+                <span className="font-medium">Contains: </span>
+                {b.contains.length === 0 ? <span className="text-muted-foreground">no dish declares it</span> : b.contains.join(", ")}
+              </p>
+              {b.mayContain.length > 0 && (
+                <p className="mt-1 text-sm"><span className="font-medium">May contain: </span>{b.mayContain.join(", ")}</p>
+              )}
+            </section>
+          ))}
+        </div>
+      ) : (
+      <div className="print-landscape">
       <Table>
         <TableHeader>
           <TableRow>
@@ -195,7 +255,7 @@ export function AllergenMatrixPage() {
               No dishes match.
             </TableCell>
           ) : (
-            rows.map(({ recipe, ids, unmapped, unverified }) => (
+            rows.map(({ recipe, ids, mayContain, unmapped, unverified }) => (
               <TableRow key={recipe.id}>
                 <TableCell className="font-medium">
                   <Link
@@ -211,8 +271,9 @@ export function AllergenMatrixPage() {
 
                 {ALLERGEN_SUBSTANCES.map((a) => {
                   const present = ids.has(a.id);
+                  const may = mayContain.has(a.id);
                   return (
-                    <TableCell key={a.id} className="text-center">
+                    <TableCell key={a.id} className="text-center" data-testid={may ? "cell-may" : undefined}>
                       {/*
                         Text, not a coloured dot. A printed grid is often
                         photocopied in black and white, and §4 forbids meaning
@@ -222,13 +283,16 @@ export function AllergenMatrixPage() {
                       */}
                       {present ? (
                         <AllergenGlyph id={a.id} className="mx-auto size-4 text-status-danger" />
+                      ) : may ? (
+                        // Written, not a lighter icon: a photocopy loses shades.
+                        <span aria-hidden="true" className="text-[10px] font-medium uppercase">may</span>
                       ) : (
                         <span aria-hidden="true" className="text-muted-foreground">
                           –
                         </span>
                       )}
                       <span className="sr-only">
-                        {present ? `Contains ${a.name}` : `No ${a.name} declared`}
+                        {present ? `Contains ${a.name}` : may ? `May contain ${a.name}` : `No ${a.name} declared`}
                       </span>
                     </TableCell>
                   );
@@ -251,6 +315,8 @@ export function AllergenMatrixPage() {
           )}
         </TableBody>
       </Table>
+      </div>
+      )}
 
       {/* The key. Appendix G requires the full name to be reachable in the
           same view as the code — including on paper, where a tooltip is not. */}
@@ -273,7 +339,8 @@ export function AllergenMatrixPage() {
           ))}
         </dl>
         <p className="mt-4 text-xs text-muted-foreground">
-          An allergen icon means the dish contains it; – means not declared. Allergens are inherited from ingredients
+          An allergen icon means the dish contains it; MAY means the kitchen cannot rule out traces
+          (precautionary, not an ingredient); – means not declared. Allergens are inherited from ingredients
           and preparations. A blank cell means nothing was declared, which is
           not the same as having been checked.
         </p>

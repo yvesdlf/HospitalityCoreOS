@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `ALG-004 Allergen filter and badges: done`
 
-## [ ] ALG-005 Menu matrix PDF
-- Priority: P1 | Size: M | Status: not started
+## [x] ALG-005 Menu matrix PDF
+- Priority: P1 | Size: M | Status: done, except branding (on hold): menu dishes by default, may-contain shown, by-allergen layout, print header, landscape, print-and-issue
 - Depends on: products, recipes
 - Acceptance: Dishes by allergens, branded
 - Tests: unit tests; RLS tests if a table is touched
