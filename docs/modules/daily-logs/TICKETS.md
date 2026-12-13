@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-001 Audit and reuse map: done`
 
-## [ ] LOG-002 Schema and RLS
-- Priority: P1 | Size: L | Status: not started
+## [x] LOG-002 Schema and RLS
+- Priority: P1 | Size: L | Status: done, data model awaiting yves's sign-off (0199; built under the standing instruction to decide on their behalf)
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Tables, policies, tests; STOP for approval
 - Tests: unit tests; RLS tests if a table is touched

@@ -156,3 +156,13 @@ Decided on yves's behalf.
 - **Handovers are shown in the log, not copied into it.**
 - **Permissions:** a new `DAILY_LOG` section, plus REVENUE read on sales rows enforced in RLS. Not under HANDOVER, because the log carries a manager's notes about staff and guests.
 - **Weather:** typed by hand until a provider's commercial licence is checked under INT-008. That choice is left open because it is a licence question, not a technical one.
+
+## 2026-12-13: daily log data model applied before sign-off (LOG-002). Decided on yves's behalf
+
+- **Why it went ahead:** the spec says to stop for approval of the data model. yves's later standing instruction was to keep building without approvals.
+- **Reviewable on its own:** it is applied locally only, in its own PR (0199), so it can be reviewed separately.
+- **What would change if the model is rejected:** 0199, plus the thin LOG-003 to LOG-007 layers on top of it.
+- **Choices worth a second look:**
+  - DAILY_LOG is seeded by role, so a VIEWER can read the log.
+  - Pulls can be deleted while the log is a draft.
+  - A follow-up may point at nothing, as a plain note.
