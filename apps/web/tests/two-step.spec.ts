@@ -24,6 +24,8 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test("an owner past the venue's deadline must set up a second step, and is asked for it at every sign-in", async ({ page }) => {
   test.skip(!(URL && ANON) && !process.env.CI, "needs a local stack");
+  // It waits for the next 30-second code window once, on purpose.
+  test.setTimeout(120_000);
   const email = `t-two-step-${Date.now()}@test.local`;
   const password = "t-two-step-password-1";
   const db = createClient(URL!, ANON!, { auth: { persistSession: false } });

@@ -60,6 +60,12 @@ select t.expect_refused($$update organization_members set role = 'VIEWER'
 select t.expect_refused($$insert into recipes (org_id, name) values ((select id from organizations where name = 'Demo Kitchen'), 'T-137')$$,
   'and an ordinary write is refused', 'edit access');
 
+select t.expect_refused($$select public.set_section_access('a0000000-0000-0000-0000-000000000004', 'ADMIN', 'WRITE', null::uuid, 'T-137 runs the office')$$,
+  'nobody is granted access (Administration is read-only to them now)', 'edit access to Administration');
+select t.expect_refused($$select change_member_role('a0000000-0000-0000-0000-000000000004', 'ADMIN', 'T-137 promoted')$$,
+  'nobody is promoted', 'second step');
+select t.expect_refused($$select invite_member('t-137-sous@test.local', 'CHEF', 'T-137 new sous chef')$$,
+  'nobody is invited through the invitation function either', 'second step');
 select t.expect_refused($$insert into report_schedules (org_id, report_key, cadence, at_hour)
   values ((select id from organizations where name = 'Demo Kitchen'), 'profit', 'DAILY', 7)$$,
   'nor is a weekly report set up to go out', 'second step');
