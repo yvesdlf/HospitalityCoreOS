@@ -26,7 +26,8 @@
 -- A discontinued dish is off the menu and off the matrix; it tells nobody.
 -- ---------------------------------------------------------------------------
 
-alter type public.notification_kind add value if not exists 'ALLERGENS_CHANGED';
+-- The kind is added in 0186: Postgres refuses a new enum value in the
+-- transaction that adds it, and the registry insert below uses it.
 
 insert into public.audited_fields (table_name, column_name, values_withheld)
 values ('recipes', 'allergens', false), ('recipes', 'may_contain', false)

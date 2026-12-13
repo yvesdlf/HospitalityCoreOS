@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// ALG-006: the allergen matrix says when it needs re-issuing (0186)
+// ALG-006: the allergen matrix says when it needs re-issuing (0186, 0187)
 // ---------------------------------------------------------------------------
 // Route-intercepted: an issue is a record that cannot be deleted, so a test
 // that wrote one would change every later run. The notice to the chefs and
