@@ -32,6 +32,46 @@ insert into public.audited_fields (table_name, column_name, values_withheld)
 values ('recipes', 'allergens', false), ('recipes', 'may_contain', false)
 on conflict do nothing;
 
+-- ── who may read which kind ─────────────────────────────────────────────────
+-- notification_section (0083) is a CASE, and every kind not listed in it
+-- falls to PEOPLE. PRICE_MOVED (0094) and PRODUCT_DISCONTINUED (0172) were
+-- added after it and never listed, so a head chef with no People access
+-- (People is staff records and leave) could not read the notice written for
+-- them; this kind would have been the third. A registry, so a migration that
+-- adds a kind inserts a row rather than rewriting the CASE (AGENTS.md §2).
+
+create table public.notification_kind_sections (
+  kind     public.notification_kind primary key,
+  section  text not null references public.app_sections(code),
+  note     text
+);
+alter table public.notification_kind_sections enable row level security;
+grant select on public.notification_kind_sections to authenticated;
+create policy notification_kind_sections_read on public.notification_kind_sections
+  for select to authenticated using (true);
+
+insert into public.notification_kind_sections (kind, section, note) values
+  ('PRICE_MOVED', 'COSTS', 'A price is a cost (0166).'),
+  ('PRODUCT_DISCONTINUED', 'RECIPES', 'About the dishes that use it.'),
+  ('ALLERGENS_CHANGED', 'RECIPES', 'About a dish (0186).');
+
+create or replace function public.notification_section(p_kind public.notification_kind)
+returns text
+language sql
+stable
+set search_path to ''
+as $$
+  select coalesce(
+    (select s.section from public.notification_kind_sections s where s.kind = p_kind),
+    case
+      when p_kind::text in ('REQUISITION_SUBMITTED', 'REQUISITION_DECIDED', 'ORDER_SENT',
+                            'ORDER_ACKNOWLEDGED', 'DELIVERY_RECORDED', 'DELIVERY_SHORT',
+                            'INVOICE_ON_HOLD', 'INVOICE_APPROVED') then 'PURCHASING'
+      when p_kind::text = 'REQUEST_UNANSWERED' then 'REQUESTS'
+      else 'PEOPLE'
+    end);
+$$;
+
 -- ── the notice ──────────────────────────────────────────────────────────────
 
 create or replace function public.allergen_words(codes text[])

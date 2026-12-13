@@ -38,6 +38,20 @@ select t.expect_value($$select count(*)::text || ' ' || max(audience_role::text)
   '1 CHEF Allergens changed on T-Soup-123: now contains milk');
 set local role authenticated;
 
+select '── a chef with no People access still reads it ───────────────────';
+
+reset role;
+insert into member_access (org_id, user_id, section_code, level)
+values ((select id from organizations where name = 'Demo Kitchen'), 'a0000000-0000-0000-0000-000000000003', 'RECIPES', 'READ')
+on conflict (org_id, user_id, section_code) where business_unit_id is null do update set level = 'READ';
+select t.act_as('a0000000-0000-0000-0000-000000000003', 'nobody@test.local');
+set local role authenticated;
+select t.expect_value($$select count(*)::text from notifications where kind = 'ALLERGENS_CHANGED'$$,
+  'somebody who reads recipes and not People sees the notice', '1');
+select t.expect_value($$select notification_section('PRODUCT_DISCONTINUED') || ' ' || notification_section('PRICE_MOVED')$$,
+  'a discontinued product is filed with recipes, a price move with costs', 'RECIPES COSTS');
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+
 select '── the matrix knows it is out of date ────────────────────────────';
 
 select t.expect_value($$select (allergen_matrix_state((select id from organizations where name = 'Demo Kitchen')) ->> 'changed_since_issue')$$,
