@@ -91,7 +91,9 @@ export function auditCsvRows(
 ): string[][] {
   return rows.map((r) => {
     const withheld = r.action === "UPDATE" && r.valuesWithheld;
-    const value = (v: string | null) => (withheld ? "(not recorded)" : neutraliseFormula(v ?? ""));
+    const value = (v: string | null) => (withheld ? "(not recorded)" : (v ?? ""));
+    // Every cell, not only the values: an email's local part may begin with
+    // + - or =, and a field label or a record id is no safer by assumption.
     return [
       r.changedAt,
       label(r.tableName),
@@ -101,6 +103,6 @@ export function auditCsvRows(
       r.action === "UPDATE" ? value(r.oldValue) : "",
       r.action === "UPDATE" ? value(r.newValue) : "",
       r.changedByEmail ?? "(no sign-in recorded)",
-    ];
+    ].map(neutraliseFormula);
   });
 }

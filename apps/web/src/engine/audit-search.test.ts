@@ -26,11 +26,11 @@ describe("audit search — AUD-005", () => {
       action: "UPDATE", fieldName: "bank_account", oldValue: null, newValue: null, valuesWithheld: true, changedByEmail: null };
     const rows = auditCsvRows([
       base,
-      { ...base, tableName: "products", fieldName: "brand", oldValue: "", newValue: "=1+1", valuesWithheld: false, changedByEmail: "chef@x" },
+      { ...base, tableName: "products", fieldName: "brand", oldValue: "", newValue: "=1+1", valuesWithheld: false, changedByEmail: "+chef@x" },
       { ...base, action: "DELETE", fieldName: null, valuesWithheld: false },
     ], (t) => t.toUpperCase(), (_t, f) => `«${f}»`);
     expect(rows[0].slice(3)).toEqual(["Changed", "«bank_account»", "(not recorded)", "(not recorded)", "(no sign-in recorded)"]);
-    expect(rows[1].slice(5)).toEqual(["", "'=1+1", "chef@x"]);
+    expect(rows[1].slice(5)).toEqual(["", "'=1+1", "'+chef@x"]);
     expect(rows[2].slice(3, 7)).toEqual(["Deleted", "", "", ""]);
   });
 });
