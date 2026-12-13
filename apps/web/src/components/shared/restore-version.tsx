@@ -30,13 +30,19 @@ export function RestoreVersionButton({ from, to, latest, onRestore }: {
   );
 }
 
-export function RestoredBanner({ versionNo, nextNo }: { versionNo: number; nextNo: number | null }) {
+export function RestoredBanner({ versionNo, nextNo, leftOut = 0 }: { versionNo: number; nextNo: number | null; leftOut?: number }) {
   return (
     <div role="status" data-testid="restored-banner"
       className="mb-4 rounded-md border border-status-warning/40 bg-status-warning-soft p-3 text-sm">
       v{versionNo}'s content is in the editor, re-costed at today's prices. It is not saved:
       press Save to keep it{nextNo ? ` as v${nextNo}` : ""}, or Back to leave everything as it was.
       Status and prices are not brought back.
+      {leftOut > 0 && (
+        <strong className="mt-1 block">
+          {leftOut === 1 ? "One ingredient" : `${leftOut} ingredients`} of v{versionNo} no longer
+          in the catalogue {leftOut === 1 ? "was" : "were"} left out.
+        </strong>
+      )}
     </div>
   );
 }

@@ -20,15 +20,22 @@ describe("bringing a version back — AUD-004", () => {
   };
 
   it("puts back the old content, re-costed at today's prices", () => {
-    const r = recipeFromVersion(snapshot, current, [lamb, salt], []);
+    const { recipe: r, leftOut } = recipeFromVersion(snapshot, current, [lamb, salt], []);
+    expect(leftOut).toBe(0);
     expect(r.name).toBe("Lamb shank");
     expect(r.ingredientLines.map((l) => `${l.productId} ${l.nettQty} ${l.lineCost}`)).toEqual(["lamb 400 800.00", "salt 10 10.00"]);
     expect(r.pricing.menuPrice).toBe("900.00");
   });
 
   it("keeps today's status and version, so the save is an edit of what is there now", () => {
-    const r = recipeFromVersion(snapshot, current, [lamb, salt], []);
+    const { recipe: r } = recipeFromVersion(snapshot, current, [lamb, salt], []);
     expect([r.status, r.version, r.id]).toEqual(["ACTUAL", 8, "r1"]);
+  });
+
+  it("leaves out a line whose ingredient has since been deleted, and counts it", () => {
+    const { recipe: r, leftOut } = recipeFromVersion(snapshot, current, [lamb], []);
+    expect(leftOut).toBe(1);
+    expect(r.ingredientLines.map((l) => l.productId)).toEqual(["lamb"]);
   });
 
   it("keeps a product's current price: a version holds no costs", () => {
