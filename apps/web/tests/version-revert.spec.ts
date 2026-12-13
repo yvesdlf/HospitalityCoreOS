@@ -86,7 +86,8 @@ test("bringing back an old version and pressing Save stores it as the latest, mi
     const after = await versions();
     // Nothing before the restore was rewritten.
     expect(after.slice(0, before.length)).toEqual(before);
-    test.info().annotations.push({ type: "versions written by one Save", description: String(after.length - before.length) });
+    // One Save is one version (0198). It was three, the middle one a dish with no lines.
+    expect(after.length - before.length).toBe(1);
   } finally {
     await db.from("recipes").delete().eq("id", recipe);
     await db.from("products").delete().eq("id", gone);
