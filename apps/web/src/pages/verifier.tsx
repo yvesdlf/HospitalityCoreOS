@@ -34,7 +34,7 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : String
 const RECORD_PLACE: Record<StoredFlag["recordTable"], { label: string; to: string }> = {
   haccp_records: { label: "Hygiene record", to: "/hygiene" },
   cooling_logs: { label: "Cooling log", to: "/hygiene" },
-  stock_movements: { label: "Stock count", to: "/inventory" },
+  stocktake_lines: { label: "Stock count", to: "/inventory" },
 };
 
 function FlagCard({ flag, canDecide, onDecided }: { flag: StoredFlag; canDecide: boolean; onDecided: () => Promise<void> }) {

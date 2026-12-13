@@ -16,7 +16,7 @@ const reading = (o: Partial<HaccpReading>): HaccpReading => ({
 
 describe("the verifier's rule checks — VER-001", () => {
   it("does nothing while every check is off, which is how a venue starts", () => {
-    expect(runChecks({ readings: [reading({ values: { "Fridge 1": "400" } })], counts: [{ movementId: "m", productId: "p", locationId: null, quantity: -3, occurredAt: "2026-12-13T08:00:00Z" }] }, defaultSettings())).toEqual([]);
+    expect(runChecks({ readings: [reading({ values: { "Fridge 1": "400" } })], counts: [{ lineId: "l", productId: "p", locationId: null, counted: 500, expected: 5, countedAt: "2026-12-13T08:00:00Z" }] }, defaultSettings())).toEqual([]);
   });
 
   it("flags a temperature no probe reads, not one that is merely out of limits", () => {
@@ -62,17 +62,22 @@ describe("the verifier's rule checks — VER-001", () => {
     expect(flags.map((f) => f.recordId)).toEqual(["warms", "backwards"]);
   });
 
-  it("flags a count below zero, and the same shelf counted twice with different answers", () => {
-    const c = (o: Partial<CountEntry>): CountEntry => ({ movementId: "m", productId: "flour", locationId: "dry", quantity: 10, occurredAt: "2026-12-13T08:00:00Z", ...o });
-    expect(runChecks({ counts: [c({ movementId: "neg", quantity: -2 }), c({ movementId: "zero", quantity: 0 })] }, only("COUNT_IMPOSSIBLE"))
-      .map((f) => f.recordId)).toEqual(["neg"]);
+  it("flags a count many times off what was expected, and the same shelf counted twice with different answers", () => {
+    const c = (o: Partial<CountEntry>): CountEntry => ({ lineId: "l", productId: "flour", locationId: "dry", counted: 10, expected: 12, countedAt: "2026-12-13T08:00:00Z", ...o });
+    expect(runChecks({ counts: [
+      c({ lineId: "grams-for-kilos", counted: 2500, expected: 2.5 }),
+      c({ lineId: "a-tenth", counted: 0.4, expected: 5 }),
+      c({ lineId: "short-but-plausible", counted: 0, expected: 0.5 }),   // under one unit expected: no ratio
+      c({ lineId: "ordinary-shortfall", counted: 7, expected: 12 }),
+      c({ lineId: "nothing-expected", counted: 30, expected: null }),
+    ] }, only("COUNT_IMPLAUSIBLE")).map((f) => f.recordId)).toEqual(["grams-for-kilos", "a-tenth"]);
 
     const flags = runChecks({ counts: [
-      c({ movementId: "first" }),
-      c({ movementId: "second", quantity: 14, occurredAt: "2026-12-13T08:20:00Z" }),
-      c({ movementId: "agreeing", quantity: 14, occurredAt: "2026-12-13T08:25:00Z" }),
-      c({ movementId: "next-day", quantity: 3, occurredAt: "2026-12-14T08:00:00Z" }),
-      c({ movementId: "other-shelf", locationId: "walk-in", quantity: 1, occurredAt: "2026-12-13T08:05:00Z" }),
+      c({ lineId: "first" }),
+      c({ lineId: "second", counted: 14, countedAt: "2026-12-13T08:20:00Z" }),
+      c({ lineId: "agreeing", counted: 14, countedAt: "2026-12-13T08:25:00Z" }),
+      c({ lineId: "next-day", counted: 3, countedAt: "2026-12-14T08:00:00Z" }),
+      c({ lineId: "other-shelf", locationId: "walk-in", counted: 1, countedAt: "2026-12-13T08:05:00Z" }),
     ] }, only("COUNT_TWICE"));
     expect(flags.map((f) => [f.recordId, f.inputs.earlier])).toEqual([["second", "first"], ["agreeing", "first"]]);
   });

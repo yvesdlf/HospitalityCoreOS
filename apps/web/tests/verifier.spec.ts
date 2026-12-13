@@ -54,3 +54,42 @@ test("an owner switches a check on, the checks flag a copied reading, and nobody
     await setOff();
   }
 });
+
+test("the cooling and stocktake records reach their checks", async ({ page }) => {
+  test.skip(!(URL && ANON) && !process.env.CI, "needs a local stack");
+  const db = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  expect((await db.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })).error).toBeNull();
+  const keys = ["COOLING_OUT_OF_ORDER", "COUNT_IMPLAUSIBLE"];
+  const setOff = () => db.from("verifier_settings").update({ enabled: false }).in("check_key", keys);
+
+  try {
+    expect((await db.from("verifier_settings").update({ enabled: true }).in("check_key", keys)).error).toBeNull();
+
+    // A cooling curve that warms between its readings.
+    const log = await db.from("cooling_logs").insert({ product_description: `T-ver stock ${Date.now()}`, start_temperature_c: 70 }).select("id").single();
+    expect(log.error).toBeNull();
+    for (const [stage, c] of [["TWO_HOUR", 21], ["SIX_HOUR", 30]] as const) {
+      const r = await db.from("cooling_readings").insert({ cooling_log_id: log.data!.id, stage, temperature_c: c });
+      expect(r.error, `cooling reading ${stage}`).toBeNull();
+    }
+
+    // A spot count of a thousand times what was expected: grams typed for kilograms.
+    const product = (await db.from("products").select("id").limit(1).single()).data!;
+    const take = await db.from("stocktakes").insert({ kind: "SPOT", note: "T-ver" }).select("id").single();
+    expect(take.error).toBeNull();
+    // As the count screen does it: the line exists with what was expected, then the count is entered,
+    // which is when the database stamps who counted and when (0091).
+    const line = await db.from("stocktake_lines").insert({ stocktake_id: take.data!.id, product_id: product.id, expected_qty: 2.5, count_unit: "kg" })
+      .select("id").single();
+    expect(line.error).toBeNull();
+    expect((await db.from("stocktake_lines").update({ counted_qty: 2500 }).eq("id", line.data!.id)).error).toBeNull();
+
+    await page.goto("/verifier");
+    await page.getByRole("button", { name: "Run the checks" }).click();
+    await expect(page.getByText(/new flag/)).toBeVisible();
+    await expect.poll(async () => (await db.from("verifier_flags").select("check_key")
+      .in("record_id", [log.data!.id, line.data!.id])).data?.map((f) => f.check_key).sort()).toEqual(["COOLING_OUT_OF_ORDER", "COUNT_IMPLAUSIBLE"]);
+  } finally {
+    await setOff();
+  }
+});
