@@ -57,6 +57,7 @@ import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { createRecipe, saveRecipe, removeRecipe } from "@/stores/persistence";
 import { StatusControl } from "@/components/recipes/status-control";
 import { StatusHistory } from "@/components/recipes/status-history";
+import { VersionCompare } from "@/components/shared/version-compare";
 import { label as statusLabel } from "@/engine/status-workflow";
 import { setRecipeStatus } from "@/data/repository";
 import { DeleteEntity } from "@/components/shared/delete-entity";
@@ -493,6 +494,7 @@ function RecipeDetailForm() {
               that list rather than a separate concern. */}
           <AllergenReviewNotice reviews={allergenReviews} />
           {!isNew && id && <StatusHistory recipeId={id} />}
+          {!isNew && id && <VersionCompare entity="recipes" entityId={id} />}
         </div>
       </div>
     </div>
