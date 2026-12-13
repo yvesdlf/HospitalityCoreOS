@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Save, X, TriangleAlert } from "lucide-react";
 import { PriceImpact } from "@/components/products/price-impact";
+import { VersionCompare } from "@/components/shared/version-compare";
 import { WhereUsed } from "@/components/shared/where-used";
 import { toast } from "sonner";
 import type { Product, NutritionPer100g, ProductStatus } from "@ccos/shared";
@@ -1162,6 +1163,7 @@ function ProductDetailForm() {
               recordId={existing.id}
               what="this product"
             />
+            <div className="mt-4"><VersionCompare entity="products" entityId={existing.id} /></div>
           </TabsContent>
         )}
 

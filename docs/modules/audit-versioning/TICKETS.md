@@ -20,8 +20,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AUD-002 Entity version store: done`
 
-## [ ] AUD-003 Version compare view
-- Priority: P1 | Size: M | Status: not started
+## [x] AUD-003 Version compare view
+- Priority: P1 | Size: M | Status: done (engine/version-diff.ts; Compare versions on recipe and product pages)
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Side-by-side diff for recipes and products
 - Tests: unit tests; RLS tests if a table is touched
