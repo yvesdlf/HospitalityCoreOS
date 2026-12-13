@@ -172,3 +172,20 @@ Decided on yves's behalf.
 Decided on yves's behalf, while they were away.
 
 Sharing a submitted log raises one notification, DAILY_LOG_SHARED. The app shows it to everyone who may read the daily log, and the outbox emails it wherever the venue has an email channel switched on. An email channel has a single address, and the database can't tell whether the person reading that inbox may see Revenue. The in-app notice is gated by DAILY_LOG alone. So the digest leaves out the sales figure, and leaves out notes written for a single outlet, since 0199 hides those from readers scoped to another outlet. It counts the outlet notes and says sales are on the log. The print/PDF sheet is drawn in the reader's browser under their own row security, so it shows exactly what that person may see. Only a submitted log can be shared, so what was sent doesn't change afterwards.
+
+## 2026-12-13 — The verifier's first checks, and what "range" means (VER-001)
+
+Decided on yves's behalf, while they were away. This answers the spec's open question "which checks ship first", which recommends HACCP and counts.
+
+Seven rule checks, all needing no model and no connection:
+- a temperature no kitchen probe reads;
+- readings identical to another record of the same check, completed moments apart;
+- a record completed before the day it covers;
+- a record completed long after it was due;
+- a cooling curve that warms up or whose times run backwards;
+- a count below zero;
+- the same product counted twice in one place with different answers.
+
+"Range" is about believability, not limits. A reading outside a point's limits is already a breach with a corrective action (0035) and an alert by severity (HAC-006). A second flag for it would only teach supervisors to dismiss the queue.
+
+Every check starts switched off, because VER-007's per-country legal review comes first. The rules carry a version (`rules-1`), which is stored on every flag as its "model version". Model choice and runtime (the spec's other open question) stay open until VER-004.
