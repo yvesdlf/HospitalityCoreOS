@@ -43,8 +43,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `HAC-005 Cooling log: done`
 
-## [ ] HAC-006 Severity alerts
-- Priority: P1 | Size: M | Status: not started
+## [x] HAC-006 Severity alerts
+- Priority: P1 | Size: M | Status: done (0188-0189: graded breaches, per-venue routes, critical always delivered, overdue cooling sweep)
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Critical, high, medium, low routing
 - Tests: unit tests; RLS tests if a table is touched

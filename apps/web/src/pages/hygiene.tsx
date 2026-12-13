@@ -18,7 +18,7 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PermissionGate } from "@/components/shared/permission-gate";
+import { PermissionGate, useCanWrite } from "@/components/shared/permission-gate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,9 +32,10 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  fetchHaccpForms, fetchHaccpRecords, recordHaccp, verifyHaccpRecord,
-  type HaccpForm, type HaccpRecord,
+  fetchHaccpForms, fetchHaccpRecords, recordHaccp, verifyHaccpRecord, saveHaccpFormSeverity,
+  type HaccpForm, type HaccpRecord, type HaccpSeverity,
 } from "@/data/repository";
+import { BreachAlertsCard } from "@/components/hygiene/breach-alerts-card";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { HaccpImportDialog } from "@/components/hygiene/haccp-import-dialog";
 import { CoolingTab } from "@/components/hygiene/cooling-tab";
@@ -169,10 +170,11 @@ export function HygienePage() {
         </TabsContent>
 
         <TabsContent value="forms" className="mt-4 space-y-6">
+          {isSupabaseConfigured && <BreachAlertsCard />}
           {bySection.map(([section, list]) => (
             <div key={section}>
               <h2 className="mb-2 text-sm font-medium">{section}</h2>
-              <FormTable forms={list} onFill={setFilling} />
+              <FormTable forms={list} onFill={setFilling} onGraded={load} showGrade />
             </div>
           ))}
         </TabsContent>
@@ -217,6 +219,13 @@ export function HygienePage() {
                         <TableCell className="max-w-md whitespace-normal text-sm">
                           {r.breach ? (
                             <>
+                              {r.severity && (
+                                <span data-testid="breach-severity"
+                                  className={`mr-2 rounded-full px-2 py-0.5 text-xs ${r.severity === "CRITICAL" || r.severity === "HIGH"
+                                    ? "bg-status-danger-soft text-status-danger" : "bg-status-warning-soft text-status-warning"}`}>
+                                  {SEVERITY_LABEL[r.severity]}
+                                </span>
+                              )}
                               <span className="font-medium text-status-danger">
                                 {r.breachDetail}
                               </span>
@@ -324,9 +333,15 @@ export function HygienePage() {
   );
 }
 
-function FormTable({ forms, onFill, showDue }: {
+const SEVERITY_LABEL: Record<HaccpSeverity, string> = {
+  CRITICAL: "Critical", HIGH: "High", MEDIUM: "Medium", LOW: "Low",
+};
+
+function FormTable({ forms, onFill, showDue, showGrade, onGraded }: {
   forms: HaccpForm[]; onFill: (f: HaccpForm) => void; showDue?: boolean;
+  showGrade?: boolean; onGraded?: () => void;
 }) {
+  const canWrite = useCanWrite();
   return (
     <div className="overflow-x-auto rounded-lg border">
       <Table>
@@ -337,6 +352,7 @@ function FormTable({ forms, onFill, showDue }: {
             <TableHead>Rhythm</TableHead>
             <TableHead>Last done</TableHead>
             {showDue && <TableHead>Overdue by</TableHead>}
+            {showGrade && <TableHead>A breach is</TableHead>}
             <TableHead className="w-px" />
           </TableRow>
         </TableHeader>
@@ -361,6 +377,22 @@ function FormTable({ forms, onFill, showDue }: {
               {showDue && (
                 <TableCell className={f.isCcp ? "text-status-danger" : "text-status-warning"}>
                   {f.lastCompleted ? `${f.daysSince} days` : "never done"}
+                </TableCell>
+              )}
+              {showGrade && (
+                <TableCell>
+                  <select aria-label={`Grade of a breach on ${f.title}`} disabled={!canWrite}
+                    className="h-8 rounded-md border bg-transparent px-2 text-xs"
+                    value={f.breachSeverity}
+                    onChange={async (e) => {
+                      try { await saveHaccpFormSeverity(f.id, e.target.value as HaccpSeverity); }
+                      catch (err) { toast.error("Not saved", { description: err instanceof Error ? err.message : String(err) }); }
+                      onGraded?.();
+                    }}>
+                    {(Object.keys(SEVERITY_LABEL) as HaccpSeverity[]).map((k) => (
+                      <option key={k} value={k}>{SEVERITY_LABEL[k]}</option>
+                    ))}
+                  </select>
                 </TableCell>
               )}
               <TableCell>

@@ -377,6 +377,8 @@ export async function updateHrCase(
 export interface HaccpForm {
   id: string; code: string; section: string; title: string;
   frequency: string; isCcp: boolean;
+  /** The grade a breach on this sheet carries (0189). */
+  breachSeverity: HaccpSeverity;
   /** What this form asks for, with limits. Empty on an older form. */
   fields: HaccpField[];
   lastCompleted: string | null; daysSince: number | null;
@@ -402,13 +404,21 @@ function normaliseFields(raw: unknown): HaccpField[] {
     }));
 }
 
+export type HaccpSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
 export async function fetchHaccpForms(): Promise<HaccpForm[]> {
-  const { data, error } = await requireSupabase()
-    .from("haccp_outstanding").select("*").order("code");
+  const db = requireSupabase();
+  const [{ data, error }, grades] = await Promise.all([
+    db.from("haccp_outstanding").select("*").order("code"),
+    db.from("haccp_forms").select("id, breach_severity"),
+  ]);
   if (error) fail("fetchHaccpForms", error);
+  if (grades.error) fail("fetchHaccpForms/grades", grades.error);
+  const grade = new Map((grades.data ?? []).map((g: any) => [g.id, g.breach_severity as HaccpSeverity]));
   return (data ?? []).map((r: any) => ({
     id: r.form_id, code: r.code, section: r.section, title: r.title,
     frequency: r.frequency, isCcp: Boolean(r.is_ccp),
+    breachSeverity: grade.get(r.form_id) ?? (r.is_ccp ? "CRITICAL" : "MEDIUM"),
     fields: normaliseFields(r.fields),
     lastCompleted: r.last_completed ?? null,
     daysSince: r.days_since === null ? null : Number(r.days_since),
@@ -420,6 +430,8 @@ export interface HaccpRecord {
   location: string | null; breach: boolean; breachDetail: string | null;
   correctiveAction: string | null; completedByEmail: string;
   verifiedByEmail: string | null;
+  /** Stamped by the database from the sheet when the record is a breach. */
+  severity: HaccpSeverity | null;
 }
 
 export async function fetchHaccpRecords(): Promise<HaccpRecord[]> {
@@ -434,7 +446,41 @@ export async function fetchHaccpRecords(): Promise<HaccpRecord[]> {
     correctiveAction: r.corrective_action ?? null,
     completedByEmail: r.completed_by_email,
     verifiedByEmail: r.verified_by_email ?? null,
+    severity: r.severity ?? null,
   }));
+}
+
+// ── Breach routing (HAC-006, 0189) ──────────────────────────────────────────
+
+export interface HaccpAlertRoute {
+  severity: HaccpSeverity;
+  /** Null: on the record only, nobody is sent anything. */
+  audienceRole: "ADMIN" | "CHEF" | null;
+}
+
+export async function fetchHaccpAlertRoutes(): Promise<HaccpAlertRoute[]> {
+  const { data, error } = await requireSupabase()
+    .from("haccp_alert_routes").select("severity, audience_role");
+  if (error) fail("fetchHaccpAlertRoutes", error);
+  return (data ?? []).map((r: any) => ({ severity: r.severity, audienceRole: r.audience_role ?? null }));
+}
+
+// Row security turns a refused update into zero rows, so a change that did
+// not land is reported rather than shown as saved.
+export async function saveHaccpAlertRoute(severity: HaccpSeverity, audienceRole: string | null): Promise<void> {
+  const { data, error } = await requireSupabase()
+    .from("haccp_alert_routes").update({ audience_role: audienceRole })
+    .eq("severity", severity).select("severity");
+  if (error) fail("saveHaccpAlertRoute", error);
+  if (!data || data.length === 0) throw new Error("Only an owner or admin can change who is told.");
+}
+
+export async function saveHaccpFormSeverity(formId: string, severity: HaccpSeverity): Promise<void> {
+  const { data, error } = await requireSupabase()
+    .from("haccp_forms").update({ breach_severity: severity })
+    .eq("id", formId).select("id");
+  if (error) fail("saveHaccpFormSeverity", error);
+  if (!data || data.length === 0) throw new Error("You may not change this sheet.");
 }
 
 export async function recordHaccp(input: {
