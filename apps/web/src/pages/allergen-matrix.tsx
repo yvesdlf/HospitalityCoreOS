@@ -40,6 +40,8 @@ import { findUnverifiedAllergens } from "@/engine/allergen-review";
 import { ALLERGEN_SUBSTANCES, resolveAllergens } from "@/lib/allergens";
 import { toCsv, downloadCsv, datedFilename } from "@/lib/csv";
 import { AllergenGlyph } from "@/components/shared/allergen-glyph";
+import { MatrixIssueBanner } from "@/components/allergens/matrix-issue-banner";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 export function AllergenMatrixPage() {
   const recipes = useRecipeStore((s) => s.recipes);
@@ -121,6 +123,8 @@ export function AllergenMatrixPage() {
           Print
         </Button>
       </PageHeader>
+
+      {isSupabaseConfigured && <MatrixIssueBanner />}
 
       {unverifiedTotal > 0 && (
         <div

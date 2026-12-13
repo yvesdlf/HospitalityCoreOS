@@ -42,8 +42,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `ALG-005 Menu matrix PDF: done`
 
-## [ ] ALG-006 Change alerts
-- Priority: P1 | Size: S | Status: not started
+## [x] ALG-006 Change alerts
+- Priority: P1 | Size: S | Status: done (0186-0187: ALLERGENS_CHANGED notice to chefs, one per save; allergen_matrix_issues and allergen_matrix_state; banner on the matrix page)
 - Depends on: products, recipes
 - Acceptance: Head chef notified; menu matrix flagged for re-issue
 - Tests: unit tests; RLS tests if a table is touched
