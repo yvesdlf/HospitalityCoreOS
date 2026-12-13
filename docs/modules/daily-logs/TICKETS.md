@@ -50,8 +50,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-006 Submit and addenda: done`
 
-## [ ] LOG-007 Share and PDF
-- Priority: P1 | Size: L | Status: not started
+## [x] LOG-007 Share and PDF
+- Priority: P1 | Size: L | Status: done (0201, 0202 share_daily_log; print sheet at /daily-log/print)
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Notify, PDF per permission, email digest
 - Tests: unit tests; RLS tests if a table is touched

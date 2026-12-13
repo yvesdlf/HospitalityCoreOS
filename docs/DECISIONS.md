@@ -166,3 +166,9 @@ Decided on yves's behalf.
   - DAILY_LOG is seeded by role, so a VIEWER can read the log.
   - Pulls can be deleted while the log is a draft.
   - A follow-up may point at nothing, as a plain note.
+
+## 2026-12-13 — The shared daily log's email carries no sales and no single outlet's notes (LOG-007)
+
+Decided on yves's behalf, while they were away.
+
+Sharing a submitted log raises one notification, DAILY_LOG_SHARED. The app shows it to everyone who may read the daily log, and the outbox emails it wherever the venue has an email channel switched on. An email channel has a single address, and the database can't tell whether the person reading that inbox may see Revenue. The in-app notice is gated by DAILY_LOG alone. So the digest leaves out the sales figure, and leaves out notes written for a single outlet, since 0199 hides those from readers scoped to another outlet. It counts the outlet notes and says sales are on the log. The print/PDF sheet is drawn in the reader's browser under their own row security, so it shows exactly what that person may see. Only a submitted log can be shared, so what was sent doesn't change afterwards.

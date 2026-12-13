@@ -193,3 +193,11 @@ export async function addDailyLogAddendum(logId: string, body: string): Promise<
   const { error } = await requireSupabase().from("daily_log_addenda").insert({ log_id: logId, body: body.trim() });
   if (error) fail("addDailyLogAddendum", error);
 }
+
+// ── Sharing (0202, LOG-007) ─────────────────────────────────────────────────
+
+/** A notice to the log's readers, sent on by email where the venue has it switched on. */
+export async function shareDailyLog(id: string, note: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("share_daily_log", { p_log: id, p_note: note.trim() || null });
+  if (error) fail("shareDailyLog", error);
+}
