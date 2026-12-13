@@ -17,6 +17,7 @@ import {
   Wrench, TriangleAlert, Boxes, Gauge, Users, ShieldAlert, Check,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -355,6 +356,12 @@ export function MaintenancePage() {
               spend be judged against it later.
             </EmptyState>
           ) : (
+            <>
+            <div className="mb-3 flex justify-end">
+              <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/maintenance/assets/labels" />}>
+                Print asset tags
+              </Button>
+            </div>
             <div className="overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
@@ -377,7 +384,7 @@ export function MaintenancePage() {
                     return (
                       <TableRow key={a.id}>
                         <TableCell>
-                          <div className="font-medium">{a.name}</div>
+                          <Link to={`/maintenance/assets/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.name}</Link>
                           <div className="text-xs text-muted-foreground">
                             {a.code} · {a.category}
                             {a.criticality === "CRITICAL" && " · critical"}
@@ -398,6 +405,7 @@ export function MaintenancePage() {
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
         </TabsContent>
 

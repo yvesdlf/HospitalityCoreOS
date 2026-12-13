@@ -31,3 +31,13 @@ export function qrMatrix(text: string): boolean[][] {
 export function recipeUrl(origin: string, id: string): string {
   return `${origin.replace(/\/+$/, "")}/recipes/${encodeURIComponent(id)}`;
 }
+
+/**
+ * The address an asset's tag points to (AST-003). Scanned with a phone's
+ * camera it opens in the browser; signed out, the app shows sign-in at that
+ * same address and then the asset, so nothing has to remember where the scan
+ * was going.
+ */
+export function assetUrl(origin: string, id: string): string {
+  return `${origin.replace(/\/+$/, "")}/maintenance/assets/${encodeURIComponent(id)}`;
+}

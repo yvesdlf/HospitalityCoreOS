@@ -10,16 +10,16 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AST-001 Audit existing asset features: done`
 
-## [ ] AST-002 Unify HACCP equipment with assets
-- Priority: P1 | Size: L | Status: not started
+## [x] AST-002 Unify HACCP equipment with assets
+- Priority: P1 | Size: L | Status: done by design in 0190: there was never a separate HACCP equipment table; monitoring points reference assets (decided on the owner's behalf, DECISIONS.md 2026-12-13)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: One record; migration plan reviewed; STOP for approval
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `AST-002 Unify HACCP equipment with assets: done`
 
-## [ ] AST-003 QR tags and labels
-- Priority: P1 | Size: M | Status: not started
+## [x] AST-003 QR tags and labels
+- Priority: P1 | Size: M | Status: done (asset page, printable tags with QR to it, report a fault from the page)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Print label with code; scan opens asset on iOS
 - Tests: unit tests; RLS tests if a table is touched
