@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useState } from "react";
-import { Lock } from "lucide-react";
+import { Lock, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  addDailyLogAddendum, fetchDailyLogAddenda, submitDailyLog, type DailyLogAddendum,
+  addDailyLogAddendum, fetchDailyLogAddenda, shareDailyLog, submitDailyLog, type DailyLogAddendum,
 } from "@/data/daily-log";
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -101,5 +101,52 @@ export function AddendaCard({ logId, canWrite }: { logId: string; canWrite: bool
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Sharing tells the log's readers in the app, and goes out by email where the
+ * venue has an email channel on (0202). The email carries no sales figures and
+ * no single outlet's notes, and the dialog says so before anything is sent.
+ */
+export function ShareLogButton({ logId }: { logId: string }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function share() {
+    setBusy(true);
+    try {
+      await shareDailyLog(logId, note);
+      setOpen(false);
+      setNote("");
+      toast.success("Log shared", { description: "Its readers have a notice, and email goes where the venue has it switched on." });
+    } catch (err) {
+      toast.error("The log was not shared", { description: errorText(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Send className="mr-1 size-4" aria-hidden="true" />Share</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Share the day's log</DialogTitle>
+            <DialogDescription>
+              Everyone who may read the daily log gets a notice with the day in a few lines, and it is
+              emailed if the venue has email switched on. Sales figures and notes for a single outlet
+              stay on the log, for the people allowed to see them.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea aria-label="Note to go with it" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+            placeholder="Optional: what you want people to notice" />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={() => void share()} disabled={busy}>Share</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

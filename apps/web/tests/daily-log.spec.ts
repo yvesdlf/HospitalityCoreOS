@@ -178,3 +178,42 @@ test("submitting locks the log on screen and in the database, and what follows i
     await expect(addenda).toContainText(EMAIL);
   }
 });
+
+test("a submitted log is shared as a notice with its digest, and prints as a sheet", async ({ page }) => {
+  test.skip(!(URL && ANON) && !process.env.CI, "needs a local stack");
+  const db = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  expect((await db.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })).error).toBeNull();
+  // Submitted logs are kept for good (0199): take a 1970s day no earlier run has used.
+  const { data: used } = await db.from("daily_logs").select("on_date").lt("on_date", "1980-01-01");
+  const taken = new Set((used ?? []).map((r) => r.on_date as string));
+  let n = Date.now() % 3000;
+  let day = "";
+  do { day = new Date(Date.UTC(1971, 0, 1) + n++ * 86_400_000).toISOString().slice(0, 10); } while (taken.has(day));
+
+  await page.goto(`/daily-log?date=${day}`);
+  await page.getByRole("button", { name: "Start the log" }).click();
+  await page.getByLabel("New note").fill("Dish machine rinse arm blocked");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect(page.getByLabel("Note", { exact: true })).toHaveValue("Dish machine rinse arm blocked");
+  await expect(page.getByRole("button", { name: "Share" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Submit the log" }).click();
+  await page.getByRole("button", { name: "Submit and lock" }).click();
+
+  await page.getByRole("button", { name: "Share" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Sales figures and notes for a single outlet stay on the log");
+  await page.getByLabel("Note to go with it").fill("Please book the engineer.");
+  await page.getByRole("dialog").getByRole("button", { name: "Share" }).click();
+  await expect(page.getByText("Log shared")).toBeVisible();
+
+  const log = (await db.from("daily_logs").select("id").eq("on_date", day).single()).data!;
+  const { data: notices } = await db.from("notifications").select("subject, body").eq("kind", "DAILY_LOG_SHARED").eq("entity_id", log.id);
+  expect(notices).toHaveLength(1);
+  expect(notices![0].body).toContain("Please book the engineer.");
+  expect(notices![0].body).toContain("- Dish machine rinse arm blocked");
+
+  await page.getByRole("link", { name: "Print or PDF" }).click();
+  const sheet = page.getByRole("article", { name: "Daily log sheet" });
+  await expect(sheet).toContainText(`Submitted by ${EMAIL}`);
+  await expect(sheet).toContainText("Dish machine rinse arm blocked");
+  await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeEnabled();
+});
