@@ -99,3 +99,11 @@ Decided on yves's behalf (they asked for the build to continue without approvals
 - **Who is told:** CRITICAL and HIGH go to the managers (owners and admins), MEDIUM to the chefs, and LOW stays on the record only. The venue can change these routes, but CRITICAL can never be set to nobody.
 - **The duty manager is the ADMIN audience for now.** There is no rota-aware "who is on shift now" yet. A critical breach told to every manager is better than one told to somebody we guessed.
 - **Existing breaches:** these took their sheet's grade on the day 0189 ran.
+
+## 2026-12-13 HACCP points, equipment and country limits (HAC-001)
+
+Decided on yves's behalf.
+
+- **The equipment register is the maintenance asset register.** A monitoring point names an asset. The spec's `haccp_equipment` is not a second table, because two registers of the same fridges would drift apart.
+- **Country default limits (the spec's open decision):** templates for EU, GB and US, each citing its source. A venue in any other country starts from the EU template. GB's chiller limit is the legal 8 °C, and the note says the FSA recommends 5 °C. The EU defaults are common national guidance, because 852/2004 sets no figures.
+- **Adopting is deliberate, not automatic on sign-up.** It adds only the kinds the venue doesn't already have, and never overwrites a limit the venue set.
