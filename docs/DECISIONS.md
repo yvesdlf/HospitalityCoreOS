@@ -140,3 +140,11 @@ Decided on yves's behalf.
 - **Renewals.** A renewal is uploaded alongside the old document. The expiry chase only follows the latest expiry of each kind on each asset.
 - **Who is told.** Expiry notices go to the duty manager (ADMIN), because renewing means booking a contractor. Warranty and contract notices go to the owner (AST-006), as that ticket says.
 - **Links.** Each link is signed for five minutes against the viewer's own session.
+
+## 2026-12-13: revert is "bring back into the editor", not a one-click rewrite (AUD-004). Decided on yves's behalf
+
+- **How it works:** a revert loads the old version into the editor. The person reviews it and presses Save, and that save becomes the next version.
+- **Same rules as any edit:** the save goes through the normal checks (who can edit, the stale-edit lock, the approval workflow for a dish on the menu). A server-side revert function would have needed all of those rules rebuilt.
+- **Not brought back:**
+  - Status, because putting a dish on or taking it off the menu has its own approval.
+  - Costs, because they aren't stored in versions (0166). Ingredient lines are re-costed at today's prices.

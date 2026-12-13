@@ -58,6 +58,8 @@ import { createRecipe, saveRecipe, removeRecipe } from "@/stores/persistence";
 import { StatusControl } from "@/components/recipes/status-control";
 import { StatusHistory } from "@/components/recipes/status-history";
 import { VersionCompare } from "@/components/shared/version-compare";
+import { RestoreVersionButton, RestoredBanner } from "@/components/shared/restore-version";
+import { recipeFromVersion } from "@/data/versions";
 import { label as statusLabel } from "@/engine/status-workflow";
 import { setRecipeStatus } from "@/data/repository";
 import { DeleteEntity } from "@/components/shared/delete-entity";
@@ -72,6 +74,9 @@ function RecipeDetailForm() {
   const getById = useRecipeStore((s) => s.getById);
   const getProduct = useProductStore((s) => s.getById);
   const getSubRecipe = useSubRecipeStore((s) => s.getById);
+  const allProducts = useProductStore((s) => s.products);
+  const allSubRecipes = useSubRecipeStore((s) => s.subRecipes);
+  const [restored, setRestored] = useState<{ versionNo: number; nextNo: number } | null>(null);
 
 
   const loaded = useCatalogueLoaded();
@@ -261,6 +266,7 @@ function RecipeDetailForm() {
 
   return (
     <div>
+      {restored && <RestoredBanner versionNo={restored.versionNo} nextNo={restored.nextNo} />}
       <PageHeader title={isNew ? "New Recipe" : name || "Edit Recipe"}>
         {/* Only for a saved recipe: there is nothing to format until it
             exists. */}
@@ -494,7 +500,26 @@ function RecipeDetailForm() {
               that list rather than a separate concern. */}
           <AllergenReviewNotice reviews={allergenReviews} />
           {!isNew && id && <StatusHistory recipeId={id} />}
-          {!isNew && id && <VersionCompare entity="recipes" entityId={id} />}
+          {!isNew && id && existing && (
+            <VersionCompare entity="recipes" entityId={id} extra={(from, to, latest) => (
+              <RestoreVersionButton from={from} to={to} latest={latest} onRestore={(v) => {
+                const old = recipeFromVersion(v.snapshot, existing, allProducts, allSubRecipes);
+                setName(old.name);
+                setCategory(old.category);
+                setYieldQty(old.portion.yieldQty);
+                setYieldUnit(old.portion.yieldUnit);
+                setMenuPrice(parseFloat(old.pricing.menuPrice));
+                setWastePercent(old.wastePercent);
+                setInflationPercent(old.inflationPercent);
+                setTaxPercent(old.taxPercent);
+                setLines(old.ingredientLines);
+                setPreparation(old.preparation ?? EMPTY_PREPARATION);
+                setDeclaredAllergens(old.declaredAllergens ?? []);
+                setRestored({ versionNo: v.versionNo, nextNo: latest.versionNo + 1 });
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }} />
+            )} />
+          )}
         </div>
       </div>
     </div>

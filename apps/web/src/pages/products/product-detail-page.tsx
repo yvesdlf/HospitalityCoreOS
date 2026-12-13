@@ -8,6 +8,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { Save, X, TriangleAlert } from "lucide-react";
 import { PriceImpact } from "@/components/products/price-impact";
 import { VersionCompare } from "@/components/shared/version-compare";
+import { RestoreVersionButton, RestoredBanner } from "@/components/shared/restore-version";
+import { productFromVersion } from "@/data/versions";
 import { WhereUsed } from "@/components/shared/where-used";
 import { toast } from "sonner";
 import type { Product, NutritionPer100g, ProductStatus } from "@ccos/shared";
@@ -188,6 +190,7 @@ function ProductDetailForm() {
     fetchCustomAllergens().then((list) => { if (live) setCustomAllergens(list); }).catch(() => {});
     return () => { live = false; };
   }, []);
+  const [restored, setRestored] = useState<{ versionNo: number; nextNo: number } | null>(null);
   const [needsReview, setNeedsReview] = useState(
     existing?.allergensNeedReview ?? false,
   );
@@ -407,6 +410,7 @@ function ProductDetailForm() {
 
   return (
     <div>
+      {restored && <RestoredBanner versionNo={restored.versionNo} nextNo={restored.nextNo} />}
       <PageHeader
         title={isNew ? "New Product" : "Edit Product"}
         description={
@@ -1163,7 +1167,27 @@ function ProductDetailForm() {
               recordId={existing.id}
               what="this product"
             />
-            <div className="mt-4"><VersionCompare entity="products" entityId={existing.id} /></div>
+            <div className="mt-4">
+              <VersionCompare entity="products" entityId={existing.id} extra={(from, to, latest) => (
+                <RestoreVersionButton from={from} to={to} latest={latest} onRestore={(v) => {
+                  const old = productFromVersion(v.snapshot, existing);
+                  setForm((prev) => ({
+                    ...prev,
+                    name: old.name, brand: old.brand, category: old.category,
+                    supplier: old.supplier, supplierId: old.supplierId,
+                    allergens: old.allergens, mayContain: old.mayContain, freeFrom: old.freeFrom,
+                    allergensNeedReview: old.allergensNeedReview, allergenReviewNote: old.allergenReviewNote,
+                    parLevel: old.parLevel, reorderPoint: old.reorderPoint, stockUnit: old.stockUnit,
+                    packing: { ...old.packing }, yield_: { ...old.yield_ }, nutrition: { ...old.nutrition },
+                    // Today's status, price and lock stay: see data/versions.ts.
+                  }));
+                  setAllergenStates({ contains: old.allergens, mayContain: old.mayContain ?? [], freeFrom: old.freeFrom ?? [] });
+                  setNeedsReview(old.allergensNeedReview);
+                  setRestored({ versionNo: v.versionNo, nextNo: latest.versionNo + 1 });
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }} />
+              )} />
+            </div>
           </TabsContent>
         )}
 
