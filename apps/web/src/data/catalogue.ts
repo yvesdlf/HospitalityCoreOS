@@ -301,23 +301,22 @@ export async function updateRecipe(
   /** See updateSubRecipe — same lost-update protection. */
   expectedVersion?: number,
 ): Promise<Recipe> {
-  const { base, costs } = splitCosts("recipes", recipeToRow(changes));
-  let query = requireSupabase()
-    .from("recipes")
-    .update(Object.keys(base).length > 0 ? base : { updated_at: new Date().toISOString() })
-    .eq("id", id);
-  if (expectedVersion !== undefined) {
-    query = query.eq("version", expectedVersion);
+  /*
+   * One call, one transaction (0198). This was three requests: the header,
+   * then DELETE every line, then INSERT them, each its own commit. One Save
+   * wrote three versions, and a refused INSERT left the dish with no lines
+   * after the editor had said it was saved.
+   */
+  const { error } = await requireSupabase().rpc("save_recipe", {
+    p_id: id,
+    p_row: recipeToRow(changes),
+    p_expected_version: expectedVersion ?? null,
+    p_lines: changes.ingredientLines ? linesToJson(changes.ingredientLines) : null,
+  });
+  if (error) {
+    if ((error as { code?: string }).code === "40001") throw new ConflictError("recipe");
+    fail("updateRecipe", error);
   }
-  const { data, error } = await query.select("id");
-  if (error) fail("updateRecipe", error);
-  if (expectedVersion !== undefined && (data ?? []).length === 0) {
-    throw new ConflictError("recipe");
-  }
-  if (changes.ingredientLines) {
-    await replaceRecipeLines(id, { ingredientLines: changes.ingredientLines });
-  }
-  await writeCosts("recipes", id, costs);
   return fetchRecipe(id);
 }
 
