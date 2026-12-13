@@ -30,7 +30,7 @@ export type CheckKey =
   | "READING_BEFORE_ITS_TIME"
   | "READING_LATE"
   | "COOLING_OUT_OF_ORDER"
-  | "COUNT_IMPOSSIBLE"
+  | "COUNT_IMPLAUSIBLE"
   | "COUNT_TWICE";
 
 export interface CheckSetting {
@@ -67,10 +67,10 @@ export const CHECKS: Record<CheckKey, { label: string; threshold: string; defaul
     threshold: "Degrees of rise tolerated between readings",
     defaultThreshold: 1, about: "HACCP",
   },
-  COUNT_IMPOSSIBLE: {
-    label: "A stock count below zero",
-    threshold: "Not used",
-    defaultThreshold: 0, about: "COUNT",
+  COUNT_IMPLAUSIBLE: {
+    label: "A count many times more, or less, than the stock expected",
+    threshold: "Times off the expected quantity",
+    defaultThreshold: 10, about: "COUNT",
   },
   COUNT_TWICE: {
     label: "The same product counted twice in one place, with different answers",
@@ -88,7 +88,7 @@ export function defaultSettings(): VerifierSettings {
 
 export interface Flag {
   check: CheckKey;
-  recordTable: "haccp_records" | "stock_movements";
+  recordTable: "haccp_records" | "cooling_logs" | "stocktake_lines";
   recordId: string;
   /** Plain words for the supervisor. Never a person's name. */
   detail: string;
@@ -115,12 +115,20 @@ export interface CoolingCurve {
   readings: { at: string; c: number }[];
 }
 
+/**
+ * A counted line of a stocktake (0091). Not a COUNT stock movement: those
+ * hold the correction a count made (counted minus expected), which is
+ * negative on any ordinary shortfall and says nothing about the count.
+ */
 export interface CountEntry {
-  movementId: string;
+  lineId: string;
   productId: string;
   locationId: string | null;
-  quantity: number;
-  occurredAt: string;
+  /** What was on the shelf, as counted. Never null here: an uncounted line is not a count. */
+  counted: number;
+  /** What the stock said there should be when the count opened. */
+  expected: number | null;
+  countedAt: string;
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -218,7 +226,7 @@ function coolingOutOfOrder(curves: CoolingCurve[], s: CheckSetting): Flag[] {
       const rose = cur.c - prev.c > s.threshold;
       if (!backwards && !rose) continue;
       out.push({
-        check: "COOLING_OUT_OF_ORDER", recordTable: "haccp_records", recordId: cv.recordId,
+        check: "COOLING_OUT_OF_ORDER", recordTable: "cooling_logs", recordId: cv.recordId,
         detail: backwards
           ? `Reading ${i + 1} is timed at or before reading ${i}. Times on a cooling curve only go forward.`
           : `Reading ${i + 1} is ${cur.c} °C, warmer than ${prev.c} °C before it. Food that is cooling does not warm up; a probe in the wrong place or a wrong entry does.`,
@@ -230,26 +238,35 @@ function coolingOutOfOrder(curves: CoolingCurve[], s: CheckSetting): Flag[] {
   return out;
 }
 
-function countImpossible(cs: CountEntry[]): Flag[] {
-  return cs.filter((c) => c.quantity < 0).map((c) => ({
-    check: "COUNT_IMPOSSIBLE" as const, recordTable: "stock_movements" as const, recordId: c.movementId,
-    detail: `Counted ${c.quantity}. A shelf cannot hold less than nothing.`,
-    inputs: { productId: c.productId, quantity: c.quantity },
-  }));
+/*
+ * A count ten times the expected, or a tenth of it, is far more often a unit
+ * typed wrong (grams for kilograms, cases for bottles) than stock that moved.
+ * Below one unit expected there is no meaningful ratio, so nothing is said.
+ * A count below zero is refused by the table itself (stocktake_lines_counted).
+ */
+function countImplausible(cs: CountEntry[], s: CheckSetting): Flag[] {
+  const k = s.threshold;
+  return cs.filter((c) => c.expected !== null && c.expected >= 1 && k > 1
+      && (c.counted > c.expected * k || c.counted * k < c.expected))
+    .map((c) => ({
+      check: "COUNT_IMPLAUSIBLE" as const, recordTable: "stocktake_lines" as const, recordId: c.lineId,
+      detail: `Counted ${c.counted} where ${c.expected} was expected. More than ${k} times off is usually a unit typed wrong.`,
+      inputs: { productId: c.productId, counted: c.counted, expected: c.expected, times: k },
+    }));
 }
 
 function countTwice(cs: CountEntry[], s: CheckSetting): Flag[] {
   const out: Flag[] = [];
-  const sorted = [...cs].sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+  const sorted = [...cs].sort((a, b) => Date.parse(a.countedAt) - Date.parse(b.countedAt));
   for (let i = 0; i < sorted.length; i++) {
     for (let j = i + 1; j < sorted.length; j++) {
       const a = sorted[i], b = sorted[j];
-      if (minutes(a.occurredAt, b.occurredAt) > s.threshold) break;
-      if (a.productId !== b.productId || a.locationId !== b.locationId || a.quantity === b.quantity) continue;
+      if (minutes(a.countedAt, b.countedAt) > s.threshold) break;
+      if (a.productId !== b.productId || a.locationId !== b.locationId || a.counted === b.counted) continue;
       out.push({
-        check: "COUNT_TWICE", recordTable: "stock_movements", recordId: b.movementId,
-        detail: `Counted ${b.quantity} here, ${Math.round(minutes(a.occurredAt, b.occurredAt))} min after a count of ${a.quantity} in the same place. One of them is wrong, or stock moved between them.`,
-        inputs: { earlier: a.movementId, earlierQuantity: a.quantity, quantity: b.quantity },
+        check: "COUNT_TWICE", recordTable: "stocktake_lines", recordId: b.lineId,
+        detail: `Counted ${b.counted} here, ${Math.round(minutes(a.countedAt, b.countedAt))} min after a count of ${a.counted} in the same place. One of them is wrong, or stock moved between them.`,
+        inputs: { earlier: a.lineId, earlierCounted: a.counted, counted: b.counted },
       });
     }
   }
@@ -269,7 +286,7 @@ export function runChecks(
     ...(on("READING_BEFORE_ITS_TIME") ? readingBeforeItsTime(rs, settings.READING_BEFORE_ITS_TIME) : []),
     ...(on("READING_LATE") ? readingLate(rs, settings.READING_LATE) : []),
     ...(on("COOLING_OUT_OF_ORDER") ? coolingOutOfOrder(cv, settings.COOLING_OUT_OF_ORDER) : []),
-    ...(on("COUNT_IMPOSSIBLE") ? countImpossible(cs) : []),
+    ...(on("COUNT_IMPLAUSIBLE") ? countImplausible(cs, settings.COUNT_IMPLAUSIBLE) : []),
     ...(on("COUNT_TWICE") ? countTwice(cs, settings.COUNT_TWICE) : []),
   ];
 }

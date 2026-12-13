@@ -183,9 +183,11 @@ Seven rule checks, all needing no model and no connection:
 - a record completed before the day it covers;
 - a record completed long after it was due;
 - a cooling curve that warms up or whose times run backwards;
-- a count below zero;
+- a count many times more, or less, than expected;
 - the same product counted twice in one place with different answers.
 
 "Range" is about believability, not limits. A reading outside a point's limits is already a breach with a corrective action (0035) and an alert by severity (HAC-006). A second flag for it would only teach supervisors to dismiss the queue.
 
 Every check starts switched off, because VER-007's per-country legal review comes first. The rules carry a version (`rules-1`), which is stored on every flag as its "model version". Model choice and runtime (the spec's other open question) stay open until VER-004.
+
+Correction, same day: the count checks read stocktake lines, not COUNT stock movements. A COUNT movement holds the correction a count made (counted minus expected), so "below zero" fired on every ordinary shortfall. The table already refuses a counted quantity below zero, so that check was replaced: a count more than ten times off the expected quantity, either way, which is usually a unit typed wrong.
