@@ -34,6 +34,8 @@ import { Scale, TriangleAlert, HelpCircle, Link2Off } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { CostSnapshots } from "@/components/costs/cost-snapshots";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +57,7 @@ function qty(n: number | null): string {
 }
 
 export function FoodCostPage() {
+  const canSeeCostHistory = useCanSeeCosts();
   const [rows, setRows] = useState<FoodCostRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -304,6 +307,8 @@ export function FoodCostPage() {
           )}
         </div>
       )}
+
+      {canSeeCostHistory && <CostSnapshots />}
     </div>
   );
 }
