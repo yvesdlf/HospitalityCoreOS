@@ -36,8 +36,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AUD-004 Revert as new version: done`
 
-## [ ] AUD-005 Audit search and export
-- Priority: P1 | Size: M | Status: not started
+## [x] AUD-005 Audit search and export
+- Priority: P1 | Size: M | Status: done (Administration → Changes: filters run in the database; CSV holds every match)
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Filter by user, entity, action, date; CSV export
 - Tests: unit tests; RLS tests if a table is touched

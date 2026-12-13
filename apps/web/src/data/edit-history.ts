@@ -17,6 +17,7 @@
 
 import { requireSupabase } from "@/lib/supabase";
 import { fail } from "./_shared";
+import { auditDateBounds, likePattern, WHO_NONE, type AuditFilter } from "@/engine/audit-search";
 
 export type EditAction = "INSERT" | "UPDATE" | "DELETE";
 
@@ -125,10 +126,22 @@ export interface VenueEditHistoryEntry extends EditHistoryEntry {
  * `table` narrows it, for the one question people actually arrive with:
  * what happened to the catalogue this week.
  */
-export async function fetchVenueEditHistory(opts?: {
-  table?: string;
+export async function fetchVenueEditHistory(opts?: AuditFilter & {
   limit?: number;
 }): Promise<VenueEditHistoryEntry[]> {
+  const { data, error } = await venueQuery(opts ?? {}).limit(opts?.limit ?? 200);
+  if (error) fail("fetchVenueEditHistory", error);
+  return (data ?? []).map(toVenueEntry);
+}
+
+/*
+ * Filters go to the database, not over the 200 already on screen: a search
+ * for last March has to find last March, not the part of it that happens to
+ * be among the most recent 200 edits. The same function builds the export's
+ * query, so the file holds what the screen searched for.
+ */
+function venueQuery(f: AuditFilter) {
+  const bounds = auditDateBounds(f.from, f.to);
   let q = requireSupabase()
     .from("field_changes")
     .select(
@@ -136,11 +149,18 @@ export async function fetchVenueEditHistory(opts?: {
         " values_withheld, changed_by_email, changed_at",
     )
     .order("changed_at", { ascending: false })
-    .limit(opts?.limit ?? 200);
-  if (opts?.table) q = q.eq("table_name", opts.table);
-  const { data, error } = await q;
-  if (error) fail("fetchVenueEditHistory", error);
-  return (data ?? []).map((r: any) => ({
+    .order("id", { ascending: false });
+  if (f.table) q = q.eq("table_name", f.table);
+  if (f.action) q = q.eq("action", f.action);
+  if (f.who === WHO_NONE) q = q.is("changed_by_email", null);
+  else if (f.who?.trim()) q = q.ilike("changed_by_email", likePattern(f.who));
+  if (bounds.gte) q = q.gte("changed_at", bounds.gte);
+  if (bounds.lt) q = q.lt("changed_at", bounds.lt);
+  return q;
+}
+
+function toVenueEntry(r: any): VenueEditHistoryEntry {
+  return {
     id: r.id,
     tableName: r.table_name,
     recordId: r.record_id,
@@ -152,5 +172,27 @@ export async function fetchVenueEditHistory(opts?: {
     changedByEmail: r.changed_by_email ?? null,
     changedAt: r.changed_at,
     reason: null,
-  }));
+  };
+}
+
+/** The most an export reads. Past it the file says it stopped, rather than looking complete. */
+export const AUDIT_EXPORT_CAP = 50_000;
+
+/**
+ * Everything matching, in pages: PostgREST answers at most 1000 rows a
+ * request, and an export that silently held the first 1000 would be a trail
+ * that looks complete and is not.
+ */
+export async function exportVenueEditHistory(
+  f: AuditFilter,
+): Promise<{ rows: VenueEditHistoryEntry[]; capped: boolean }> {
+  const PAGE = 1000;
+  const rows: VenueEditHistoryEntry[] = [];
+  for (let from = 0; from < AUDIT_EXPORT_CAP; from += PAGE) {
+    const { data, error } = await venueQuery(f).range(from, from + PAGE - 1);
+    if (error) fail("exportVenueEditHistory", error);
+    rows.push(...(data ?? []).map(toVenueEntry));
+    if ((data ?? []).length < PAGE) return { rows, capped: false };
+  }
+  return { rows, capped: true };
 }
