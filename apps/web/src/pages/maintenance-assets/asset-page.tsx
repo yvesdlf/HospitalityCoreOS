@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { QrCode } from "@/components/shared/qr-code";
+import { AssetDocuments } from "@/components/maintenance/asset-documents";
 import {
   createWorkOrder, fetchAssets, fetchWorkOrders, type AssetRow, type WorkOrderRow,
 } from "@/data/repository";
@@ -137,6 +138,8 @@ export function AssetPage() {
         </div>
         <QrCode text={assetUrl(window.location.origin, asset.id)} label={`Code for ${asset.name}`} className="size-28" />
       </section>
+
+      <AssetDocuments assetId={asset.id} />
     </div>
   );
 }
