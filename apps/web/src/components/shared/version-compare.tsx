@@ -59,7 +59,9 @@ export function VersionCompare({ entity, entityId, extra }: {
               {([["ver-from", "Earlier", fromNo, setFromNo], ["ver-to", "Later", toNo, setToNo]] as const).map(([id, text, value, set]) => (
                 <div key={id}>
                   <Label htmlFor={id}>{text}</Label>
-                  <select id={id} className="block h-9 rounded-md border bg-background px-2 text-sm" value={value ?? ""}
+                  {/* drifting-date: the options carry save times, which a visual
+                      baseline must not hold (tests/visual.spec.ts masks them). */}
+                  <select id={id} data-testid="drifting-date" className="block h-9 rounded-md border bg-background px-2 text-sm" value={value ?? ""}
                     onChange={(e) => set(Number(e.target.value))}>
                     {versions.map((v) => <option key={v.id} value={v.versionNo}>{when(v)}</option>)}
                   </select>
