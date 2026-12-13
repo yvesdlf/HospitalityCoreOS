@@ -37,6 +37,8 @@ const HygienePage = lazy(() => import("@/pages/hygiene").then((x) => ({ default:
 const HandoverPage = lazy(() => import("@/pages/handover").then((x) => ({ default: x.HandoverPage })));
 const RequestsPage = lazy(() => import("@/pages/requests").then((x) => ({ default: x.RequestsPage })));
 const MaintenancePage = lazy(() => import("@/pages/maintenance").then((x) => ({ default: x.MaintenancePage })));
+const AssetPage = lazy(() => import("@/pages/maintenance-assets/asset-page").then((x) => ({ default: x.AssetPage })));
+const AssetLabelsPage = lazy(() => import("@/pages/maintenance-assets/asset-labels-page").then((x) => ({ default: x.AssetLabelsPage })));
 const HousekeepingPage = lazy(() => import("@/pages/housekeeping").then((x) => ({ default: x.HousekeepingPage })));
 const PeoplePage = lazy(() => import("@/pages/people").then((x) => ({ default: x.PeoplePage })));
 const PurchasingPage = lazy(() => import("@/pages/purchasing").then((x) => ({ default: x.PurchasingPage })));
@@ -183,6 +185,8 @@ export function App() {
         <Route path="/requests" element={<RequestsPage />} />
         <Route path="/handover" element={<HandoverPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
+        <Route path="/maintenance/assets/labels" element={<AssetLabelsPage />} />
+        <Route path="/maintenance/assets/:id" element={<AssetPage />} />
         <Route path="/housekeeping" element={<HousekeepingPage />} />
         <Route path="/administration" element={<AdministrationPage />} />
         {profile && (

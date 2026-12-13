@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { qrMatrix, recipeUrl } from "./qr";
+import { assetUrl, qrMatrix, recipeUrl } from "./qr";
 
 describe("printed-sheet QR codes", () => {
   it("is square, with the three finder patterns a scanner looks for", () => {
@@ -23,5 +23,10 @@ describe("printed-sheet QR codes", () => {
   it("points at the recipe in the app, and nothing else", () => {
     expect(recipeUrl("https://app.example.test/", "8f1d-2493")).toBe("https://app.example.test/recipes/8f1d-2493");
     expect(recipeUrl("https://app.example.test", "a/b")).toBe("https://app.example.test/recipes/a%2Fb");
+  });
+
+  it("points an asset tag at the asset's page", () => {
+    expect(assetUrl("https://app.example.test/", "c0de")).toBe("https://app.example.test/maintenance/assets/c0de");
+    expect(assetUrl("https://app.example.test", "a b")).toBe("https://app.example.test/maintenance/assets/a%20b");
   });
 });
