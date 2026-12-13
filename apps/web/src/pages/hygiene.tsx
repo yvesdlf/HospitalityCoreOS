@@ -39,6 +39,7 @@ import { BreachAlertsCard } from "@/components/hygiene/breach-alerts-card";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { HaccpImportDialog } from "@/components/hygiene/haccp-import-dialog";
 import { CoolingTab } from "@/components/hygiene/cooling-tab";
+import { PointsTab } from "@/components/hygiene/points-tab";
 import { checkFieldLimits, type HaccpField } from "@/engine/haccp-import";
 import { venueToday } from "@/lib/today";
 
@@ -146,6 +147,7 @@ export function HygienePage() {
           </TabsTrigger>
           <TabsTrigger value="records">Records ({records.length})</TabsTrigger>
           <TabsTrigger value="cooling">Cooling</TabsTrigger>
+          <TabsTrigger value="points">Points</TabsTrigger>
           <TabsTrigger value="templates">
             <FileUp className="size-4" />Templates
           </TabsTrigger>
@@ -153,6 +155,9 @@ export function HygienePage() {
 
         <TabsContent value="cooling" className="mt-4">
           {isSupabaseConfigured && <CoolingTab />}
+        </TabsContent>
+        <TabsContent value="points" className="mt-4">
+          {isSupabaseConfigured && <PointsTab />}
         </TabsContent>
 
         <TabsContent value="due" className="mt-4">

@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] HAC-001 Points and equipment
-- Priority: P1 | Size: M | Status: not started
+## [x] HAC-001 Points and equipment
+- Priority: P1 | Size: M | Status: done (0190: haccp_limit_templates EU/GB/US with sources, haccp_points, adopt_haccp_limit_template; equipment is the maintenance asset register)
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Template adopt and edit; limits per country
 - Tests: unit tests; RLS tests if a table is touched
