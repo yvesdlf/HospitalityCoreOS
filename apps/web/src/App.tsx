@@ -35,6 +35,7 @@ const AdministrationPage = lazy(() => import("@/pages/administration").then((x) 
 const SettingsPage = lazy(() => import("@/pages/settings").then((x) => ({ default: x.SettingsPage })));
 const HygienePage = lazy(() => import("@/pages/hygiene").then((x) => ({ default: x.HygienePage })));
 const HandoverPage = lazy(() => import("@/pages/handover").then((x) => ({ default: x.HandoverPage })));
+const DailyLogPage = lazy(() => import("@/pages/daily-log").then((x) => ({ default: x.DailyLogPage })));
 const RequestsPage = lazy(() => import("@/pages/requests").then((x) => ({ default: x.RequestsPage })));
 const MaintenancePage = lazy(() => import("@/pages/maintenance").then((x) => ({ default: x.MaintenancePage })));
 const AssetPage = lazy(() => import("@/pages/maintenance-assets/asset-page").then((x) => ({ default: x.AssetPage })));
@@ -184,6 +185,7 @@ export function App() {
         <Route path="/hygiene" element={<HygienePage />} />
         <Route path="/requests" element={<RequestsPage />} />
         <Route path="/handover" element={<HandoverPage />} />
+        <Route path="/daily-log" element={<DailyLogPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/maintenance/assets/labels" element={<AssetLabelsPage />} />
         <Route path="/maintenance/assets/:id" element={<AssetPage />} />

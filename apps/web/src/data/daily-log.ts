@@ -1,0 +1,128 @@
+// ---------------------------------------------------------------------------
+// The daily log (0199, LOG-003)
+// ---------------------------------------------------------------------------
+// Every rule that matters (the lock on submit, who signed a note, the venue
+// an entry belongs to) is a trigger. This file only reads and writes rows,
+// and what the database refuses comes back as the error it raised.
+// ---------------------------------------------------------------------------
+
+import { requireSupabase } from "@/lib/supabase";
+import { fail } from "./_shared";
+
+export type DailyLogStatus = "DRAFT" | "SUBMITTED";
+
+export interface DailyLog {
+  id: string;
+  onDate: string;
+  status: DailyLogStatus;
+  summary: string | null;
+  startedByEmail: string | null;
+  submittedByEmail: string | null;
+  submittedAt: string | null;
+  version: number;
+  updatedAt: string;
+}
+
+export interface DailyLogPeriod {
+  id: string;
+  service: string;
+  personInChargeEmployeeId: string | null;
+  personInChargeName: string | null;
+  sortOrder: number;
+}
+
+export interface DailyLogNote {
+  id: string;
+  businessUnitId: string | null;
+  body: string;
+  writtenByEmail: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DailyLogDay {
+  log: DailyLog;
+  periods: DailyLogPeriod[];
+  notes: DailyLogNote[];
+}
+
+function toLog(r: any): DailyLog {
+  return {
+    id: r.id, onDate: r.on_date, status: r.status, summary: r.summary ?? null,
+    startedByEmail: r.started_by_email ?? null, submittedByEmail: r.submitted_by_email ?? null,
+    submittedAt: r.submitted_at ?? null, version: r.version, updatedAt: r.updated_at,
+  };
+}
+
+/** The venue's log for a day, or null when nobody has started it. */
+export async function fetchDailyLog(onDate: string): Promise<DailyLogDay | null> {
+  const db = requireSupabase();
+  const { data, error } = await db.from("daily_logs").select("*").eq("on_date", onDate).maybeSingle();
+  if (error) fail("fetchDailyLog", error);
+  if (!data) return null;
+  const [periods, notes] = await Promise.all([
+    db.from("daily_log_periods").select("*").eq("log_id", data.id).order("sort_order").order("created_at"),
+    db.from("daily_log_notes").select("*").eq("log_id", data.id).order("created_at"),
+  ]);
+  if (periods.error) fail("fetchDailyLog(periods)", periods.error);
+  if (notes.error) fail("fetchDailyLog(notes)", notes.error);
+  return {
+    log: toLog(data),
+    periods: (periods.data ?? []).map((p: any) => ({
+      id: p.id, service: p.service, personInChargeEmployeeId: p.person_in_charge_employee_id ?? null,
+      personInChargeName: p.person_in_charge_name ?? null, sortOrder: p.sort_order,
+    })),
+    notes: (notes.data ?? []).map((n: any) => ({
+      id: n.id, businessUnitId: n.business_unit_id ?? null, body: n.body,
+      writtenByEmail: n.written_by_email ?? null, createdAt: n.created_at, updatedAt: n.updated_at,
+    })),
+  };
+}
+
+/**
+ * Start the day's log. Two managers pressing Start at once both end up on
+ * the one log: the second insert meets the one-a-day key and reads the first.
+ */
+export async function startDailyLog(orgId: string, onDate: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_logs").insert({ org_id: orgId, on_date: onDate });
+  if (error && (error as { code?: string }).code !== "23505") fail("startDailyLog", error);
+}
+
+export async function saveDailyLogSummary(id: string, summary: string): Promise<string> {
+  const { data, error } = await requireSupabase().from("daily_logs")
+    .update({ summary: summary.trim() === "" ? null : summary }).eq("id", id).select("updated_at").single();
+  if (error) fail("saveDailyLogSummary", error);
+  return data.updated_at as string;
+}
+
+export async function addDailyLogPeriod(logId: string, p: {
+  service: string; personInChargeEmployeeId?: string | null; personInChargeName?: string | null; sortOrder: number;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_periods").insert({
+    log_id: logId, service: p.service.trim(),
+    person_in_charge_employee_id: p.personInChargeEmployeeId ?? null,
+    person_in_charge_name: p.personInChargeName?.trim() || null, sort_order: p.sortOrder,
+  });
+  if (error) fail("addDailyLogPeriod", error);
+}
+
+export async function removeDailyLogPeriod(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_periods").delete().eq("id", id);
+  if (error) fail("removeDailyLogPeriod", error);
+}
+
+export async function addDailyLogNote(logId: string, businessUnitId: string | null, body: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_notes")
+    .insert({ log_id: logId, business_unit_id: businessUnitId, body: body.trim() });
+  if (error) fail("addDailyLogNote", error);
+}
+
+export async function updateDailyLogNote(id: string, body: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_notes").update({ body: body.trim() }).eq("id", id);
+  if (error) fail("updateDailyLogNote", error);
+}
+
+export async function deleteDailyLogNote(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_notes").delete().eq("id", id);
+  if (error) fail("deleteDailyLogNote", error);
+}

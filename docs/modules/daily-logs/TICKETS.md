@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-002 Schema and RLS: done`
 
-## [ ] LOG-003 Today's log screen
-- Priority: P1 | Size: L | Status: not started
+## [x] LOG-003 Today's log screen
+- Priority: P1 | Size: L | Status: done (pages/daily-log.tsx; photos on notes not yet, see PROGRESS)
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Header, PIC, notes, autosave, offline drafts
 - Tests: unit tests; RLS tests if a table is touched
