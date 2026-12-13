@@ -9,6 +9,7 @@ import { MockDataBanner } from "./mock-data-banner";
 import { DemoVenueBanner } from "./demo-venue-banner";
 import { CatalogueUnavailableBanner } from "./catalogue-unavailable-banner";
 import { ErrorBoundary } from "./error-boundary";
+import { useAuthStore } from "@/stores/auth-store";
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -18,6 +19,14 @@ export function AppShell() {
   // And the live half: the focus refresh is what catches up when somebody
   // comes back to the tab, this is what keeps them current while they stay.
   useCatalogueLive();
+  /*
+   * Switching venue remounts the page and the assistant (IAM-007). The stores
+   * re-read themselves on a switch, but a page's own state does not: a list
+   * fetched on mount, a half-typed form, an open tab, an assistant
+   * conversation about the last venue's recipes. Without the key they stay on
+   * screen, under the new venue's name, until something else reloads them.
+   */
+  const venueKey = useAuthStore((s) => s.activeOrg?.id ?? "no-venue");
 
   return (
     // Rail (4rem) plus the group's panel; collapsed, the rail alone.
@@ -38,11 +47,11 @@ export function AppShell() {
           {/* Reset by the route: a page that throws keeps the shell, and
               going anywhere else clears the error without remounting a
               page that never crashed. */}
-          <ErrorBoundary where="page" resetKey={pathname}>
+          <ErrorBoundary key={`page-${venueKey}`} where="page" resetKey={pathname}>
             <Outlet />
           </ErrorBoundary>
           {/* Every page. The panel knows which one from the route. */}
-          <Assistant />
+          <Assistant key={`assistant-${venueKey}`} />
         </div>
       </SidebarInset>
     </SidebarProvider>
