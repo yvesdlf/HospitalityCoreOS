@@ -43,8 +43,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `CST-005 Margin hierarchy: done`
 
-## [ ] CST-006 Cascade preview report
-- Priority: P1 | Size: M | Status: not started
+## [x] CST-006 Cascade preview report
+- Priority: P1 | Size: M | Status: done (engine/cascade-preview.ts; price import shows old and new cost per affected item, CSV report)
 - Depends on: platform-foundation
 - Acceptance: Old and new cost per affected item before commit
 - Tests: unit tests; RLS tests if a table is touched

@@ -11,7 +11,7 @@
 // many products it will change.
 // ---------------------------------------------------------------------------
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Upload, TriangleAlert, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,10 +26,16 @@ import {
 } from "@/components/ui/table";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { parseCsv } from "@/lib/csv";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { formatPercent } from "@/lib/format";
 import { planPriceImport, type ImportPlan } from "@/engine/price-import";
 import { useProductStore } from "@/stores/product-store";
 import { updateProductAndCascade } from "@/stores/cascade-actions";
+import { useRecipeStore } from "@/stores/recipe-store";
+import { useSubRecipeStore } from "@/stores/sub-recipe-store";
+import { useFoodCostTarget } from "@/stores/venue-store";
+import { cascadePreviewRows, previewPriceCascade, priceChangeToProductChanges } from "@/engine/cascade-preview";
+import { datedFilename, downloadCsv, toCsv } from "@/lib/csv";
 
 /** Enough rows to judge the file by; the count says how many more there are. */
 const PREVIEW_ROWS = 25;
@@ -40,6 +46,17 @@ export function PriceImportDialog() {
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [filename, setFilename] = useState("");
   const [applying, setApplying] = useState(false);
+  const recipes = useRecipeStore((s) => s.recipes);
+  const subRecipes = useSubRecipeStore((s) => s.subRecipes);
+  const { target, tolerance } = useFoodCostTarget();
+  const canSeeCosts = useCanSeeCosts();
+  const line = target + tolerance;
+  // What the file would do to every dish, from the same cascade the apply
+  // runs, on a copy. Recomputed only when the plan or the catalogue changes.
+  const cascade = useMemo(
+    () => (plan && plan.changes.length > 0 ? previewPriceCascade(plan.changes, { products, subRecipes, recipes }, line) : null),
+    [plan, products, subRecipes, recipes, line],
+  );
 
   async function handleFile(file: File) {
     const text = await file.text();
@@ -64,24 +81,8 @@ export function PriceImportDialog() {
        */
       let dishes = 0;
       for (const change of plan.changes) {
-        const affected = updateProductAndCascade(change.product.id, {
-          cost: {
-            ...change.product.cost,
-            buyingPricePerUnit: change.newPrice,
-            grossPricePerUnit: change.newPrice,
-            nettPricePerUnit: change.newPrice,
-          },
-          // Merged, not replaced: a file carrying only kcal must not blank the
-          // macros somebody entered by hand.
-          ...(change.nutrition
-            ? {
-                nutrition: {
-                  ...change.product.nutrition,
-                  ...change.nutrition,
-                },
-              }
-            : {}),
-        });
+        // The same change the preview costed (cascade-preview.ts).
+        const affected = updateProductAndCascade(change.product.id, priceChangeToProductChanges(change));
         dishes += affected.recipeIds.length;
       }
       toast.success(
@@ -225,6 +226,67 @@ export function PriceImportDialog() {
                 </p>
               )}
             </>
+          )}
+
+          {cascade && canSeeCosts && (
+            <section className="mt-5" aria-labelledby="cascade-heading" data-testid="cascade-preview">
+              <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h3 id="cascade-heading" className="text-sm font-medium">What it does to dishes</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {cascade.dishes} {cascade.dishes === 1 ? "dish" : "dishes"} and {cascade.preparations}{" "}
+                    {cascade.preparations === 1 ? "preparation" : "preparations"} re-cost.
+                    {cascade.crossing.length > 0 && (
+                      <strong className="text-status-danger">
+                        {" "}{cascade.crossing.length} {cascade.crossing.length === 1 ? "dish goes" : "dishes go"} over
+                        the {formatPercent(line)} food cost line.
+                      </strong>
+                    )}
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" disabled={cascade.lines.length === 0} onClick={() => {
+                  const { headers, rows } = cascadePreviewRows(cascade);
+                  downloadCsv(datedFilename("price-cascade-preview"), toCsv(headers, rows));
+                }}>Download the full list</Button>
+              </div>
+              {cascade.lines.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No dish or preparation uses these products.</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Dish or preparation</TableHead>
+                      <TableHead className="text-right">Cost now</TableHead>
+                      <TableHead className="text-right">After</TableHead>
+                      <TableHead className="text-right">Food cost</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {cascade.lines.slice(0, PREVIEW_ROWS).map((l) => {
+                      const crosses = cascade.crossing.includes(l);
+                      return (
+                        <TableRow key={l.id} data-testid="cascade-line">
+                          <TableCell>
+                            <span className="font-medium">{l.name}</span>
+                            {l.kind === "preparation" && <span className="ml-1 text-xs text-muted-foreground">preparation</span>}
+                          </TableCell>
+                          <TableCell className="text-right"><CurrencyDisplay value={l.before.toFixed(4)} decimals={2} /></TableCell>
+                          <TableCell className="text-right"><CurrencyDisplay value={l.after.toFixed(4)} decimals={2} /></TableCell>
+                          <TableCell className={`text-right ${crosses ? "font-medium text-status-danger" : "text-muted-foreground"}`}>
+                            {l.foodCostBefore === null ? "" : `${formatPercent(l.foodCostBefore)} → ${formatPercent(l.foodCostAfter ?? 0)}`}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+              {cascade.lines.length > PREVIEW_ROWS && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Showing {PREVIEW_ROWS} of {cascade.lines.length}; the download has every one.
+                </p>
+              )}
+            </section>
           )}
         </div>
       )}
