@@ -89,10 +89,13 @@ async function recentRecords(days: number): Promise<{ readings: HaccpReading[]; 
     db.from("haccp_records").select("id, form_id, covers_date, shift, values, completed_at, haccp_forms(fields)")
       .gte("covers_date", isoDay(since)).limit(5000),
     db.from("haccp_tasks").select("record_id, due_at").not("record_id", "is", null).gte("covers_date", isoDay(since)).limit(5000),
-    db.from("cooling_logs").select("id, started_at, start_temperature_c, cooling_readings(read_at, temperature_c)")
-      .gte("started_at", since.toISOString()).limit(2000),
-    db.from("stock_movements").select("id, product_id, location_id, quantity, occurred_at")
-      .eq("kind", "COUNT").gte("occurred_at", since.toISOString()).limit(5000),
+    // Readings in the order they were entered, said explicitly: an embedded list has no order of its own,
+    // and "times run backwards" must mean the record's times, not the order rows came back in.
+    db.from("cooling_logs").select("id, started_at, start_temperature_c, cooling_readings(read_at, temperature_c, created_at)")
+      .gte("started_at", since.toISOString()).order("created_at", { referencedTable: "cooling_readings" }).limit(2000),
+    // Stocktake lines, not COUNT movements: those hold the correction, not what was counted.
+    db.from("stocktake_lines").select("id, product_id, counted_qty, expected_qty, counted_at, stocktakes(location_id)")
+      .not("counted_qty", "is", null).gte("counted_at", since.toISOString()).limit(5000),
   ]);
   // A section the supervisor may not read comes back as an error: its checks simply have nothing to look at.
   const due = new Map((tasks.data ?? []).map((t: any) => [t.record_id as string, t.due_at as string]));
@@ -110,9 +113,9 @@ async function recentRecords(days: number): Promise<{ readings: HaccpReading[]; 
       ...((l.cooling_readings ?? []) as any[]).map((c) => ({ at: c.read_at, c: Number(c.temperature_c) })),
     ],
   }));
-  const countEntries: CountEntry[] = (counts.data ?? []).map((m: any) => ({
-    movementId: m.id, productId: m.product_id, locationId: m.location_id ?? null,
-    quantity: Number(m.quantity), occurredAt: m.occurred_at,
+  const countEntries: CountEntry[] = (counts.data ?? []).map((l: any) => ({
+    lineId: l.id, productId: l.product_id, locationId: l.stocktakes?.location_id ?? null,
+    counted: Number(l.counted_qty), expected: l.expected_qty == null ? null : Number(l.expected_qty), countedAt: l.counted_at,
   }));
   return { readings, curves, counts: countEntries };
 }

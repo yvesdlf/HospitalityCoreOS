@@ -8,7 +8,7 @@
 -- held:
 --
 --   Suggestion only. Nothing here touches a HACCP record, a cooling log or
---   a stock movement, and no trigger on those tables reads this one. A flag
+--   a stocktake line, and no trigger on those tables reads this one. A flag
 --   cannot block or edit the work it is about.
 --   About the record, not the person. A flag names a record and the inputs
 --   the check read. Who completed the record is looked up only to stop
@@ -71,7 +71,7 @@ immutable
 set search_path = ''
 as $$
   select array['READING_IMPOSSIBLE', 'READING_COPIED', 'READING_BEFORE_ITS_TIME', 'READING_LATE',
-               'COOLING_OUT_OF_ORDER', 'COUNT_IMPOSSIBLE', 'COUNT_TWICE'];
+               'COOLING_OUT_OF_ORDER', 'COUNT_IMPLAUSIBLE', 'COUNT_TWICE'];
 $$;
 
 create table public.verifier_settings (
@@ -96,7 +96,7 @@ as $$
   insert into public.verifier_settings (org_id, check_key, enabled, threshold)
   select p_org, k, false, t
     from (values ('READING_IMPOSSIBLE', 150), ('READING_COPIED', 2), ('READING_BEFORE_ITS_TIME', 0),
-                 ('READING_LATE', 120), ('COOLING_OUT_OF_ORDER', 1), ('COUNT_IMPOSSIBLE', 0),
+                 ('READING_LATE', 120), ('COOLING_OUT_OF_ORDER', 1), ('COUNT_IMPLAUSIBLE', 10),
                  ('COUNT_TWICE', 60)) v(k, t)
   on conflict (org_id, check_key) do nothing;
 $$;
@@ -169,7 +169,7 @@ create table public.verifier_flags (
   raised_by_email text,
   raised_at timestamptz not null default clock_timestamp(),
   constraint verifier_flags_known_check check (check_key = any (public.verifier_check_keys())),
-  constraint verifier_flags_known_record check (record_table in ('haccp_records', 'cooling_logs', 'stock_movements')),
+  constraint verifier_flags_known_record check (record_table in ('haccp_records', 'cooling_logs', 'stocktake_lines')),
   constraint verifier_flags_said_something check (btrim(detail) <> '' and btrim(rules_version) <> ''),
   constraint verifier_flags_once unique (org_id, check_key, record_table, record_id, inputs_hash)
 );
@@ -187,7 +187,7 @@ as $$
   select case p_table
     when 'haccp_records'   then (select org_id from public.haccp_records where id = p_id)
     when 'cooling_logs'    then (select org_id from public.cooling_logs where id = p_id)
-    when 'stock_movements' then (select org_id from public.stock_movements where id = p_id)
+    when 'stocktake_lines' then (select org_id from public.stocktake_lines where id = p_id)
   end;
 $$;
 revoke execute on function public.verifier_record_org(text, uuid) from public, anon, authenticated;
@@ -266,9 +266,9 @@ as $$
       or exists (
       select 1 from public.cooling_readings c where c.cooling_log_id = p_id
          and lower(c.read_by_email) = lower(auth.jwt() ->> 'email'))
-    when 'stock_movements' then exists (
-      select 1 from public.stock_movements m where m.id = p_id
-         and (m.actor_id = auth.uid() or lower(m.actor_email) = lower(auth.jwt() ->> 'email')))
+    when 'stocktake_lines' then exists (
+      select 1 from public.stocktake_lines l where l.id = p_id
+         and lower(l.counted_by_email) = lower(auth.jwt() ->> 'email'))
     else false
   end;
 $$;
