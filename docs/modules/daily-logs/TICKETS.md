@@ -26,8 +26,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-003 Today's log screen: done`
 
-## [ ] LOG-004 Pull data
-- Priority: P1 | Size: L | Status: not started
+## [x] LOG-004 Pull data
+- Priority: P1 | Size: L | Status: done (0200 pull_daily_log_figures; weather typed by hand until INT-008)
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Sales, pax, weather snapshots with source and time
 - Tests: unit tests; RLS tests if a table is touched

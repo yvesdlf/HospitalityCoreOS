@@ -26,6 +26,7 @@ import {
   addDailyLogNote, addDailyLogPeriod, deleteDailyLogNote, fetchDailyLog, removeDailyLogPeriod,
   saveDailyLogSummary, startDailyLog, updateDailyLogNote, type DailyLogDay,
 } from "@/data/daily-log";
+import { FiguresCard } from "@/components/daily-log/figures-card";
 import { fetchHandovers, type HandoverRow } from "@/data/operations";
 import { fetchBusinessUnits } from "@/data/purchasing";
 import { fetchEmployees } from "@/data/people";
@@ -148,6 +149,8 @@ export function DailyLogPage() {
                 {locked && <p>Submitted by {day.log.submittedByEmail} at {new Date(day.log.submittedAt!).toLocaleString()}.</p>}
               </CardContent>
             </Card>
+
+            <FiguresCard logId={day.log.id} editable={editable} />
 
             <PeriodsCard day={day} editable={editable} people={people} onChanged={load} />
 
