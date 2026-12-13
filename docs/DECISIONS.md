@@ -190,4 +190,24 @@ Seven rule checks, all needing no model and no connection:
 
 Every check starts switched off, because VER-007's per-country legal review comes first. The rules carry a version (`rules-1`), which is stored on every flag as its "model version". Model choice and runtime (the spec's other open question) stay open until VER-004.
 
+## 2026-12-13 — The verifier's data model, and who decides a flag (VER-002, VER-003)
+
+Decided on yves's behalf, while they were away. The spec says a data model is yves's to sign off, so the tickets are marked "awaiting sign-off", as LOG-002 was.
+
+Migration 0203 adds four things:
+- a VERIFIER section;
+- `verifier_settings`: the seven checks for each venue, all seeded off;
+- `verifier_flags`: append-only, one per finding;
+- `verifier_flag_outcomes`: append-only, one decision per flag.
+
+Who can do what:
+- **Settings:** owner only. That is the spec's "manage_verifier", like WSP-008.
+- **Supervisors:** chefs and admins hold VERIFIER write, which is the spec's "review_verifier_flags". Viewers have no access.
+- **Your own work:** whoever completed a record, started a cooling log, took one of its readings, or made a count cannot accept or dismiss a flag on it (AGENTS §5).
+
+Other rules:
+- A dismissal must give a reason.
+- A check that is switched off cannot raise a flag, even from a device with stale settings.
+- The checks run in the supervisor's browser, over records they can already read. Nothing goes to a server or a model.
+- Accepting a flag doesn't change the record; any follow-up happens where the record lives.
 Correction, same day: the count checks read stocktake lines, not COUNT stock movements. A COUNT movement holds the correction a count made (counted minus expected), so "below zero" fired on every ordinary shortfall. The table already refuses a counted quantity below zero, so that check was replaced: a count more than ten times off the expected quantity, either way, which is usually a unit typed wrong.

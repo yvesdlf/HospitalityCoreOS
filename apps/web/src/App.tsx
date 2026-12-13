@@ -50,6 +50,7 @@ const InventoryPage = lazy(() => import("@/pages/inventory").then((x) => ({ defa
 const DuplicatesPage = lazy(() => import("@/pages/duplicates").then((x) => ({ default: x.DuplicatesPage })));
 const CollectionsPage = lazy(() => import("@/pages/collections").then((x) => ({ default: x.CollectionsPage })));
 const CollectionPrintPage = lazy(() => import("@/pages/collection-print-page").then((x) => ({ default: x.CollectionPrintPage })));
+const VerifierPage = lazy(() => import("@/pages/verifier").then((x) => ({ default: x.VerifierPage })));
 const DailyLogPrintPage = lazy(() => import("@/pages/daily-log-print-page").then((x) => ({ default: x.DailyLogPrintPage })));
 const LabelPrintPage = lazy(() => import("@/pages/label-print-page").then((x) => ({ default: x.LabelPrintPage })));
 const RecipePrintPage = lazy(() => import("@/pages/recipes/recipe-print-page").then((x) => ({ default: x.RecipePrintPage })));
@@ -188,6 +189,7 @@ export function App() {
         <Route path="/handover" element={<HandoverPage />} />
         <Route path="/daily-log" element={<DailyLogPage />} />
         <Route path="/daily-log/print" element={<DailyLogPrintPage />} />
+        <Route path="/verifier" element={<VerifierPage />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/maintenance/assets/labels" element={<AssetLabelsPage />} />
         <Route path="/maintenance/assets/:id" element={<AssetPage />} />
