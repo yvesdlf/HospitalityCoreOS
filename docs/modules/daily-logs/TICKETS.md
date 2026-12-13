@@ -42,8 +42,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-005 Events: done`
 
-## [ ] LOG-006 Submit and addenda
-- Priority: P1 | Size: M | Status: not started
+## [x] LOG-006 Submit and addenda
+- Priority: P1 | Size: M | Status: done (lock enforced in 0199; UI in components/daily-log/submit-and-addenda.tsx)
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Lock on submit; addenda with author and time
 - Tests: unit tests; RLS tests if a table is touched

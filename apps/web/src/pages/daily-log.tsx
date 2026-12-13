@@ -28,6 +28,7 @@ import {
 } from "@/data/daily-log";
 import { EventsCard } from "@/components/daily-log/events-card";
 import { FiguresCard } from "@/components/daily-log/figures-card";
+import { AddendaCard, SubmitLogButton } from "@/components/daily-log/submit-and-addenda";
 import { useCanWrite } from "@/components/shared/permission-gate";
 import { fetchHandovers, type HandoverRow } from "@/data/operations";
 import { fetchBusinessUnits } from "@/data/purchasing";
@@ -146,7 +147,10 @@ export function DailyLogPage() {
                 <CardTitle className="text-base">
                   {new Date(`${onDate}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
                 </CardTitle>
-                <StatusChip tone={locked ? "success" : "neutral"}>{locked ? "Submitted" : "Draft"}</StatusChip>
+                <div className="flex items-center gap-2">
+                  <StatusChip tone={locked ? "success" : "neutral"}>{locked ? "Submitted" : "Draft"}</StatusChip>
+                  {editable && <SubmitLogButton logId={day.log.id} onSubmitted={load} />}
+                </div>
               </CardHeader>
               <CardContent className="space-y-1 text-sm text-muted-foreground">
                 <p>Started by {day.log.startedByEmail ?? "a seed or an import"}.</p>
@@ -162,12 +166,14 @@ export function DailyLogPage() {
               <CardHeader><CardTitle className="text-base">Summary</CardTitle></CardHeader>
               <CardContent>
                 {orgId && (
-                  <SummaryBox key={`${day.log.id}-${onDate}`} orgId={orgId} day={day} editable={editable} />
+                  <SummaryBox key={`${day.log.id}-${onDate}-${day.log.status}`} orgId={orgId} day={day} editable={editable} />
                 )}
               </CardContent>
             </Card>
 
             <NotesCard day={day} editable={editable} units={units} orgId={orgId} onChanged={load} />
+
+            {locked && <AddendaCard logId={day.log.id} canWrite={canWrite} />}
           </div>
 
           <div className="space-y-4">

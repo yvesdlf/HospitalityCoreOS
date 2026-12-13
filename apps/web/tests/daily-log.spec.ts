@@ -133,3 +133,48 @@ test("an event added and changed on the log is the forecast's event, not a copy"
     await db.from("daily_logs").delete().eq("on_date", day);
   }
 });
+
+test("submitting locks the log on screen and in the database, and what follows is an addendum", async ({ page }) => {
+  test.skip(!(URL && ANON) && !process.env.CI, "needs a local stack");
+  const db = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  expect((await db.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })).error).toBeNull();
+  // A submitted log is kept for good (0199), so each run takes a day in the
+  // 1980s that no earlier run has used, rather than one it would have to delete.
+  const { data: used } = await db.from("daily_logs").select("on_date").lt("on_date", "1990-01-01");
+  const taken = new Set((used ?? []).map((r) => r.on_date as string));
+  let n = Date.now() % 3000;
+  let day = "";
+  do { day = new Date(Date.UTC(1980, 0, 1) + n++ * 86_400_000).toISOString().slice(0, 10); } while (taken.has(day));
+
+  {
+    await page.goto(`/daily-log?date=${day}`);
+    await page.getByRole("button", { name: "Start the log" }).click();
+    await page.getByLabel("New note").fill("Fryer two slow to recover");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await expect(page.getByLabel("Note", { exact: true })).toHaveValue("Fryer two slow to recover");
+
+    await page.getByRole("button", { name: "Submit the log" }).click();
+    await page.getByRole("button", { name: "Keep editing" }).click();
+    await expect(page.getByText("Draft", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Submit the log" }).click();
+    await page.getByRole("button", { name: "Submit and lock" }).click();
+
+    await expect(page.getByText("Submitted", { exact: true })).toBeVisible();
+    await expect(page.getByText(new RegExp(`Submitted by ${EMAIL.replace(".", "\\.")}`))).toBeVisible();
+    await expect(page.getByLabel("Summary")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Add note" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pull from takings" })).toHaveCount(0);
+    await expect(page.getByText("Fryer two slow to recover")).toBeVisible();
+
+    // Not only the screen: the database refuses an edit from anywhere.
+    const log = (await db.from("daily_logs").select("id").eq("on_date", day).single()).data!;
+    const { error } = await db.from("daily_log_notes").update({ body: "quietly better" }).eq("log_id", log.id);
+    expect(error?.message).toMatch(/locked/);
+
+    await page.getByLabel("Addendum").fill("The fryer was the thermostat; engineer booked for Thursday.");
+    await page.getByRole("button", { name: "Add to the log" }).click();
+    const addenda = page.getByRole("list", { name: "Addenda" });
+    await expect(addenda).toContainText("The fryer was the thermostat");
+    await expect(addenda).toContainText(EMAIL);
+  }
+});

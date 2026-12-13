@@ -166,3 +166,30 @@ export async function recordDailyLogWeather(logId: string, w: { conditions: stri
   });
   if (error) fail("recordDailyLogWeather", error);
 }
+
+// ── Submit and addenda (0199, LOG-006) ──────────────────────────────────────
+
+/** Who submitted it and when are the database's (0199); the client sends only the status. */
+export async function submitDailyLog(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_logs").update({ status: "SUBMITTED" }).eq("id", id);
+  if (error) fail("submitDailyLog", error);
+}
+
+export interface DailyLogAddendum {
+  id: string;
+  body: string;
+  writtenByEmail: string;
+  createdAt: string;
+}
+
+export async function fetchDailyLogAddenda(logId: string): Promise<DailyLogAddendum[]> {
+  const { data, error } = await requireSupabase().from("daily_log_addenda").select("*")
+    .eq("log_id", logId).order("created_at");
+  if (error) fail("fetchDailyLogAddenda", error);
+  return (data ?? []).map((r: any) => ({ id: r.id, body: r.body, writtenByEmail: r.written_by_email, createdAt: r.created_at }));
+}
+
+export async function addDailyLogAddendum(logId: string, body: string): Promise<void> {
+  const { error } = await requireSupabase().from("daily_log_addenda").insert({ log_id: logId, body: body.trim() });
+  if (error) fail("addDailyLogAddendum", error);
+}
