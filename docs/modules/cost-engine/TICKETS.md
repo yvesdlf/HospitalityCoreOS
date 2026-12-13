@@ -51,8 +51,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `CST-006 Cascade preview report: done`
 
-## [ ] CST-007 Cost snapshots
-- Priority: P1 | Size: M | Status: not started
+## [x] CST-007 Cost snapshots
+- Priority: P1 | Size: M | Status: done (0197: daily immutable cost_snapshots, compare_cost_snapshots; Cost history on Food cost)
 - Depends on: platform-foundation
 - Acceptance: Daily immutable snapshots; compare any two
 - Tests: unit tests; RLS tests if a table is touched
