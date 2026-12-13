@@ -376,4 +376,15 @@
   @page {
     margin: 14mm;
   }
+
+  /* Wide grids (the allergen matrix: dish, category and fourteen columns)
+     print across the page, not shrunk to illegibility down it. A named page
+     so the rest of the app keeps portrait. */
+  .print-landscape {
+    page: landscape-sheet;
+  }
+  @page landscape-sheet {
+    size: A4 landscape;
+    margin: 10mm;
+  }
 }

@@ -116,3 +116,12 @@ Decided on yves's behalf.
 - **Tasks are stored as a ledger, not computed.** A missed check can't be deleted. If a sheet's frequency changes later, the tasks it already had stay as they were.
 - **Weekly and longer tasks are dated from the first day of their period and are due when the period ends.** Weeks run Monday to Sunday.
 - **A record names its shift.** A record that names no shift completes the earliest open shift that day. One naming a shift that doesn't exist completes nothing.
+
+## 2026-12-13 Allergen matrix PDF (ALG-005)
+
+Decided on yves's behalf.
+
+- **The PDF is the browser's "save as PDF" from the print stylesheet,** as for reports and recipe sheets. Using one renderer means no second layout that can drift from the screen, and no new dependency.
+- **The printed matrix shows the dishes on the menu (ACTUAL and UPDATE) by default.** "All dishes" is a choice on screen.
+- **"May contain" is shown in its own way and is never merged into "contains"** (1169/2011 Art 36: precautionary information is voluntary and separate).
+- **Branding waits for the branding module, which is on hold.** The sheet carries the venue's name only.
