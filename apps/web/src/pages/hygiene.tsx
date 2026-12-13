@@ -40,6 +40,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { HaccpImportDialog } from "@/components/hygiene/haccp-import-dialog";
 import { CoolingTab } from "@/components/hygiene/cooling-tab";
 import { PointsTab } from "@/components/hygiene/points-tab";
+import { ChecksPanel } from "@/components/hygiene/checks-panel";
 import { checkFieldLimits, type HaccpField } from "@/engine/haccp-import";
 import { venueToday } from "@/lib/today";
 
@@ -60,6 +61,8 @@ export function HygienePage() {
   const [records, setRecords] = useState<HaccpRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filling, setFilling] = useState<HaccpForm | null>(null);
+  const [fillFor, setFillFor] = useState<{ coversDate: string; shift: string | null } | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   async function load() {
     if (!isSupabaseConfigured) { setLoading(false); return; }
@@ -161,6 +164,10 @@ export function HygienePage() {
         </TabsContent>
 
         <TabsContent value="due" className="mt-4">
+          {isSupabaseConfigured && !loading && (
+            <ChecksPanel forms={forms} reloadKey={reloadKey}
+              onFill={(f, coversDate, shift) => { setFillFor({ coversDate, shift }); setFilling(f); }} />
+          )}
           {loading ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
           ) : overdue.length === 0 ? (
@@ -331,8 +338,9 @@ export function HygienePage() {
       </Tabs>
 
       {filling && (
-        <FillDialog form={filling} onClose={() => setFilling(null)}
-          onDone={async () => { setFilling(null); await load(); }} />
+        <FillDialog form={filling} defaults={fillFor}
+          onClose={() => { setFilling(null); setFillFor(null); }}
+          onDone={async () => { setFilling(null); setFillFor(null); setReloadKey((k) => k + 1); await load(); }} />
       )}
     </div>
   );
@@ -415,11 +423,13 @@ function FormTable({ forms, onFill, showDue, showGrade, onGraded }: {
   );
 }
 
-function FillDialog({ form, onClose, onDone }: {
+function FillDialog({ form, defaults, onClose, onDone }: {
   form: HaccpForm; onClose: () => void; onDone: () => void | Promise<void>;
+  /** From a check on the list: its day and shift, so the record completes it. */
+  defaults?: { coversDate: string; shift: string | null } | null;
 }) {
-  const [coversDate, setCoversDate] = useState(venueToday());
-  const [shift, setShift] = useState("");
+  const [coversDate, setCoversDate] = useState(defaults?.coversDate ?? venueToday());
+  const [shift, setShift] = useState(defaults?.shift ?? "");
   const [location, setLocation] = useState("");
   const [reading, setReading] = useState("");
   const [note, setNote] = useState("");
