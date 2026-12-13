@@ -10,16 +10,16 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `VER-001 Rule-based checks library: done`
 
-## [ ] VER-002 Flag queue and review UI
-- Priority: P1 | Size: M | Status: not started
+## [x] VER-002 Flag queue and review UI
+- Priority: P1 | Size: M | Status: done, data model awaiting yves's sign-off (0203; /verifier)
 - Depends on: haccp, inventory, notifications-tasks, ai
 - Acceptance: Supervisor accepts or dismisses; outcome stored
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `VER-002 Flag queue and review UI: done`
 
-## [ ] VER-003 Owner settings
-- Priority: P1 | Size: S | Status: not started
+## [x] VER-003 Owner settings
+- Priority: P1 | Size: S | Status: done, data model awaiting yves's sign-off (0203 verifier_settings, field audit; /verifier)
 - Depends on: haccp, inventory, notifications-tasks, ai
 - Acceptance: Per-check enable and threshold; audit of changes
 - Tests: unit tests; RLS tests if a table is touched

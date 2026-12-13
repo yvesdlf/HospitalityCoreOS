@@ -88,7 +88,7 @@ export function defaultSettings(): VerifierSettings {
 
 export interface Flag {
   check: CheckKey;
-  recordTable: "haccp_records" | "stock_movements";
+  recordTable: "haccp_records" | "cooling_logs" | "stock_movements";
   recordId: string;
   /** Plain words for the supervisor. Never a person's name. */
   detail: string;
@@ -218,7 +218,7 @@ function coolingOutOfOrder(curves: CoolingCurve[], s: CheckSetting): Flag[] {
       const rose = cur.c - prev.c > s.threshold;
       if (!backwards && !rose) continue;
       out.push({
-        check: "COOLING_OUT_OF_ORDER", recordTable: "haccp_records", recordId: cv.recordId,
+        check: "COOLING_OUT_OF_ORDER", recordTable: "cooling_logs", recordId: cv.recordId,
         detail: backwards
           ? `Reading ${i + 1} is timed at or before reading ${i}. Times on a cooling curve only go forward.`
           : `Reading ${i + 1} is ${cur.c} °C, warmer than ${prev.c} °C before it. Food that is cooling does not warm up; a probe in the wrong place or a wrong entry does.`,

@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+const URL = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
+const ANON = process.env.VITE_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY;
+const EMAIL = process.env.CCOS_EMAIL ?? "demo@culinarycore.local";
+const PASSWORD = process.env.CCOS_PASSWORD ?? "demo-password-123";
+
+test("an owner switches a check on, the checks flag a copied reading, and nobody decides a flag on their own work", async ({ page }) => {
+  test.skip(!(URL && ANON) && !process.env.CI, "needs a local stack");
+  const db = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  expect((await db.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })).error).toBeNull();
+  const setOff = () => db.from("verifier_settings").update({ enabled: false }).eq("check_key", "READING_COPIED");
+  await setOff();
+
+  try {
+    await page.goto("/verifier");
+    await expect(page.getByText("Every check is switched off")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Run the checks" })).toBeDisabled();
+
+    const row = page.getByTestId("setting-READING_COPIED");
+    await row.getByRole("switch").click();
+    await row.getByRole("button", { name: "Save" }).click();
+    await expect(row).toContainText(`last changed by ${EMAIL}`);
+
+    // Two ordinary readings, identical, a moment apart: not a breach, just copied.
+    const form = (await db.from("haccp_forms").select("id").eq("code", "3.7").limit(1).single()).data!;
+    const today = new Date().toISOString().slice(0, 10);
+    const shift = `T-ver-${Date.now()}`;
+    const values = { "Walk-in chiller": "3", "Larder fridge": "4", "Bar fridge": "2", "Freezer": "-20" };
+    const ins = await db.from("haccp_records").insert([
+      { form_id: form.id, covers_date: today, shift, values, breach: false },
+      { form_id: form.id, covers_date: today, shift, values, breach: false },
+    ]).select("id");
+    expect(ins.error).toBeNull();
+    const ids = ins.data!.map((r) => r.id as string);
+
+    await page.getByRole("button", { name: "Run the checks" }).click();
+    await expect(page.getByText(/new flag/)).toBeVisible();
+    await expect.poll(async () => (await db.from("verifier_flags").select("id").in("record_id", ids)).data?.length).toBe(1);
+
+    // Running again finds it, and does not raise it twice.
+    await page.getByRole("button", { name: "Run the checks" }).click();
+    await expect(page.getByText(/already flagged before/)).toBeVisible();
+    await expect.poll(async () => (await db.from("verifier_flags").select("id").in("record_id", ids)).data?.length).toBe(1);
+
+    // The readings are this user's own, so the database refuses their decision.
+    const flag = page.getByRole("list", { name: "Flags to review" }).getByTestId("verifier-flag")
+      .filter({ hasText: "Every reading matches another record" }).first();
+    await flag.getByRole("button", { name: "Accept" }).click();
+    await expect(page.getByText("nobody decides a flag on their own work")).toBeVisible();
+    await expect(flag.getByRole("button", { name: "Dismiss" })).toBeDisabled();
+  } finally {
+    await setOff();
+  }
+});

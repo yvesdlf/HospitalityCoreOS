@@ -39,6 +39,7 @@ const routeLabels: Record<string, string> = {
   requests: "Requests",
   handover: "Handover",
   "daily-log": "Daily log",
+  verifier: "Verifier",
   production: "Production",
   "menu-engineering": "Menu Engineering",
   suppliers: "Suppliers",
