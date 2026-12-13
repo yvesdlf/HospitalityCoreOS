@@ -65,6 +65,12 @@ select coalesce(string_agg(f, E'\n'), '') as fixture_problems from (
     select 'a7d63561-c014-53f4-9bd1-4273d5625836', 'Demo Kitchen', 'demo'
      where not exists (
        select 1 from organizations where name = 'Demo Kitchen') $$) as f
+  -- Two-step sign-in (0204) starts fourteen days after a venue exists, and
+  -- the suite's personas carry no `aal` claim. Without this the whole suite
+  -- would go red a fortnight after a reset. 137 brings it back for itself.
+  union all select t.fixture($$
+    update organizations set mfa_required_from = now() + interval '10 years'
+     where name = 'Demo Kitchen' $$)
   union all select t.fixture($$
     insert into auth.users (id, email, instance_id, aud, role) values
       ('a0000000-0000-0000-0000-000000000001','owner@test.local','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),

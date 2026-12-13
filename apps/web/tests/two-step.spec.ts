@@ -58,6 +58,13 @@ test("an owner past the venue's deadline must set up a second step, and is asked
   await expect(page.getByRole("heading", { name: "Set up two-step sign-in" })).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
+  // A password alone cannot reach the second step another way: a session at
+  // the first step may not add a fresh authenticator app once one is verified.
+  const pwOnly = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  expect((await pwOnly.auth.signInWithPassword({ email, password })).error).toBeNull();
+  const sneaky = await pwOnly.auth.mfa.enroll({ factorType: "totp", friendlyName: "not mine" });
+  expect(sneaky.error?.message ?? "enrolled").toMatch(/aal2|AAL2|assurance/i);
+
   // Next time, the password is not enough to get in.
   await page.getByRole("button", { name: "Sign out" }).click();
   await signIn();

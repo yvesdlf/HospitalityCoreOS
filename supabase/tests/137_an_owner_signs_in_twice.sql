@@ -17,8 +17,12 @@ select pg_temp.act_with('a0000000-0000-0000-0000-000000000001', 'owner@test.loca
 set local role authenticated;
 select t.expect_value($$select public.auth_can_write((select id from organizations where name = 'Demo Kitchen'))::text$$,
   'an owner with a password alone still writes while the venue''s deadline is ahead', 'true');
-select t.expect_value($$select (mfa_required_from > now() + interval '13 days')::text from organizations where name = 'Demo Kitchen'$$,
-  'a venue is given fourteen days to set it up', 'true');
+reset role;
+insert into organizations (name, slug) values ('T-137 new venue', 't-137-new-venue');
+select t.expect_value($$select (mfa_required_from between now() + interval '13 days' and now() + interval '15 days')::text
+                         from organizations where slug = 't-137-new-venue'$$,
+  'a new venue is given fourteen days to set it up', 'true');
+set local role authenticated;
 
 select t.expect_refused($$update organizations set mfa_required_from = mfa_required_from + interval '1 year'
                            where name = 'Demo Kitchen'$$,
@@ -55,6 +59,28 @@ select t.expect_refused($$update organization_members set role = 'VIEWER'
   'nobody''s role is changed', 'second step');
 select t.expect_refused($$insert into recipes (org_id, name) values ((select id from organizations where name = 'Demo Kitchen'), 'T-137')$$,
   'and an ordinary write is refused', 'edit access');
+
+select t.expect_refused($$insert into report_schedules (org_id, report_key, cadence, at_hour)
+  values ((select id from organizations where name = 'Demo Kitchen'), 'profit', 'DAILY', 7)$$,
+  'nor is a weekly report set up to go out', 'second step');
+
+select '── an admin invited past the deadline can still join ──────────';
+
+reset role;
+select t.act_as_nobody();
+insert into organization_invitations (organization_id, email, role)
+values (:'demo', 't-new-admin@test.local', 'ADMIN');
+insert into auth.users (id, email, instance_id, aud, role, email_confirmed_at)
+values ('a0000000-0000-0000-0000-0000000013a1', 't-new-admin@test.local',
+        '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', now());
+select pg_temp.act_with('a0000000-0000-0000-0000-0000000013a1', 't-new-admin@test.local', 'aal1');
+set local role authenticated;
+select t.expect_ok($$select accept_invitation((select id from organization_invitations where email = 't-new-admin@test.local'))$$,
+  'accepting the invitation is not held back');
+select t.expect_value($$select (accepted_at is not null)::text from organization_invitations where email = 't-new-admin@test.local'$$,
+  'and the invitation is marked used', 'true');
+select t.expect_value($$select public.auth_can_write((select id from organizations where name = 'Demo Kitchen'))::text$$,
+  'but the new admin writes nothing until they set up the second step', 'false');
 
 select '── with the second step, the owner is back ────────────────────';
 

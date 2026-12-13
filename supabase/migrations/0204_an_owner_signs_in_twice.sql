@@ -15,8 +15,11 @@
 --   permission log) stay hidden until they have, since their read policies
 --   ask the same owner and admin questions as the writes;
 --   writes nothing: auth_can_write is false, every section is at most READ,
---   auth_is_owner and auth_is_admin say no, and the two places that check
---   the role themselves (membership and invitations) refuse by trigger.
+--   auth_is_owner and auth_is_admin say no, and the places whose write
+--   rules check the role or read access themselves (membership,
+--   invitations, a new report schedule) refuse by trigger. Their own
+--   preferences, notices marked read, and accepting an invitation are not
+--   held: they change nothing about the venue.
 -- Cooks, chefs and viewers are not asked. Jobs with no signed-in person
 -- (no auth.uid()) are untouched, as every guard here already is.
 --
@@ -129,6 +132,23 @@ as $$
 declare
   org uuid := coalesce((to_jsonb(new) ->> tg_argv[0])::uuid, (to_jsonb(old) ->> tg_argv[0])::uuid);
 begin
+  /*
+   * Accepting an invitation is not managing anybody: the person joining
+   * adds themselves and marks their own invitation used. An invited admin
+   * joining a venue past its deadline does both inside accept_invitation,
+   * and the second statement would otherwise be refused, because by then
+   * they are an admin without the second step.
+   */
+  -- Read through jsonb: plpgsql does not short-circuit, so `new.user_id`
+  -- on a table without the column raises even behind a false condition.
+  if tg_table_name = 'organization_members' and tg_op = 'INSERT'
+     and (to_jsonb(new) ->> 'user_id')::uuid = auth.uid() then
+    return new;
+  end if;
+  if tg_table_name = 'organization_invitations' and tg_op = 'UPDATE'
+     and lower(to_jsonb(old) ->> 'email') = lower(coalesce(auth.jwt() ->> 'email', '')) then
+    return new;
+  end if;
   if public.auth_mfa_pending(org) then
     raise exception 'sign in with your second step to change this'
       using errcode = '42501', hint = 'Owners and admins confirm their sign-in with an authenticator app (IAM-009).';
@@ -143,6 +163,12 @@ create trigger a_organization_members_second_step
 create trigger a_organization_invitations_second_step
   before insert or update or delete on public.organization_invitations
   for each row execute function public.refuse_without_second_step('organization_id');
+-- A report schedule sends what it reports somewhere every week; creating one
+-- is checked by read access alone (0155), so it is held here too. Named to
+-- fire after report_schedules_set_org_id, which fills in the venue.
+create trigger z_report_schedules_second_step
+  before insert on public.report_schedules
+  for each row execute function public.refuse_without_second_step('org_id');
 
 /*
  * The deadline can be brought forward by an admin, never put back by one:

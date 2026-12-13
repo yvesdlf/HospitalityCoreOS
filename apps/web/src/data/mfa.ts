@@ -8,6 +8,9 @@
 
 import { requireSupabase } from "@/lib/supabase";
 import { fail } from "./_shared";
+import { decideMfaState, type MfaState } from "@/engine/mfa";
+
+export type { MfaState };
 
 export interface Factor { id: string; friendlyName: string | null; status: "verified" | "unverified"; createdAt: string }
 
@@ -40,8 +43,6 @@ export async function removeFactor(factorId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export type MfaState = "ok" | "challenge" | "enrol";
-
 /**
  * What the app must ask of this person before it opens.
  *   challenge: they have an authenticator app and this session has not used it.
@@ -51,12 +52,12 @@ export async function mfaState(orgId: string | null): Promise<MfaState> {
   const db = requireSupabase();
   const { data: aal, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error) throw new Error(error.message);
-  if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return "challenge";
-  if (!orgId || aal.currentLevel === "aal2") return "ok";
+  const first = decideMfaState(aal.currentLevel, aal.nextLevel, null);
+  if (first !== "ok" || !orgId || aal.currentLevel === "aal2") return first;
   const { data, error: e2 } = await db.rpc("my_mfa_requirement", { p_org: orgId });
   if (e2) fail("mfaState", e2);
   const row = Array.isArray(data) ? data[0] : data;
-  return row?.pending ? "enrol" : "ok";
+  return decideMfaState(aal.currentLevel, aal.nextLevel, Boolean(row?.pending));
 }
 
 export async function fetchMfaRequirement(orgId: string): Promise<{ required: boolean; requiredFrom: string; pending: boolean } | null> {
