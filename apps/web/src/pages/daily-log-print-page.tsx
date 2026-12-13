@@ -17,6 +17,7 @@ import {
   fetchDailyLog, fetchDailyLogAddenda, fetchDailyLogPulls, type DailyLogAddendum, type DailyLogDay,
 } from "@/data/daily-log";
 import { fetchKnownEventsBetween, type KnownEvent } from "@/data/forecast";
+import { fetchEmployees } from "@/data/people";
 import { coversLine, eventEffect, latestByKind, type Pull } from "@/engine/daily-log";
 import { formatCurrency } from "@/lib/format";
 import { addDays, useNow, venueToday } from "@/lib/today";
@@ -27,6 +28,12 @@ export function DailyLogPrintPage() {
   const onDate = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : venueToday();
   const printedOn = useNow();
   const [state, setState] = useState<{ day: DailyLogDay | null; pulls: Pull[]; addenda: DailyLogAddendum[]; events: KnownEvent[] } | null>(null);
+  // Names for people chosen from the staff list. Former staff included: the
+  // person in charge that night may have left since, and the sheet is a record.
+  const [names, setNames] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    fetchEmployees().then((e) => setNames(new Map(e.map((x) => [x.id, `${x.firstName} ${x.lastName}`.trim()])))).catch(() => setNames(new Map()));
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -73,7 +80,7 @@ export function DailyLogPrintPage() {
           <section>
             <h2 className="font-medium">In charge</h2>
             {day.periods.length === 0 ? <p>Not recorded.</p> : (
-              <ul>{day.periods.map((p) => <li key={p.id}>{p.service}: {p.personInChargeName ?? "a member of staff"}</li>)}</ul>
+              <ul>{day.periods.map((p) => <li key={p.id}>{p.service}: {p.personInChargeEmployeeId ? (names.get(p.personInChargeEmployeeId) ?? "a member of staff") : p.personInChargeName}</li>)}</ul>
             )}
           </section>
 

@@ -18,6 +18,15 @@ values (:log, 'COVERS', 'daily_takings', '{"covers": 80}', 97, 'A party paid thr
 insert into daily_log_data_pulls (log_id, kind, source, payload)
 values (:log, 'SALES', 'daily_takings', '{"gross": "4321.00000", "net": "4000.00000"}');
 
+reset role;
+select t.act_as_nobody();
+-- An email channel switched on, with the address the venue gave it (0031, 0033).
+insert into message_channels (org_id, kind, name, enabled, config)
+values (:'demo', 'EMAIL', 'Email', true, '{"default_recipient": "managers@demo.test"}')
+on conflict (org_id, kind) do update set enabled = true, kinds = '{}', config = excluded.config;
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+set local role authenticated;
+
 select '── a draft is not shared ───────────────────────────────────────';
 
 select t.expect_refused($$select public.share_daily_log('b0000000-0000-4000-8000-000000135001')$$,
@@ -46,8 +55,23 @@ select t.expect_value($$select concat_ws('|',
 select t.expect_value($$select concat_ws('|', body like '%4321%', body like '%limes%', body like '%1 more note for single outlets%')
                          from notifications where kind = 'DAILY_LOG_SHARED' and entity_id = 'b0000000-0000-4000-8000-000000135001'$$,
   'no sales figure and no single outlet''s note leave the log; it says one more note is there', 'f|f|t');
-select t.expect_value($$select public.notification_section('DAILY_LOG_SHARED')$$,
-  'the notice is read under the daily log''s section', 'DAILY_LOG');
+select t.expect_value($$select d.status || ':' || d.destination from message_deliveries d
+                           join notifications n on n.id = d.notification_id
+                         where n.kind = 'DAILY_LOG_SHARED' and n.entity_id = 'b0000000-0000-4000-8000-000000135001' and d.kind = 'EMAIL'$$,
+  'the digest is queued to the venue''s email address', 'PENDING:managers@demo.test');
+
+-- People is where an unregistered kind falls back to (0187), so a reader of
+-- People without the log is the one a missing registry row would let in.
+delete from member_access where user_id = 'a0000000-0000-0000-0000-000000000003' and org_id = :'demo' and section_code = 'PEOPLE';
+insert into member_access (user_id, org_id, section_code, level)
+values ('a0000000-0000-0000-0000-000000000003', :'demo', 'PEOPLE', 'READ');
+select t.act_as('a0000000-0000-0000-0000-000000000003', 'nobody@test.local');
+set local role authenticated;
+select t.expect_value($$select count(*)::text from notifications where kind = 'DAILY_LOG_SHARED'
+                         and entity_id = 'b0000000-0000-4000-8000-000000135001'$$,
+  'somebody without the daily log does not see the notice in the app', '0');
+reset role;
+select t.act_as_nobody();
 
 select '── who may share ───────────────────────────────────────────────';
 
