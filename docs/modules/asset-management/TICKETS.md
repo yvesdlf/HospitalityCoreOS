@@ -42,8 +42,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AST-005 Calibration schedule: done`
 
-## [ ] AST-006 Warranty and contract alerts
-- Priority: P1 | Size: S | Status: not started
+## [x] AST-006 Warranty and contract alerts
+- Priority: P1 | Size: S | Status: done (0192-0193: chase_expiries daily, 90/30/7 once per date, to OWNER)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Alerts at 90, 30 and 7 days to the owner
 - Tests: unit tests; RLS tests if a table is touched
