@@ -14,10 +14,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Wrench, TriangleAlert, Boxes, Gauge, Users, ShieldAlert, Check,
+  Wrench, TriangleAlert, Boxes, Gauge, Users, ShieldAlert, Check, Thermometer,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
+import { CalibrationPanel } from "@/components/maintenance/calibration-panel";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -166,6 +167,9 @@ export function MaintenancePage() {
           </TabsTrigger>
           <TabsTrigger value="assets">
             <Boxes className="size-4" />Assets ({assets.length})
+          </TabsTrigger>
+          <TabsTrigger value="calibration">
+            <Thermometer className="size-4" />Calibration
           </TabsTrigger>
           <TabsTrigger value="meters">
             <Gauge className="size-4" />Meters ({meters.length})
@@ -407,6 +411,10 @@ export function MaintenancePage() {
             </div>
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="calibration" className="mt-4">
+          <CalibrationPanel assets={assets} />
         </TabsContent>
 
         {/* ── Meters ───────────────────────────────────────────────────── */}

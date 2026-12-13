@@ -125,3 +125,11 @@ Decided on yves's behalf.
 - **The printed matrix shows the dishes on the menu (ACTUAL and UPDATE) by default.** "All dishes" is a choice on screen.
 - **"May contain" is shown in its own way and is never merged into "contains"** (1169/2011 Art 36: precautionary information is voluntary and separate).
 - **Branding waits for the branding module, which is on hold.** The sheet carries the venue's name only.
+
+## 2026-12-13: calibration defaults and the failure incident (AST-005). Decided on yves's behalf
+
+- **Defaults:** monthly, 1 °C tolerance, ice-point method. This follows the FSA's Safer Food Better Business probe check (iced water −1 to +1 °C, boiling 99 to 101 °C). A venue can change each plan.
+- **Severity:** a failed check raises a SERIOUS incident, not a moderate one, because every HACCP reading taken with that probe since its last pass is in doubt. SERIOUS also notifies the administrators.
+- **Incident kind:** OTHER, so the incident list's kinds don't change. The summary starts "Calibration failed:".
+- **Who can raise it:** the database raises the incident, not the person recording the check. A technician with maintenance access but no hygiene access still triggers it.
+- **The asset's status is not changed automatically.** The incident says to take the asset out of use, and a person decides.
