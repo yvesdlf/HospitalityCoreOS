@@ -43,3 +43,13 @@ describe("the day's figures — LOG-004", () => {
     expect(coversLine(undefined)).toBe("Not pulled yet");
   });
 });
+
+describe("events in the area — LOG-005", () => {
+  it("says what the event does to the forecast", async () => {
+    const { eventEffect } = await import("./daily-log");
+    expect(eventEffect({ coversOverride: 150, coversExtra: null })).toBe("forecast set to 150 covers");
+    expect(eventEffect({ coversOverride: null, coversExtra: 20 })).toBe("+20 covers on the forecast");
+    expect(eventEffect({ coversOverride: null, coversExtra: -10 })).toBe("-10 covers on the forecast");
+    expect(eventEffect({ coversOverride: null, coversExtra: null })).toBe("no change to the forecast");
+  });
+});

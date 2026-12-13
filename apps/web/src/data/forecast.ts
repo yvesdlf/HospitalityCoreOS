@@ -130,6 +130,29 @@ export async function addKnownEvent(e: {
   if (error) fail("addKnownEvent", error);
 }
 
+/** Events in a window of days, both ends included: the daily log's week ahead. */
+export async function fetchKnownEventsBetween(fromDate: string, toDate: string): Promise<KnownEvent[]> {
+  const { data, error } = await requireSupabase()
+    .from("known_events").select("*")
+    .gte("on_date", fromDate).lte("on_date", toDate)
+    .order("on_date", { ascending: true }).order("name");
+  if (error) fail("fetchKnownEventsBetween", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, businessUnitId: r.business_unit_id, onDate: r.on_date, name: r.name,
+    coversOverride: num(r.covers_override), coversExtra: num(r.covers_extra), note: r.note,
+  }));
+}
+
+/** The same row the forecast reads, so an edit here changes the forecast (LOG-005). */
+export async function updateKnownEvent(id: string, e: {
+  onDate: string; name: string; coversOverride: number | null; coversExtra: number | null; note: string | null;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("known_events").update({
+    on_date: e.onDate, name: e.name, covers_override: e.coversOverride, covers_extra: e.coversExtra, note: e.note,
+  }).eq("id", id);
+  if (error) fail("updateKnownEvent", error);
+}
+
 export async function removeKnownEvent(id: string): Promise<void> {
   const { error } = await requireSupabase().from("known_events").delete().eq("id", id);
   if (error) fail("removeKnownEvent", error);

@@ -26,7 +26,9 @@ import {
   addDailyLogNote, addDailyLogPeriod, deleteDailyLogNote, fetchDailyLog, removeDailyLogPeriod,
   saveDailyLogSummary, startDailyLog, updateDailyLogNote, type DailyLogDay,
 } from "@/data/daily-log";
+import { EventsCard } from "@/components/daily-log/events-card";
 import { FiguresCard } from "@/components/daily-log/figures-card";
+import { useCanWrite } from "@/components/shared/permission-gate";
 import { fetchHandovers, type HandoverRow } from "@/data/operations";
 import { fetchBusinessUnits } from "@/data/purchasing";
 import { fetchEmployees } from "@/data/people";
@@ -62,6 +64,8 @@ export function DailyLogPage() {
   const onDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : today;
   const orgId = useAuthStore((s) => s.activeOrg?.id ?? null);
   const canWrite = useCanWriteSection("DAILY_LOG");
+  // Events are the forecast's (0107) and written under its rule, not the log's.
+  const canWriteEvents = useCanWrite();
 
   const [day, setDay] = useState<DailyLogDay | null | undefined>(undefined);
   const [problem, setProblem] = useState<string | null>(null);
@@ -166,6 +170,7 @@ export function DailyLogPage() {
             <NotesCard day={day} editable={editable} units={units} orgId={orgId} onChanged={load} />
           </div>
 
+          <div className="space-y-4">
           <Card className="h-fit">
             <CardHeader><CardTitle className="text-base">The day's handovers</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
@@ -185,6 +190,8 @@ export function DailyLogPage() {
               <Link to="/handover" className="text-xs underline-offset-2 hover:underline">Open handovers</Link>
             </CardContent>
           </Card>
+          <EventsCard onDate={onDate} canWrite={canWriteEvents} />
+          </div>
         </div>
       )}
     </div>
