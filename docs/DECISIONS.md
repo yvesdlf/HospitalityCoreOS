@@ -133,3 +133,10 @@ Decided on yves's behalf.
 - **Incident kind:** OTHER, so the incident list's kinds don't change. The summary starts "Calibration failed:".
 - **Who can raise it:** the database raises the incident, not the person recording the check. A technician with maintenance access but no hygiene access still triggers it.
 - **The asset's status is not changed automatically.** The incident says to take the asset out of use, and a person decides.
+
+## 2026-12-13: asset documents (AST-004). Decided on yves's behalf
+
+- **Documents are never deleted.** Last year's certificate proves the asset was covered last year. Only the title, kind and expiry date can be corrected.
+- **Renewals.** A renewal is uploaded alongside the old document. The expiry chase only follows the latest expiry of each kind on each asset.
+- **Who is told.** Expiry notices go to the duty manager (ADMIN), because renewing means booking a contractor. Warranty and contract notices go to the owner (AST-006), as that ticket says.
+- **Links.** Each link is signed for five minutes against the viewer's own session.

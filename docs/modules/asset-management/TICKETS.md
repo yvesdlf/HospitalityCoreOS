@@ -26,8 +26,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AST-003 QR tags and labels: done`
 
-## [ ] AST-004 Asset documents
-- Priority: P1 | Size: M | Status: not started
+## [x] AST-004 Asset documents
+- Priority: P1 | Size: M | Status: done (0195-0196: private asset-documents bucket, register kept not deleted, expiry chase at 90/30/7, signed 5-minute links)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Upload manuals and certificates; expiry alerts; signed URLs
 - Tests: unit tests; RLS tests if a table is touched
