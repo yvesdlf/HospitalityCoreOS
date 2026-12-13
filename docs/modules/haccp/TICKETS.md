@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `HAC-001 Points and equipment: done`
 
-## [ ] HAC-002 Task scheduler
-- Priority: P1 | Size: M | Status: not started
+## [x] HAC-002 Task scheduler
+- Priority: P1 | Size: M | Status: done (0191: haccp_shifts, haccp_tasks ledger, generate_haccp_tasks hourly, haccp_task_status; Today's checks panel)
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Tasks from frequency and shift times; missed tasks stay visible
 - Tests: unit tests; RLS tests if a table is touched

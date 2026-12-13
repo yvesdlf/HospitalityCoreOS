@@ -107,3 +107,12 @@ Decided on yves's behalf.
 - **The equipment register is the maintenance asset register.** A monitoring point names an asset. The spec's `haccp_equipment` is not a second table, because two registers of the same fridges would drift apart.
 - **Country default limits (the spec's open decision):** templates for EU, GB and US, each citing its source. A venue in any other country starts from the EU template. GB's chiller limit is the legal 8 °C, and the note says the FSA recommends 5 °C. The EU defaults are common national guidance, because 852/2004 sets no figures.
 - **Adopting is deliberate, not automatic on sign-up.** It adds only the kinds the venue doesn't already have, and never overwrites a limit the venue set.
+
+## 2026-12-13 HACCP tasks and shifts (HAC-002)
+
+Decided on yves's behalf.
+
+- **Shifts for checks are their own short list (`haccp_shifts`), not the rota's shift templates.** The rota says who works and when. The checks need "Morning" and "Evening", and the demo venue has no rota templates at all. Every venue starts with Morning 06:00–15:00 and Evening 15:00–23:00.
+- **Tasks are stored as a ledger, not computed.** A missed check can't be deleted. If a sheet's frequency changes later, the tasks it already had stay as they were.
+- **Weekly and longer tasks are dated from the first day of their period and are due when the period ends.** Weeks run Monday to Sunday.
+- **A record names its shift.** A record that names no shift completes the earliest open shift that day. One naming a shift that doesn't exist completes nothing.
