@@ -148,3 +148,11 @@ Decided on yves's behalf.
 - **Not brought back:**
   - Status, because putting a dish on or taking it off the menu has its own approval.
   - Costs, because they aren't stored in versions (0166). Ingredient lines are re-costed at today's prices.
+
+## 2026-12-13: shape of the daily log (LOG-001). Decided on yves's behalf
+
+- **One per venue per day, not per department.** Business units are departments, and each department is a section of the log.
+- **Events:** `known_events` (the forecast's events) is the spec's `location_events`. A second table would let the log and the forecast disagree.
+- **Handovers are shown in the log, not copied into it.**
+- **Permissions:** a new `DAILY_LOG` section, plus REVENUE read on sales rows enforced in RLS. Not under HANDOVER, because the log carries a manager's notes about staff and guests.
+- **Weather:** typed by hand until a provider's commercial licence is checked under INT-008. That choice is left open because it is a licence question, not a technical one.

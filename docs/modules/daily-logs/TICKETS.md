@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] LOG-001 Audit and reuse map
-- Priority: P1 | Size: S | Status: not started
+## [x] LOG-001 Audit and reuse map
+- Priority: P1 | Size: S | Status: done (docs/modules/daily-logs/REUSE.md)
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Report of what exists; reuse list
 - Tests: unit tests; RLS tests if a table is touched
