@@ -35,8 +35,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `CST-004 Cascade propagation: done`
 
-## [ ] CST-005 Margin hierarchy
-- Priority: P1 | Size: S | Status: not started
+## [x] CST-005 Margin hierarchy
+- Priority: P1 | Size: S | Status: done (resolveSecurityMargin in packages/cost-engine)
 - Depends on: platform-foundation
 - Acceptance: Recipe over category over organisation precedence
 - Tests: unit tests; RLS tests if a table is touched
