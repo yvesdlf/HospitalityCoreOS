@@ -53,8 +53,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 
 - Evidence: invite_member and revoke_invitation (0159), change_member_role and remove_member (0158) are the only ways a signed-in user can invite, withdraw, change a role or remove; a direct write without a reason is refused. The inviter is stamped by the database. Self-assignment stays refused by 0024 and 0081 through the functions: an admin cannot promote themselves or invite an owner, a chef cannot invite, and joining needs an invitation. supabase/tests/97 (24 checks) and 98 (21 checks); dropping 0159's triggers turns 9 of 98's red.
 
-## [ ] IAM-007 Organisation switcher
-- Priority: P1 | Size: S | Status: not started
+## [x] IAM-007 Organisation switcher
+- Priority: P1 | Size: S | Status: done (switcher from 0118; page and assistant remount per venue)
 - Depends on: platform-foundation
 - Acceptance: Switch without sign-out; data cache cleared per org
 - Tests: unit tests; RLS tests if a table is touched

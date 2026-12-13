@@ -84,13 +84,17 @@ import {
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { venueToday } from "@/lib/today";
+import { useAuthStore } from "@/stores/auth-store";
 
-/** Covers survive a reload — a service plan is not worth retyping. */
-const STORAGE_KEY = "ccos-production-covers";
+/**
+ * Covers survive a reload — a service plan is not worth retyping. Kept per
+ * venue (IAM-007): one venue's planned covers are not another's.
+ */
+const storageKey = () => `ccos-production-covers.${useAuthStore.getState().activeOrg?.id ?? "no-venue"}`;
 
 function loadCovers(): Record<string, number> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey());
     return raw ? (JSON.parse(raw) as Record<string, number>) : {};
   } catch {
     return {};
@@ -178,7 +182,7 @@ export function ProductionPage() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(covers));
+      localStorage.setItem(storageKey(), JSON.stringify(covers));
     } catch {
       // A full or blocked store is not worth interrupting the plan for.
     }
