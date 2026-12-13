@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] VER-001 Rule-based checks library
-- Priority: P1 | Size: M | Status: not started
+## [x] VER-001 Rule-based checks library
+- Priority: P1 | Size: M | Status: done (apps/web/src/engine/verifier.ts, rules-1)
 - Depends on: haccp, inventory, notifications-tasks, ai
 - Acceptance: Range, duplicate, impossible-sequence and late-entry checks with unit tests; no model needed
 - Tests: unit tests; RLS tests if a table is touched
