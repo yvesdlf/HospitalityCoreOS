@@ -28,8 +28,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AUD-003 Version compare view: done`
 
-## [ ] AUD-004 Revert as new version
-- Priority: P1 | Size: S | Status: not started
+## [x] AUD-004 Revert as new version
+- Priority: P1 | Size: S | Status: done (Bring back vN fills the editor; the ordinary Save makes it N+1)
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Revert creates version N+1; history intact
 - Tests: unit tests; RLS tests if a table is touched
