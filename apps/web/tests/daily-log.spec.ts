@@ -91,3 +91,45 @@ test("the day's covers and sales are pulled from the takings, a correction keeps
     await db.from("daily_logs").delete().eq("on_date", day);
   }
 });
+
+test("an event added and changed on the log is the forecast's event, not a copy", async ({ page }) => {
+  test.skip(!(URL && ANON) && !process.env.CI, "needs a local stack");
+  const db = createClient(URL!, ANON!, { auth: { persistSession: false } });
+  expect((await db.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })).error).toBeNull();
+  const day = new Date(Date.UTC(1990, 0, 1) + (Date.now() % 3000) * 86_400_000).toISOString().slice(0, 10);
+  const later = new Date(Date.parse(`${day}T12:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
+  const name = `T-wedding-${Date.now()}`;
+  await db.from("daily_logs").delete().eq("on_date", day);
+
+  try {
+    await page.goto(`/daily-log?date=${day}`);
+    await page.getByRole("button", { name: "Start the log" }).click();
+    await page.getByLabel("Event date").last().fill(later);
+    await page.getByLabel("Event", { exact: true }).last().fill(name);
+    await page.getByLabel("Effect on the forecast").last().selectOption("extra");
+    await page.getByLabel("Covers", { exact: true }).last().fill("20");
+    await page.getByRole("button", { name: "Add event" }).click();
+    const item = page.getByRole("list", { name: "Events" }).getByRole("listitem").filter({ hasText: name });
+    await expect(item).toContainText("+20 covers on the forecast");
+
+    await item.getByRole("button", { name: `Edit ${name}` }).click();
+    // In edit, the name is an input's value, which a text filter cannot see.
+    const form = page.getByRole("list", { name: "Events" }).getByRole("listitem").filter({ has: page.getByRole("button", { name: "Save" }) });
+    await form.getByLabel("Effect on the forecast").selectOption("override");
+    await form.getByLabel("Covers", { exact: true }).fill("150");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("list", { name: "Events" })).toContainText("forecast set to 150 covers");
+
+    // The forecast's own table holds the change: one row, override set, extra cleared.
+    await expect.poll(async () => {
+      const { data } = await db.from("known_events").select("on_date, covers_override, covers_extra").eq("name", name);
+      return data;
+    }).toEqual([{ on_date: later, covers_override: 150, covers_extra: null }]);
+
+    await page.getByRole("button", { name: `Remove ${name}` }).click();
+    await expect.poll(async () => (await db.from("known_events").select("id").eq("name", name)).data?.length).toBe(0);
+  } finally {
+    await db.from("known_events").delete().eq("name", name);
+    await db.from("daily_logs").delete().eq("on_date", day);
+  }
+});

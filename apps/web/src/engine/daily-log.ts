@@ -83,3 +83,17 @@ export function coversLine(p: Pull | undefined): string {
   if (p.overrideValue === null) return till === "unknown" ? "Unknown: no covers were recorded in the takings" : till;
   return `${p.overrideValue} (the takings said ${till}: ${p.overrideReason})`;
 }
+
+// ── Events in the area (LOG-005) ────────────────────────────────────────────
+
+/**
+ * What an event does to the forecast, in the words the forecast uses (0107):
+ * either a number of covers that replaces the estimate, or extra covers on
+ * top of it. The table refuses both at once, so the order here is not a
+ * precedence.
+ */
+export function eventEffect(e: { coversOverride: number | null; coversExtra: number | null }): string {
+  if (e.coversOverride !== null) return `forecast set to ${e.coversOverride} covers`;
+  if (e.coversExtra !== null) return `${e.coversExtra >= 0 ? "+" : ""}${e.coversExtra} covers on the forecast`;
+  return "no change to the forecast";
+}

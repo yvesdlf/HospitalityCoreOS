@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-004 Pull data: done`
 
-## [ ] LOG-005 Events
-- Priority: P1 | Size: M | Status: not started
+## [x] LOG-005 Events
+- Priority: P1 | Size: M | Status: done (known_events, the forecast's table, edited from the log)
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: location_events CRUD; feeds forecast inputs
 - Tests: unit tests; RLS tests if a table is touched
