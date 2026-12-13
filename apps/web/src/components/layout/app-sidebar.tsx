@@ -29,6 +29,7 @@ import {
   DoorOpen,
   ClipboardList,
   BarChart3,
+  BookOpenText,
 } from "lucide-react";
 import { Sidebar, SidebarRail } from "@/components/ui/sidebar";
 import { HcosMark } from "@/components/brand/hcos-mark";
@@ -113,6 +114,7 @@ const navGroups: NavGroup[] = [
        */
       { title: "Requests", to: "/requests", icon: DoorOpen },
       { title: "Handover", to: "/handover", icon: ClipboardList },
+      { title: "Daily log", to: "/daily-log", icon: BookOpenText },
       { title: "Production", to: "/production", icon: Factory },
       { title: "Hygiene", to: "/hygiene", icon: SprayCan },
       { title: "Maintenance", to: "/maintenance", icon: Wrench },
