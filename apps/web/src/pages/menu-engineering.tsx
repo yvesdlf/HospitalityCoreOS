@@ -28,6 +28,7 @@ import {
   ChartNoAxesCombined,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -284,13 +285,34 @@ export function MenuEngineeringPage() {
 }
 
 function Analysis({ menu }: { menu: ReturnType<typeof engineerMenu> }) {
+  /*
+   * MNU-002: a quadrant opens onto its dishes. Choosing one narrows the table
+   * below; choosing it again shows them all. The classes are not stored, so a
+   * cost change anywhere moves a dish on the next read of the catalogue.
+   */
+  const [only, setOnly] = useState<(typeof ORDER)[number] | null>(null);
+  const shown = only ? menu.dishes.filter((d) => d.classification === only) : menu.dishes;
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {ORDER.map((c) => {
           const q = QUADRANT[c];
           return (
-            <Card key={c}>
+            <Card
+              key={c}
+              role="button"
+              tabIndex={0}
+              aria-pressed={only === c}
+              aria-label={`Show only the ${CLASS_LABEL[c].toLowerCase()}s (${menu.counts[c]})`}
+              className={only === c ? "cursor-pointer ring-2 ring-primary" : "cursor-pointer"}
+              onClick={() => setOnly((o) => (o === c ? null : c))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setOnly((o) => (o === c ? null : c));
+                }
+              }}
+            >
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm font-medium">
                   {/* The disc is the chip with no words in it, which is only
@@ -353,11 +375,15 @@ function Analysis({ menu }: { menu: ReturnType<typeof engineerMenu> }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {menu.dishes.map((d) => {
+            {shown.map((d) => {
               const q = QUADRANT[d.classification];
               return (
-                <TableRow key={d.recipe.id}>
-                  <TableCell className="font-medium">{d.recipe.name}</TableCell>
+                <TableRow key={d.recipe.id} data-testid="engineered-dish">
+                  <TableCell className="font-medium">
+                    <Link to={`/recipes/${d.recipe.id}`} className="underline-offset-4 hover:underline">
+                      {d.recipe.name}
+                    </Link>
+                  </TableCell>
                   <TableCell>
                     <StatusChip tone={q.tone}>
                       <q.icon className="size-3" aria-hidden="true" />

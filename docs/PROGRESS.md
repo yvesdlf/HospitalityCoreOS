@@ -2550,3 +2550,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The duty manager is whoever is on a published shift now in a job role marked as duty manager. With nobody on duty, every ADMIN is told.
   - Critical HACCP breaches now use this (0211, test 142, tests/duty-manager.spec.ts).
   - Gap noted, not fixed: a member who can read a section also sees that section's notifications addressed to employees (employee_id), as before 0211.
+- 2026-12-14 MNU-002 Menu engineering matrix: done. Each quadrant is a toggle that narrows the dish table to its dishes, and each dish links to its recipe. Classes are not stored: they are worked out from the dishes as they stand, so a cost change moves a dish on the next read. A unit test moves a star to plowhorse by raising its cost (tests/menu-quadrants.spec.ts).
