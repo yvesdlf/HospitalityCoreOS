@@ -2524,3 +2524,8 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - maintenance_report's open counts span all time;
   - labour_productivity shows 0 hours, not null, to a reader without Pay access.
 - 2026-12-14 MNU-004 Menu costing summary: done. Menu engineering shows food cost weighted by what was sold, beside the plain average, and says "not known" rather than 0 when nothing priced sold.
+- 2026-12-14 NOT-006 Checklist versioning and runs: done. Runs already kept their questions (0102). A completed run is now scored from its own copy of the questions (0207, tests in 44).
+  - Only items that can fail are scored (yes/no, number, temperature), each counting its weight, 1 by default. Text, photo and signature answers pass just by being given (0102), so counting them would flatter the score.
+  - A run with nothing scorable gets no score rather than 0 or 100.
+  - There is no screen for runs yet; that belongs with NOT-005's builder.
+- 2026-12-14 INV-006 Theoretical vs actual: done. Each product on the food cost page opens onto the sales usage and count corrections behind its figures, with the balance after each (tests/food-cost-drill.spec.ts).

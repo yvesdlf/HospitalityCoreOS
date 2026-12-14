@@ -28,7 +28,7 @@
 // an export or a second screen cannot lose them.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Scale, TriangleAlert, HelpCircle, Link2Off } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +44,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { fetchFoodCostVariance, type FoodCostRow } from "@/data/food-cost";
+import { fetchFoodCostVariance, fetchVarianceEvidence, type FoodCostRow, type VarianceEvidence } from "@/data/food-cost";
 
 function said(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
@@ -60,6 +60,7 @@ export function FoodCostPage() {
   const canSeeCostHistory = useCanSeeCosts();
   const [rows, setRows] = useState<FoodCostRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -215,9 +216,17 @@ export function FoodCostPage() {
                   </TableHeader>
                   <TableBody>
                     {ranked.map((r) => (
-                      <TableRow key={r.productId}>
+                      <Fragment key={r.productId}>
+                      <TableRow>
                         <TableCell className="font-medium">
-                          {r.productName}
+                          <button
+                            type="button"
+                            className="text-left underline-offset-4 hover:underline"
+                            aria-expanded={open === r.productId}
+                            onClick={() => setOpen(open === r.productId ? null : r.productId)}
+                          >
+                            {r.productName}
+                          </button>
                           {r.category && (
                             <span className="ml-2 text-sm text-muted-foreground">
                               {r.category}
@@ -250,6 +259,14 @@ export function FoodCostPage() {
                           </Badge>
                         </TableCell>
                       </TableRow>
+                      {open === r.productId && (
+                        <TableRow>
+                          <TableCell colSpan={5} className="bg-muted/40">
+                            <EvidenceList productId={r.productId} />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      </Fragment>
                     ))}
                   </TableBody>
                 </Table>
@@ -310,5 +327,41 @@ export function FoodCostPage() {
 
       {canSeeCostHistory && <CostSnapshots />}
     </div>
+  );
+}
+
+/** INV-006: the movements behind one row, so a figure can be checked rather than trusted. */
+function EvidenceList({ productId }: { productId: string }) {
+  const [rows, setRows] = useState<VarianceEvidence[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    fetchVarianceEvidence(productId).then(setRows).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  }, [productId]);
+  if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>;
+  if (!rows) return <p className="text-sm text-muted-foreground">Loading the movements…</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">No movements behind this figure.</p>;
+  return (
+    <table aria-label="Movements behind this figure" className="w-full text-sm">
+      <thead>
+        <tr className="text-left text-muted-foreground">
+          <th className="py-1 font-normal">When</th>
+          <th className="py-1 font-normal">What</th>
+          <th className="py-1 text-right font-normal">Quantity</th>
+          <th className="py-1 text-right font-normal">On hand after</th>
+          <th className="py-1 font-normal">By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((m) => (
+          <tr key={m.id}>
+            <td className="py-1">{new Date(m.occurredAt).toLocaleString()}</td>
+            <td className="py-1">{m.kind === "COUNT" ? "Count correction" : "Sold, by recipe"}</td>
+            <td className="py-1 text-right tabular-nums">{m.quantity} {m.unit ?? ""}</td>
+            <td className="py-1 text-right tabular-nums">{m.balanceAfter}</td>
+            <td className="py-1">{m.actorEmail ?? "—"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

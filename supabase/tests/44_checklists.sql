@@ -76,6 +76,9 @@ select t.expect_value($$select complete_checklist_run('b0000000-0000-4000-8000-0
 select t.expect_refused($$
   select complete_checklist_run('b0000000-0000-4000-8000-000000090010')$$,
   'and it closes once', 'already been closed');
+select t.expect_value($$select score_points || '/' || score_out_of || ' = ' || score_percent from checklist_runs
+                         where id = 'b0000000-0000-4000-8000-000000090010'$$,
+  'it scores the two answers that pass or fail, not the free-text one (NOT-006)', '2.00/2.00 = 100.0');
 
 select '── editing the form does not rewrite what was answered' as "──";
 
@@ -124,11 +127,39 @@ select t.expect_value($$select passed::text from checklist_answers
   'fails', 'false');
 select t.expect_value($$select complete_checklist_run('b0000000-0000-4000-8000-000000090011')::text$$,
   'and the run closes as a failure', 'false');
+select t.expect_value($$select score_percent::text from checklist_runs
+                         where id = 'b0000000-0000-4000-8000-000000090011'$$,
+  'scoring nothing out of one, not a blank', '0.0');
 
 reset role;
 select t.expect_value($$select count(*)::text from requests
                          where title like 'Checklist: Fridge temperature%'$$,
   'raising a request through the front door rather than telling nobody', '1');
+
+select '── weights, and a run with nothing to judge (NOT-006)' as "──";
+
+insert into checklist_forms (id, org_id, code, title, items)
+values ('b0000000-0000-4000-8000-000000090002', (select id from organizations where name='Demo Kitchen'),
+        'T-WEIGHED', 'T-Weighed check',
+        '[{"key":"probe","label":"Probe calibrated","type":"yes_no","weight":3},
+          {"key":"bins","label":"Bins emptied","type":"yes_no"},
+          {"key":"remark","label":"Remarks","type":"text"}]'::jsonb);
+insert into checklist_runs (id, form_id) values
+  ('b0000000-0000-4000-8000-000000090012', 'b0000000-0000-4000-8000-000000090002'),
+  ('b0000000-0000-4000-8000-000000090013', 'b0000000-0000-4000-8000-000000090002');
+insert into checklist_answers (run_id, item_key, value) values
+  ('b0000000-0000-4000-8000-000000090012', 'probe', 'yes'),
+  ('b0000000-0000-4000-8000-000000090012', 'bins', 'no'),
+  ('b0000000-0000-4000-8000-000000090013', 'remark', 'all fine');
+set local role authenticated;
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select complete_checklist_run('b0000000-0000-4000-8000-000000090012');
+select complete_checklist_run('b0000000-0000-4000-8000-000000090013');
+reset role;
+select t.expect_value($$select score_percent::text from checklist_runs where id = 'b0000000-0000-4000-8000-000000090012'$$,
+  'a weight-three pass and a weight-one fail score 75, not 50', '75.0');
+select t.expect_value($$select coalesce(score_percent::text, 'no score') from checklist_runs where id = 'b0000000-0000-4000-8000-000000090013'$$,
+  'only a remark answered: no score, not 0 or 100', 'no score');
 
 select t.expect_guarded('checklist_forms', 'HYGIENE');
 select t.expect_guarded('checklist_runs', 'HYGIENE');
