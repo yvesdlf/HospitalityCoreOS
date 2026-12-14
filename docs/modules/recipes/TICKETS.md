@@ -43,7 +43,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
   - The screen calls set_recipe_status, waits for it, and offers approval only to the named chefs.
   - supabase/tests/99_a_recipe_goes_live_by_approval.sql has 27 checks. Dropping the workflow trigger turns 12 of them red. Unit tests are in engine/status-workflow.test.ts.
 
-## [ ] RCP-005 Scaling and reverse scaling
+## [x] RCP-005 Scaling and reverse scaling
 - Priority: P1 | Size: M | Status: not started
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Scale by yield, cost or target food cost percent
