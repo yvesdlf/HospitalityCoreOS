@@ -2625,3 +2625,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The prep and pull lists were already built from the plan, and the pull list already nets off stock on hand.
   - Proved by engine/menu-mix.test.ts and tests/prep-from-forecast.spec.ts.
   - Gap: prepared items already on the shelf (a sauce made yesterday) are not netted off the prep list. Prepared stock is not tracked as stock.
+- 2026-12-14 PRD-006 Search and barcode lookup: done.
+  - Product search tolerates typos. It runs over the products already loaded, so it works offline; five thousand products take well under 100 ms (unit test).
+  - A full barcode, typed or scanned, finds exactly the product that carries it, or says no product does. It never finds a product one digit away.
+  - Camera scanning uses the barcode-detector ponyfill (ZXing in WebAssembly), because Safari on iOS has no working BarcodeDetector. The WebAssembly is bundled and served from our own origin, never a CDN.
+  - A handheld scanner works too: it types into the search box.
+  - Proved by engine/product-search.test.ts and tests/product-search.spec.ts. The browser test films a hand-drawn EAN-13 through a fake camera and checks that no CDN is called.
+  - Gap: not tried on a physical iPhone. Headless Chromium stands in for the camera.

@@ -43,8 +43,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRD-005 Bulk import from workbook CSV: done`
 
-## [ ] PRD-006 Search and barcode lookup
-- Priority: P1 | Size: M | Status: not started
+## [x] PRD-006 Search and barcode lookup
+- Priority: P1 | Size: M | Status: done
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Fuzzy search under 100 ms offline; camera barcode on iOS
 - Tests: unit tests; RLS tests if a table is touched

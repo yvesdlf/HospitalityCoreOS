@@ -30,6 +30,7 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 | @vitejs/plugin-react | apps/web (dev) | MIT |
 | autoprefixer | apps/web (dev) | MIT |
 | axe-core | apps/web (dev) | MPL-2.0 |
+| barcode-detector | apps/web | MIT |
 | class-variance-authority | apps/web | Apache-2.0 |
 | clsx | apps/web | MIT |
 | cmdk | apps/web | MIT |
@@ -59,6 +60,7 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 | vite | apps/web (dev) | MIT |
 | vitest | apps/web, packages/cost-engine (dev) | MIT |
 | zustand | apps/web | MIT |
+| zxing-wasm | apps/web | MIT |
 
 ## CI actions
 | Action | Why | Licence |

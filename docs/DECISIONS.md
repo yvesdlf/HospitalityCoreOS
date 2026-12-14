@@ -256,3 +256,6 @@ Nine reasons: Spoiled, Expired, Overproduction, Quality issue, Prep trim, Cookin
 
 ## 2026-12-14 INS-003: modifiers sold are counted per sales line (decided on yves's behalf; data model awaiting sign-off)
 A sales line records how many times each modifier went with it (sales_line_modifiers.times_applied), not one row per dish sold. A till reports totals, and a count per line is what a period's consumption needs. A modifier with no product or preparation ("large", "no onion") moves no stock.
+
+## 2026-12-14: camera barcode scanning uses a bundled WebAssembly decoder (PRD-006), decided on yves's behalf
+Safari on iOS ships no working BarcodeDetector, so "camera barcode on iOS" needs a decoder of our own. We use `barcode-detector` (MIT), whose ponyfill is ZXing compiled to WebAssembly (`zxing-wasm`, MIT). The .wasm (about 1 MB) is bundled and loaded only when someone opens the scanner. Loading it from the library's default CDN was rejected: it would put a third party on every scan and fail without signal. Native-only scanning was rejected because it would leave out every iPhone.

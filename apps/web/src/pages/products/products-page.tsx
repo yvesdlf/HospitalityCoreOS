@@ -2,13 +2,17 @@
 // Products list page
 // ---------------------------------------------------------------------------
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useFieldShown } from "@/stores/venue-store";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Search, Download } from "lucide-react";
 import type { Product } from "@ccos/shared";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { BarcodeScanButton } from "@/components/products/barcode-scanner";
+import { fetchBarcodeIndex } from "@/data/labels";
+import { isBarcodeLike, searchProducts } from "@/engine/product-search";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { PermissionGate } from "@/components/shared/permission-gate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,6 +94,12 @@ export function ProductsPage() {
   // that quietly ignored the query would make that link a lie.
   const [params] = useSearchParams();
   const [search, setSearch] = useState(() => params.get("search") ?? "");
+  const [barcodes, setBarcodes] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    // A search still works without it; only a barcode would find nothing.
+    fetchBarcodeIndex().then(setBarcodes, () => undefined);
+  }, []);
   const [category, setCategory] = useState<string>(
     () => params.get("category") ?? "__all__",
   );
@@ -117,15 +127,7 @@ export function ProductsPage() {
   const filtered = useMemo(() => {
     let result = products;
 
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          (p.brand && p.brand.toLowerCase().includes(q)) ||
-          (p.supplier && p.supplier.toLowerCase().includes(q)),
-      );
-    }
+    if (search) result = searchProducts(result, search, barcodes);
 
     if (category !== "__all__") {
       result = result.filter((p) => p.category === category);
@@ -146,7 +148,7 @@ export function ProductsPage() {
     }
 
     return result;
-  }, [products, search, category, status, reviewOnly, showArchived]);
+  }, [products, search, barcodes, category, status, reviewOnly, showArchived]);
 
   const pagination = usePagination(filtered);
   const [density, setDensity] = useTableDensity();
@@ -218,12 +220,14 @@ export function ProductsPage() {
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search products..."
+            placeholder="Search products or barcode..."
+            aria-label="Search products"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8"
           />
         </div>
+        <BarcodeScanButton onCode={setSearch} />
 
         {/* Category filter */}
         {showCategory && <Select
@@ -320,7 +324,9 @@ export function ProductsPage() {
                 colSpan={7 - hiddenCount}
                 className="h-24 text-center text-muted-foreground"
               >
-                No products found.
+                {isBarcodeLike(search)
+                  ? `No product carries barcode ${search.trim()}. Add it on the product's page under Barcodes.`
+                  : "No products found."}
               </TableCell>
             </TableRow>
           ) : (
