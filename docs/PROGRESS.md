@@ -2583,3 +2583,8 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - nothing can be added, changed or removed once the period is posted.
   - Proved by test 146.
   - Gap: nothing in the app records modifiers against sales yet. The CSV sales import has no modifier column. It arrives with a till adapter (INT-001) or a column in the import.
+- 2026-12-14 SUP-003 Catalog import: done.
+  - The supplier price list import now takes an Excel workbook (.xlsx) as well as CSV. The workbook's first sheet goes through the same planner, so matching by name, the line-numbered problems and the cascade preview are the same as for a CSV.
+  - A workbook number such as 1.234 is kept as a decimal, not read as a thousand.
+  - Proved by lib/xlsx-grid.test.ts and tests/price-import-excel.spec.ts.
+  - Gap: matching is by product name only. Supplier item codes and aliases are not used.

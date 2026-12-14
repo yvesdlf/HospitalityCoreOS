@@ -60,3 +60,39 @@ export async function readCogsWorkbook(data: ArrayBuffer): Promise<WorkbookGrids
     subRecipeIndex: sheet("SR Cost Index"),
   };
 }
+
+/**
+ * A cell as the text a CSV of the same sheet would carry, for the planners
+ * that read CSV (SUP-003).
+ *
+ * A number is the trap. parseNumber reads "1.234" as one thousand two hundred
+ * and thirty-four, because that is what a European price list means by it. A
+ * workbook cell holding 1.234 means one point two three four, so a number
+ * that would read as a grouped thousand gets a trailing zero: "1.2340" can
+ * only be read one way.
+ */
+export function cellText(v: CellValue): string {
+  if (v === null) return "";
+  if (typeof v === "number") {
+    const s = String(v);
+    return /^-?\d{1,3}\.\d{3}$/.test(s) ? `${s}0` : s;
+  }
+  return String(v);
+}
+
+/** The first sheet with anything on it, as rows of text. */
+export async function readFirstSheetRows(data: ArrayBuffer): Promise<string[][]> {
+  const { default: Excel } = await import("exceljs");
+  const wb = new Excel.Workbook();
+  await wb.xlsx.load(data);
+  const ws = wb.worksheets.find((w) => w.rowCount > 0);
+  if (!ws) return [];
+  const grid = gridOf(ws);
+  const rows: string[][] = [];
+  for (let r = 1; r <= grid.rowCount; r++) {
+    const row: string[] = [];
+    for (let c = 1; c <= grid.columnCount; c++) row.push(cellText(grid.cell(r, c)));
+    rows.push(row);
+  }
+  return rows;
+}

@@ -20,7 +20,7 @@ test("a price list's preview lists every dish it re-costs, before and after, wit
     if (r.method() !== "GET" && /\/rest\/v1\/(rpc\/|products|recipe)/.test(r.url()) && !reads.test(r.url())) wrote = true;
   });
 
-  await page.setInputFiles('input[aria-label="Supplier price list (CSV)"]', {
+  await page.setInputFiles('input[aria-label="Supplier price list (CSV or Excel)"]', {
     name: "supplier-list.csv", mimeType: "text/csv",
     // An ingredient two dishes use, at a price no dish survives.
     buffer: Buffer.from('"Name","Unit cost"\r\n"Meat item 056","99000000"'),
