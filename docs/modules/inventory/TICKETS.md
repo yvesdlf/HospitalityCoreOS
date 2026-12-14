@@ -26,8 +26,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INV-003 Waste logging: done`
 
-## [ ] INV-004 Par levels and reorder points
-- Priority: P1 | Size: M | Status: not started
+## [x] INV-004 Par levels and reorder points
+- Priority: P1 | Size: M | Status: done
 - Depends on: products, recipes, purchasing
 - Acceptance: By location and weekday
 - Tests: unit tests; RLS tests if a table is touched

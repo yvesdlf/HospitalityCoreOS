@@ -2565,3 +2565,12 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The waste form takes a photograph, attached to the movement (kept 730 days by the existing retention row).
   - Proved by test 144 and tests/waste-photo.spec.ts.
   - Not built: waste trends, waste as a share of purchases, and waste alerts (spec AC3–AC5). The ticket's acceptance did not ask for them.
+- 2026-12-14 INV-004 Par levels by place and weekday: done.
+  - 0214 adds product_par_levels, which holds the exceptions to a product's own par. A rule can be for one place, one ISO weekday, or both.
+  - The database keeps one rule per product, place and day, and refuses a rule that names neither a place nor a day.
+  - par_for() picks the most specific rule, and engine/par-levels.ts mirrors it with the same cases.
+  - The stock list and the "add what needs ordering" button use today's venue-wide par. Inventory has a new "Par by place and day" tab.
+  - Proved by test 145, the par-levels unit tests and tests/par-by-day.spec.ts.
+  - Gaps:
+    - The per-place par is not shown on the "By place" tab yet. A place's own par only matters once stock is counted per place.
+    - The purchasing wiring is covered by unit tests only.

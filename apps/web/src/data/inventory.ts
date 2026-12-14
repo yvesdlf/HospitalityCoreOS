@@ -16,6 +16,7 @@ import type { StockLot } from "@/engine/traceability";
 // ── Inventory ───────────────────────────────────────────────────────────────
 
 import type { StockMovement, MovementKind } from "@/engine/inventory";
+import type { ParRule } from "@/engine/par-levels";
 
 /** Current level per product, summed by the database rather than the browser. */
 export async function fetchStockLevels(): Promise<
@@ -474,4 +475,44 @@ export async function removeUnitConversion(id: string): Promise<void> {
     .delete()
     .eq("id", id);
   if (error) fail("removeUnitConversion", error);
+}
+
+// ── Par by place and day (INV-004, 0214) ────────────────────────────────────
+
+const parRuleFromRow = (r: any): ParRule => ({
+  id: r.id,
+  productId: r.product_id,
+  locationId: r.location_id ?? null,
+  weekday: r.weekday ?? null,
+  parLevel: Number(r.par_level),
+  reorderPoint: r.reorder_point === null ? null : Number(r.reorder_point),
+});
+
+export async function fetchParRules(): Promise<ParRule[]> {
+  const rows = await fetchAllPages<any>(
+    (from, to) => requireSupabase().from("product_par_levels").select("*").range(from, to),
+    "fetchParRules",
+  );
+  return rows.map(parRuleFromRow);
+}
+
+export async function addParRule(rule: Omit<ParRule, "id">): Promise<ParRule> {
+  const { data, error } = await requireSupabase()
+    .from("product_par_levels")
+    .insert({
+      product_id: rule.productId,
+      location_id: rule.locationId,
+      weekday: rule.weekday,
+      par_level: rule.parLevel,
+      reorder_point: rule.reorderPoint,
+    })
+    .select("*")
+    .single();
+  if (error) fail("addParRule", error);
+  return parRuleFromRow(data);
+}
+
+export async function deleteParRule(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("product_par_levels").delete().eq("id", id);
+  if (error) fail("deleteParRule", error);
 }

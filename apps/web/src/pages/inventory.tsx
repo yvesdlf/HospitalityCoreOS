@@ -75,6 +75,7 @@ import {
   recordMovements,
   fetchSuppliers,
   fetchWasteReasons,
+  fetchParRules,
   createLot,
   uploadAttachments,
   type NewMovement,
@@ -86,6 +87,8 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { venueToday } from "@/lib/today";
 import { StockByPlace } from "@/components/inventory/stock-by-place";
 import { UnitConversionsPanel } from "@/components/inventory/unit-conversions-panel";
+import { ParRulesPanel } from "@/components/inventory/par-rules-panel";
+import { isoWeekday, withParFor, type ParRule } from "@/engine/par-levels";
 
 const STATUS: Record<ParStatus, { label: string; tone: StatusTone }> = {
   out: { label: "Out of stock", tone: "danger" },
@@ -112,6 +115,10 @@ export function InventoryPage() {
   >(new Map());
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [parRules, setParRules] = useState<ParRule[]>([]);
+  // The weekday is read once per visit; a page left open past midnight keeps
+  // yesterday's par until it is reloaded, like everything else on it.
+  const [weekday] = useState(() => isoWeekday(venueToday()));
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
 
@@ -122,12 +129,14 @@ export function InventoryPage() {
     }
     setLoading(true);
     try {
-      const [lv, mv, sup] = await Promise.all([
+      const [lv, mv, sup, pr] = await Promise.all([
         fetchStockLevels(),
         fetchMovements(),
         fetchSuppliers(),
+        fetchParRules(),
       ]);
       setLevels(lv);
+      setParRules(pr);
       setMovements(mv);
       setSuppliers(sup);
     } catch (err) {
@@ -146,8 +155,13 @@ export function InventoryPage() {
   }, []);
 
   const lines = useMemo(
-    () => buildStockLines(products.filter((p) => p.status === "ACTIVE"), levels),
-    [products, levels],
+    () =>
+      buildStockLines(
+        // Today's par, venue-wide: a Saturday rule applies on Saturdays (INV-004).
+        withParFor(products.filter((p) => p.status === "ACTIVE"), parRules, { locationId: null, weekday }),
+        levels,
+      ),
+    [products, levels, parRules, weekday],
   );
 
   /*
@@ -258,6 +272,7 @@ export function InventoryPage() {
               sidebar the UI review already calls too flat. */}
           <TabsTrigger value="places">By place</TabsTrigger>
           <TabsTrigger value="units">Units</TabsTrigger>
+          <TabsTrigger value="par">Par by place and day</TabsTrigger>
         </TabsList>
 
         <TabsContent value="stock" className="mt-4 space-y-4">
@@ -303,6 +318,10 @@ export function InventoryPage() {
 
         <TabsContent value="units" className="mt-4">
           <UnitConversionsPanel />
+        </TabsContent>
+
+        <TabsContent value="par" className="mt-4">
+          <ParRulesPanel onChanged={() => void fetchParRules().then(setParRules).catch(() => {})} />
         </TabsContent>
       </Tabs>
     </div>

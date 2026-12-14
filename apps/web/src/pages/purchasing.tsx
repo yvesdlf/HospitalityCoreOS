@@ -11,6 +11,9 @@
 // refusal afterwards would teach people that the system is arbitrary.
 // ---------------------------------------------------------------------------
 
+import { venueToday } from "@/lib/today";
+import { isoWeekday, withParFor, type ParRule } from "@/engine/par-levels";
+import { fetchParRules } from "@/data/repository";
 import { useEffect, useMemo, useState } from "react";
 import {
   Undo2,
@@ -177,6 +180,14 @@ export function PurchasingPage() {
   const [levels, setLevels] = useState<
     Map<string, { onHand: number; lastMovementAt: string | null }>
   >(new Map());
+  // Today's par, by weekday, venue-wide (INV-004). A buyer without inventory
+  // reads no rules and orders to the product's own par, as before.
+  const [parRules, setParRules] = useState<ParRule[]>([]);
+  const [weekday] = useState(() => isoWeekday(venueToday()));
+  const productsToday = useMemo(
+    () => withParFor(products, parRules, { locationId: null, weekday }),
+    [products, parRules, weekday],
+  );
   /*
    * Every supplier a product can be bought from, not just its preferred one.
    *
@@ -235,6 +246,7 @@ export function PurchasingPage() {
       }
       setPackTerms(terms);
       setContracts(ctr); setContractAttention(ctrAtt); setLevels(lv);
+      setParRules(await fetchParRules().catch(() => []));
       setRfqs(await fetchRfqs());
       setRequisitions(r);
       setOrders(o);
@@ -642,7 +654,7 @@ export function PurchasingPage() {
 
       {creating && (
         <NewRequisitionDialog
-          products={products}
+          products={productsToday}
           suppliers={suppliers}
           levels={levels}
           supplierLinks={supplierLinks}
