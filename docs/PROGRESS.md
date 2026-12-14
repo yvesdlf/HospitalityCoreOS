@@ -2618,3 +2618,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - the view purchase_order_line_receiving gives ordered, received, rejected, accepted, still owed and any different price per order line (0219).
   - Proved by test 149, engine/receiving.test.ts and tests/receiving-variance.spec.ts.
   - Gap: per-line product temperatures. Only the vehicle temperature is recorded, as before.
+- 2026-12-14 PRO-001 Prep list generator: done.
+  - Production > Expected covers can fill the plan from a day's forecast.
+  - The forecast covers are split by the last eight weeks' menu mix, times dishes per guest. Dishes per guest are measured only on days with a recorded guest count; with none, one dish a guest is assumed and the screen says so.
+  - Each dish is rounded up.
+  - The prep and pull lists were already built from the plan, and the pull list already nets off stock on hand.
+  - Proved by engine/menu-mix.test.ts and tests/prep-from-forecast.spec.ts.
+  - Gap: prepared items already on the shelf (a sauce made yesterday) are not netted off the prep list. Prepared stock is not tracked as stock.

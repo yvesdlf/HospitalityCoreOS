@@ -85,6 +85,7 @@ import {
   type ShelfAlert,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { ForecastFill } from "@/components/production/forecast-fill";
 import { venueToday } from "@/lib/today";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -339,6 +340,7 @@ export function ProductionPage() {
             <CardTitle className="text-base">Expected covers</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {isSupabaseConfigured && <ForecastFill onFill={(d) => setCovers(d)} />}
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
