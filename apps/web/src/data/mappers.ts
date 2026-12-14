@@ -265,6 +265,7 @@ export function subRecipeFromRow(row: any): SubRecipe {
       qty: num(row.batch_yield_qty),
       unit: row.batch_yield_unit ?? "g",
     },
+    shelfLifeDays: row.shelf_life_days == null ? null : Number(row.shelf_life_days),
     totalCost: money(row.total_cost),
     costPerUnit: money(row.cost_per_unit),
     wastePercent: num(row.waste_percent, 5),
@@ -298,6 +299,7 @@ export function subRecipeToRow(s: Partial<SubRecipe>): Record<string, unknown> {
   if (s.declaredAllergens !== undefined) row.declared_allergens = s.declaredAllergens;
   preparationToRow(s.preparation, row);
   if (s.version !== undefined) row.version = s.version;
+  if (s.shelfLifeDays !== undefined) row.shelf_life_days = s.shelfLifeDays;
   if (s.batchYield) {
     row.batch_yield_qty = s.batchYield.qty;
     row.batch_yield_unit = s.batchYield.unit;

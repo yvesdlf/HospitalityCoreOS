@@ -1937,3 +1937,43 @@ export async function addHandoverItem(input: {
   });
   if (error) fail("addHandoverItem", error);
 }
+
+// ── Shelf life (SRF-005) ────────────────────────────────────────────────────
+
+export interface ShelfAlert {
+  productionRecordId: string;
+  itemName: string;
+  quantityMade: number;
+  unit: string;
+  madeAt: string;
+  useBy: string;
+  state: "USE_SOON" | "EXPIRED";
+}
+
+/**
+ * Batches to use soon, or already past their use-by.
+ *
+ * The state is the database's (prep_shelf_life, 0210), worked out against its
+ * own clock rather than the tablet's. Expired batches are listed for a week
+ * after their use-by: long enough to be thrown out and recorded, not forever.
+ */
+export async function fetchShelfAlerts(today: string): Promise<ShelfAlert[]> {
+  const weekAgo = new Date(`${today}T00:00:00Z`);
+  weekAgo.setUTCDate(weekAgo.getUTCDate() - 7);
+  const { data, error } = await requireSupabase()
+    .from("prep_shelf_life")
+    .select("production_record_id, item_name, quantity_made, unit, made_at, use_by, state")
+    .in("state", ["USE_SOON", "EXPIRED"])
+    .gte("use_by", weekAgo.toISOString().slice(0, 10))
+    .order("use_by");
+  if (error) fail("fetchShelfAlerts", error);
+  return (data ?? []).map((r: any) => ({
+    productionRecordId: r.production_record_id,
+    itemName: r.item_name,
+    quantityMade: Number(r.quantity_made),
+    unit: r.unit,
+    madeAt: r.made_at,
+    useBy: r.use_by,
+    state: r.state,
+  }));
+}

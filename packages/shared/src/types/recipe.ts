@@ -73,6 +73,9 @@ export interface SubRecipe {
     unit: string; // e.g. "g", "PCS", "btc"
   };
 
+  /** Days a batch keeps; null is the venue's default (SRF-005, 0210). */
+  shelfLifeDays?: number | null;
+
   totalCost: Decimal;        // sum of ingredient lines, before buffers
   costPerUnit: Decimal;      // (cost + buffers) / batch yield
 

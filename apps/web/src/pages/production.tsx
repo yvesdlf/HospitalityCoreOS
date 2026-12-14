@@ -80,7 +80,9 @@ import {
   ensureProductionPlan,
   recordProduction,
   fetchStockLots,
+  fetchShelfAlerts,
   type ProductionRecordRow,
+  type ShelfAlert,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { venueToday } from "@/lib/today";
@@ -130,6 +132,7 @@ export function ProductionPage() {
   const [variance, setVariance] = useState<VarianceRow[]>([]);
   const [tolerance, setTolerance] = useState(5);
   const [loadingVariance, setLoadingVariance] = useState(false);
+  const [shelf, setShelf] = useState<ShelfAlert[]>([]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -143,6 +146,9 @@ export function ProductionPage() {
               : String(err),
         }),
       );
+    fetchShelfAlerts(today()).then(setShelf).catch(() => {
+      // The plan works without it; the labels still carry each use-by.
+    });
     fetchVarianceTolerance().then(setTolerance).catch(() => {
       // Falls back to the seeded 5%. Not worth interrupting the plan for.
     });
@@ -403,6 +409,30 @@ export function ProductionPage() {
         </Card>
 
         <div className="space-y-4">
+          {shelf.length > 0 && (
+            <div className="rounded-lg border border-status-warning bg-status-warning-soft p-4" data-testid="shelf-alerts">
+              <div className="flex items-center gap-2 font-medium text-status-warning">
+                <TriangleAlert className="size-4" />
+                Use soon, or past the use-by
+              </div>
+              <ul className="mt-2 space-y-1 text-sm">
+                {shelf.map((a) => (
+                  <li key={a.productionRecordId} data-testid="shelf-alert">
+                    <span className={a.state === "EXPIRED" ? "font-semibold text-status-danger" : "font-medium"}>
+                      {a.state === "EXPIRED" ? "Expired" : "Use soon"}
+                    </span>
+                    {": "}
+                    {a.itemName}, {a.quantityMade} {a.unit}, use by {a.useBy}
+                  </li>
+                ))}
+              </ul>
+              {shelf.some((a) => a.state === "EXPIRED") && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Past a use-by date food is unsafe (Regulation 1169/2011 Art 24). Discard it and record the waste.
+                </p>
+              )}
+            </div>
+          )}
           {plan.problems.length > 0 && (
             <div className="rounded-lg border border-status-warning bg-status-warning-soft p-4">
               <div className="flex items-center gap-2 font-medium text-status-warning">

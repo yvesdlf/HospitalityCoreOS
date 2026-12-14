@@ -35,7 +35,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SRF-004 Where-used and impact: done`
 
-## [ ] SRF-005 Shelf life and expiry alerts
+## [x] SRF-005 Shelf life and expiry alerts
 - Priority: P1 | Size: M | Status: not started
 - Depends on: products, cost-engine
 - Acceptance: 75 percent warning and expired flag
