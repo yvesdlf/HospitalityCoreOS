@@ -165,3 +165,23 @@ describe("edges", () => {
     expect(find(menu, "Comp").foodCostPercent).toBe(0);
   });
 });
+
+describe("menu costing summary (MNU-004)", () => {
+  it("weights food cost by what was sold, not by how many dishes there are", () => {
+    // A 20 % dish selling 90 and a 60 % dish selling 10:
+    // (20×90 + 60×10) ÷ (100×100) = 24 %, where the plain average says 40 %.
+    const menu = engineerMenu([
+      { recipe: dish("Rice", "100", "20"), unitsSold: 90 },
+      { recipe: dish("Lobster", "100", "60"), unitsSold: 10 },
+    ]);
+    expect(menu.weightedFoodCostPercent).toBeCloseTo(24, 10);
+    expect(menu.simpleFoodCostPercent).toBeCloseTo(40, 10);
+    expect(menu.totalRevenue).toBe("10000.00");
+    expect(menu.totalCost).toBe("2400.00");
+  });
+
+  it("says nothing rather than zero when nothing priced was sold", () => {
+    expect(engineerMenu([]).weightedFoodCostPercent).toBeNull();
+    expect(engineerMenu([{ recipe: dish("Staff meal", "0", "15"), unitsSold: 40 }]).weightedFoodCostPercent).toBeNull();
+  });
+});

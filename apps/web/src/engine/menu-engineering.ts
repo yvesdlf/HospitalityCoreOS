@@ -46,6 +46,17 @@ export interface MenuEngineering {
   totalUnits: number;
   totalContribution: string;
   counts: Record<MenuClass, number>;
+  /**
+   * MNU-004. What the menu as sold cost, as a share of what it took:
+   * Σ(cost × sold) ÷ Σ(price × sold). Not the average of the dishes' food
+   * cost percentages, which counts a dish sold twice the same as one sold
+   * two hundred times. Null when nothing priced was sold, never zero.
+   */
+  weightedFoodCostPercent: number | null;
+  /** The plain average across dishes, shown beside the weighted figure so the difference the mix makes is visible. */
+  simpleFoodCostPercent: number | null;
+  totalRevenue: string;
+  totalCost: string;
 }
 
 export const CLASS_LABEL: Record<MenuClass, string> = {
@@ -82,6 +93,10 @@ export function engineerMenu(
       totalUnits: 0,
       totalContribution: "0.00",
       counts: { star: 0, plowhorse: 0, puzzle: 0, dog: 0 },
+      weightedFoodCostPercent: null,
+      simpleFoodCostPercent: null,
+      totalRevenue: "0.00",
+      totalCost: "0.00",
     };
   }
 
@@ -152,7 +167,17 @@ export function engineerMenu(
   };
   for (const d of dishes) counts[d.classification]++;
 
+  const totalRevenue = measured.reduce((acc, m) => acc.plus(m.price.times(m.unitsSold)), toDecimal(0));
+  const totalCost = measured.reduce((acc, m) => acc.plus(m.cost.times(m.unitsSold)), toDecimal(0));
+  const priced = dishes.filter((d) => toDecimal(d.recipe.pricing.menuPrice).gt(0));
+
   return {
+    weightedFoodCostPercent: totalRevenue.gt(0) ? totalCost.dividedBy(totalRevenue).times(100).toNumber() : null,
+    simpleFoodCostPercent: priced.length
+      ? priced.reduce((n, d) => n + d.foodCostPercent, 0) / priced.length
+      : null,
+    totalRevenue: totalRevenue.toFixed(2),
+    totalCost: totalCost.toFixed(2),
     dishes,
     averageContribution: averageContribution.toFixed(2),
     popularityThresholdPercent: thresholdPercent,

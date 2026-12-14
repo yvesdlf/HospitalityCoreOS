@@ -26,7 +26,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `MNU-003 Pricing what-if: done`
 
-## [ ] MNU-004 Menu costing summary
+## [x] MNU-004 Menu costing summary
 - Priority: P1 | Size: M | Status: not started
 - Depends on: recipes, insights-reporting
 - Acceptance: Weighted food cost by sales mix

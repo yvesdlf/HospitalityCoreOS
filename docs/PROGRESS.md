@@ -2519,3 +2519,8 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-14 INV-001 Stock movement ledger: done (0206, test 139). Gap: deleting a location, lot or business unit nulls that column on its movements rather than being refused.
 - 2026-12-14 SUP-002 Supplier-product links and prices: done (the preferred-supplier rule is now tested in 36).
 - 2026-12-14 CST-009 Docs and diagrams: done (Mermaid in packages/cost-engine/README.md, guarded by readme-diagram.test.ts).
+- 2026-12-14 INS-001 Metrics layer and METRICS.md: done. METRICS.md now covers the eleven reports added in 0120–0142. Writing it found three places where a function's comment says something its SQL does not do; each is noted where it applies in METRICS.md. They are gaps, not yet fixed:
+  - housekeeping_report counts minutes on rejected tasks;
+  - maintenance_report's open counts span all time;
+  - labour_productivity shows 0 hours, not null, to a reader without Pay access.
+- 2026-12-14 MNU-004 Menu costing summary: done. Menu engineering shows food cost weighted by what was sold, beside the plain average, and says "not known" rather than 0 when nothing priced sold.

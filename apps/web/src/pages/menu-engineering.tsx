@@ -317,6 +317,15 @@ function Analysis({ menu }: { menu: ReturnType<typeof engineerMenu> }) {
           {menu.totalUnits.toLocaleString()} dishes sold across{" "}
           {menu.dishes.length} recipes
         </span>
+        <span data-testid="weighted-food-cost">
+          Food cost by sales mix{" "}
+          <span className="font-medium text-foreground">
+            {menu.weightedFoodCostPercent === null ? "not known" : `${menu.weightedFoodCostPercent.toFixed(1)}%`}
+          </span>
+          {menu.simpleFoodCostPercent !== null && (
+            <> (plain average across dishes {menu.simpleFoodCostPercent.toFixed(1)}%)</>
+          )}
+        </span>
         <span>
           Total contribution{" "}
           <span className="font-medium text-foreground">
