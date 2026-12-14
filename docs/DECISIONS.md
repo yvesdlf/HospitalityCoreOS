@@ -244,3 +244,6 @@ Crash reports stay in the browser (console and the last five, scrubbed) until yv
 
 ## 2026-12-14 PUR-005: a minimum order is counted in packs (decided on yves's behalf)
 product_suppliers.minimum_order_qty never said what it was counted in. It is now read as packs, because that is how suppliers usually state it ("minimum two cases"), and the supplier dialog's label says "(packs)". No data moved: the demo sets no minimums.
+
+## 2026-12-14 NOT-001: the duty manager is the rota's, and nobody on duty means every manager (decided on yves's behalf)
+"Duty manager" is a job role flag (job_roles.is_duty_manager), set by the venue under Administration > Hiring. Whoever holds such a role on a published shift at that moment is told by name. A critical HACCP breach now goes to them, not to every ADMIN. If nobody is on duty, it goes to every ADMIN as before (0189), because an alert told to nobody is the failure that matters.

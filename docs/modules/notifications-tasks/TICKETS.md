@@ -2,7 +2,7 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] NOT-001 notify() function
+## [x] NOT-001 notify() function
 - Priority: P1 | Size: L | Status: not started
 - Depends on: identity-rbac
 - Acceptance: Recipients by user, role, duty manager; tests
