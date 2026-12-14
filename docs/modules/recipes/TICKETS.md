@@ -75,7 +75,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-008 Kitchen and manager PDFs: done`
 
-## [ ] RCP-009 Search and filters
+## [x] RCP-009 Search and filters
 - Priority: P1 | Size: M | Status: not started
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Under 200 ms offline; allergen and cost filters

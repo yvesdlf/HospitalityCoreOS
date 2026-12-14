@@ -32,6 +32,8 @@ import { RecipeImportDialog } from "@/components/recipes/recipe-import-dialog";
 import { allergenNames } from "@/lib/allergens";
 import { AllergenAvoidFilter } from "@/components/shared/allergen-avoid-filter";
 import { applyAllergenFilter, type AllergenFilter, type FilterVerdict } from "@/engine/allergen-filter";
+import { searchRecipes } from "@/engine/recipe-search";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { useRecipeStore } from "@/stores/recipe-store";
 import { useProductStore } from "@/stores/product-store";
 import {
@@ -92,6 +94,10 @@ export function RecipesPage() {
   const [showArchived, setShowArchived] = useState(false);
 
   const [avoid, setAvoid] = useState<AllergenFilter>({ avoid: [], showMayContain: false });
+  // RCP-009: a ceiling on food cost %, as typed; blank is no ceiling.
+  const [maxCost, setMaxCost] = useState("");
+  // Somebody not shown costs is not offered a filter that would reveal them.
+  const canSeeCosts = useCanSeeCosts();
 
   // "Fields shown" (0183), display only. The allergens column comes back
   // whenever somebody is filtering by allergen: the "may contain" caveat and
@@ -102,22 +108,19 @@ export function RecipesPage() {
   const showIngredients = useFieldShown("dishes.ingredients");
   const showPortions = useFieldShown("dishes.portions");
 
-  const filtered = useMemo(() => {
-    const kept = recipes.filter((r) => {
-      const q = searchQuery.toLowerCase();
-      const matchesSearch =
-        !q ||
-        r.name.toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q);
-      const matchesCategory =
-        categoryFilter === "all" || r.category === categoryFilter;
-      const matchesStatus = statusFilter === "all" || r.status === statusFilter;
-      const visible =
-        showArchived || statusFilter === "DISCONTINUED" || r.status !== "DISCONTINUED";
-      return matchesSearch && matchesCategory && matchesStatus && visible;
-    });
-    return applyAllergenFilter(kept, avoid).map(({ dish }) => dish);
-  }, [recipes, searchQuery, categoryFilter, statusFilter, showArchived, avoid]);
+  const { dishes: filtered, unpricedLeftOut } = useMemo(
+    () =>
+      searchRecipes(recipes, {
+        query: searchQuery,
+        category: categoryFilter,
+        status: statusFilter,
+        showArchived,
+        avoid,
+        maxFoodCostPercent:
+          !canSeeCosts || maxCost.trim() === "" || Number.isNaN(Number(maxCost)) ? null : Number(maxCost),
+      }),
+    [recipes, searchQuery, categoryFilter, statusFilter, showArchived, avoid, maxCost, canSeeCosts],
+  );
 
   // Why each shown dish passed, for the "may contain" mark.
   const verdicts = useMemo(() => {
@@ -246,6 +249,26 @@ export function RecipesPage() {
           Show archived
         </label>
         <AllergenAvoidFilter value={avoid} onChange={setAvoid} />
+        {canSeeCosts && (
+          <label className="flex items-center gap-2 text-sm">
+            Food cost at most
+            <Input
+              type="number"
+              min="0"
+              step="any"
+              className="h-8 w-20"
+              aria-label="Food cost at most, in percent"
+              value={maxCost}
+              onChange={(e) => setMaxCost(e.target.value)}
+            />
+            %
+          </label>
+        )}
+        {unpricedLeftOut > 0 && (
+          <span className="text-xs text-muted-foreground" data-testid="unpriced-left-out">
+            {unpricedLeftOut} without a menu price left out
+          </span>
+        )}
 
         <DensityToggle value={density} onChange={setDensity} className="ml-auto" />
       </div>
