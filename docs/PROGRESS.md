@@ -2600,3 +2600,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Certificate dates are checked: a document cannot expire before it was issued.
   - Proved by test 147, engine/supplier-documents.test.ts and tests/supplier-profile.spec.ts.
   - Gap: a document is a record, not an uploaded file. Attaching a scan needs a new attachment parent type.
+- 2026-12-14 INT-002 Webhook emitter: done.
+  - 0217 adds signed webhooks for three events: purchase_order.approved, goods_receipt.posted and stock.below_reorder.
+    - The below-reorder event is sent once, when stock crosses the reorder point, not on every movement below it.
+  - Each event writes one delivery per subscribed endpoint in the same transaction as the change.
+  - The body is signed with the endpoint's own secret: X-HCOS-Signature: sha256=HMAC(timestamp.body).
+  - The secret is never a selectable column; administrators read it through webhook_secret().
+  - Sending goes through pg_net every minute. A 2xx is SENT; anything else is retried with backoff, then FAILED after five tries.
+  - Administration > Webhooks adds endpoints, shows secrets and lists recent deliveries.
+  - Proved by test 148 and tests/webhooks.spec.ts.
+  - Gap: no real endpoint was called. The test settles pg_net's answers by hand.

@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INT-001 Adapter interface and run log: done`
 
-## [ ] INT-002 Webhook emitter
-- Priority: P1 | Size: M | Status: not started
+## [x] INT-002 Webhook emitter
+- Priority: P1 | Size: M | Status: done
 - Depends on: platform-foundation, insights-reporting
 - Acceptance: Signed events for PO approved, GRN posted, stock below reorder
 - Tests: unit tests; RLS tests if a table is touched
