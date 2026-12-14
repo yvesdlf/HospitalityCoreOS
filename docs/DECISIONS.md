@@ -253,3 +253,6 @@ yves: "if the errors can be saved on own system leave the build with that featur
 
 ## 2026-12-14 INV-003: one list of waste reasons for every venue (decided on yves's behalf)
 Nine reasons: Spoiled, Expired, Overproduction, Quality issue, Prep trim, Cooking error, Dropped, Customer return, Staff meal. The spec's five plus the ones the kitchen form already offered. A venue cannot edit the list yet; if one needs to, the table gains an org_id and a seeder. Waste is valued at today's price from product_costs by the database, not by the browser.
+
+## 2026-12-14 INS-003: modifiers sold are counted per sales line (decided on yves's behalf; data model awaiting sign-off)
+A sales line records how many times each modifier went with it (sales_line_modifiers.times_applied), not one row per dish sold. A till reports totals, and a count per line is what a period's consumption needs. A modifier with no product or preparation ("large", "no onion") moves no stock.

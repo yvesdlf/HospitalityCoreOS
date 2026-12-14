@@ -19,8 +19,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `INS-002 sales_lines and CSV import: done`
 - Evidence (audit 2026-12-07, ported code): sales_lines (0018) + pos_item_code (0092); menu_items.pos_item_code unique per menu (0093:90). engine/sales-import.ts pure planner with sales-import.test.ts ("an unmapped code is not a problem", "matches a code whatever case"); preview in pages/sales.tsx:105; DB: 85_a_till_file_is_read_once.sql, 35_menus.sql.
 
-## [ ] INS-003 Theoretical consumption posting
-- Priority: P1 | Size: L | Status: not started
+## [x] INS-003 Theoretical consumption posting
+- Priority: P1 | Size: L | Status: done (data model awaiting yves\'s sign-off)
 - Depends on: cost-engine, inventory
 - Acceptance: sale_consume movements from recipes incl. modifiers
 - Tests: unit tests; RLS tests if a table is touched

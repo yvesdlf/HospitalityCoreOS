@@ -2574,3 +2574,12 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Gaps:
     - The per-place par is not shown on the "By place" tab yet. A place's own par only matters once stock is counted per place.
     - The purchasing wiring is covered by unit tests only.
+- 2026-12-14 INS-003 Theoretical consumption posting: done. The data model is awaiting yves's sign-off.
+  - 0215 adds sales_line_modifiers, which records how many times a menu-item modifier went with a sales line.
+  - sales_usage_theoretical now includes the modifier rows, expanded through preparations the same way dishes are. post_sales_consumption picks them up unchanged.
+  - Rules:
+    - a modifier is refused on more dishes than were sold;
+    - another venue's modifier is refused;
+    - nothing can be added, changed or removed once the period is posted.
+  - Proved by test 146.
+  - Gap: nothing in the app records modifiers against sales yet. The CSV sales import has no modifier column. It arrives with a till adapter (INT-001) or a column in the import.
