@@ -28,7 +28,11 @@ test("adding what needs ordering rounds to whole packs and the supplier's minimu
     });
   });
 
+  // The shortfall is par minus what is on hand, so wait for the stock levels:
+  // before they arrive everything with a par reads as out.
+  const levels = page.waitForResponse(/\/rest\/v1\/product_stock/);
   await page.goto("/purchasing");
+  await levels;
   await page.getByRole("button", { name: "New requisition" }).click();
   await page.getByRole("button", { name: /that need ordering/ }).click();
 
