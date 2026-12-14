@@ -2,7 +2,7 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] INV-001 Stock movement ledger
+## [x] INV-001 Stock movement ledger
 - Priority: P1 | Size: L | Status: not started
 - Depends on: products, recipes, purchasing
 - Acceptance: Append-only trigger; running balance view

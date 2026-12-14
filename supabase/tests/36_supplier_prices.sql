@@ -127,4 +127,31 @@ select t.expect_refused($$
 reset role;
 select t.expect_guarded('supplier_prices', 'SUPPLIERS');
 
+select '── one preferred supplier per product (SUP-002)' as "──";
+select t.act_as_nobody();
+
+-- A product's first supplier is preferred without anybody choosing.
+select t.expect_value($$select is_preferred::text || ' ' || (select supplier_id from products where id = 'b0000000-0000-4000-8000-000000010001')::text
+                         from product_suppliers where id = 'b0000000-0000-4000-8000-000000010003'$$,
+  'the only supplier is the preferred one, and the product points at it',
+  'true b0000000-0000-4000-8000-000000010002');
+
+insert into suppliers (id, org_id, name) values ('b0000000-0000-4000-8000-000000010009', :'demo', 'T-Other-Meat-Co');
+insert into product_suppliers (id, org_id, product_id, supplier_id, pack_qty, pack_unit) values
+  ('b0000000-0000-4000-8000-000000010010', :'demo', 'b0000000-0000-4000-8000-000000010001', 'b0000000-0000-4000-8000-000000010009', 1000, 'g');
+update product_suppliers set is_preferred = true where id = 'b0000000-0000-4000-8000-000000010010';
+
+select t.expect_value($$select string_agg(supplier_id::text || '=' || is_preferred::text, ' ' order by supplier_id)
+                         from product_suppliers where product_id = 'b0000000-0000-4000-8000-000000010001'$$,
+  'choosing another un-prefers the first: never two, never none',
+  'b0000000-0000-4000-8000-000000010002=false b0000000-0000-4000-8000-000000010009=true');
+select t.expect_value($$select supplier_id::text from products where id = 'b0000000-0000-4000-8000-000000010001'$$,
+  'and the product follows', 'b0000000-0000-4000-8000-000000010009');
+insert into suppliers (id, org_id, name) values ('b0000000-0000-4000-8000-000000010011', :'demo', 'T-Third-Meat-Co');
+insert into product_suppliers (org_id, product_id, supplier_id, pack_qty, pack_unit, is_preferred)
+values (:'demo', 'b0000000-0000-4000-8000-000000010001', 'b0000000-0000-4000-8000-000000010011', 500, 'g', true);
+select t.expect_value($$select count(*) filter (where is_preferred)::text || ' of ' || count(*)
+                         from product_suppliers where product_id = 'b0000000-0000-4000-8000-000000010001'$$,
+  'a new supplier added as preferred takes over: still exactly one', '1 of 3');
+
 rollback;

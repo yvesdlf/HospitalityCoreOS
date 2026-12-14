@@ -230,3 +230,11 @@ Sign in with Apple:
 - **Prepared, not live.** The button shows only when `VITE_AUTH_APPLE=on`, and the provider is commented out in `supabase/config.toml`. Apple's team id, Services ID and key belong in the hosted project's settings, never in the repository.
 - **What a first sign-in does:** a first Apple sign-in carries no venue name, so `handle_new_user` (0078) names the venue after the part of the email before the @. If the person hides their email from Apple, that is a relay address, so the venue gets a meaningless name until they rename it. That needs checking against a real Apple account once keys exist.
 - **Status:** IAM-009 stays in progress until then.
+
+## 2026-12-14 Small gaps, batch 1 (decided on yves's behalf)
+- **CST-009 diagram:** the ticket names "Archify". I could find no maintained tool by that name, so the dependency graph is drawn in Mermaid. GitHub and npm render Mermaid in the README with no build step. A unit test fails if the diagram names a function the package does not export.
+- **INV-001 append-only:** the stock ledger refuses edits and deletions from a trigger, so the rule also binds security definer functions, which run as the table owner. Three exceptions:
+  - A merge may repoint `product_id` (0103).
+  - A deleted location, lot or unit may set its column to null. The movement stays but loses where it happened. That is a known gap: deleting a location ought to be refused instead.
+  - Deleting a whole venue, and the test suite's teardown, may remove rows.
+- **INV-001 running balance:** `stock_ledger_running` gives the balance after each movement, per product and location, in the order things happened.
