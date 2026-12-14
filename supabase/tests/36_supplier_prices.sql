@@ -127,6 +127,38 @@ select t.expect_refused($$
 reset role;
 select t.expect_guarded('supplier_prices', 'SUPPLIERS');
 
+select '── comparing suppliers on what a unit costs (SUP-004)' as "──";
+select t.act_as_nobody();
+insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit)
+values ('b0000000-0000-4000-8000-000000010020', :'demo', 'T-Butter-cmp', 'Dairy', 'kg', 'ACTIVE', 'g', 'g');
+insert into suppliers (id, org_id, name) values
+  ('b0000000-0000-4000-8000-000000010021', :'demo', 'T-Block-Co'),
+  ('b0000000-0000-4000-8000-000000010022', :'demo', 'T-Box-Co'),
+  ('b0000000-0000-4000-8000-000000010023', :'demo', 'T-Gone-Co');
+-- A 250 g block at 30 is 0.12 a gram; a 5 kg box at 450 is 0.09. The box
+-- costs more and is cheaper. The third, cheaper still, no longer supplies.
+insert into product_suppliers (id, org_id, product_id, supplier_id, pack_qty, pack_unit, active) values
+  ('b0000000-0000-4000-8000-000000010024', :'demo', 'b0000000-0000-4000-8000-000000010020', 'b0000000-0000-4000-8000-000000010021', 250, 'g', true),
+  ('b0000000-0000-4000-8000-000000010025', :'demo', 'b0000000-0000-4000-8000-000000010020', 'b0000000-0000-4000-8000-000000010022', 5000, 'g', true),
+  ('b0000000-0000-4000-8000-000000010026', :'demo', 'b0000000-0000-4000-8000-000000010020', 'b0000000-0000-4000-8000-000000010023', 1000, 'g', false);
+insert into product_supplier_costs (product_supplier_id, pack_price, price_per_unit) values
+  ('b0000000-0000-4000-8000-000000010024', 30, 0.12),
+  ('b0000000-0000-4000-8000-000000010025', 450, 0.09),
+  ('b0000000-0000-4000-8000-000000010026', 50, 0.05);
+set local role authenticated;
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select t.expect_value($$select string_agg(supplier_name || ':' || price_rank, ' ' order by price_rank, supplier_name)
+                         from product_supplier_options where product_id = 'b0000000-0000-4000-8000-000000010020' and active$$,
+  'the dearer pack that is cheaper per gram ranks first among those still supplying',
+  'T-Box-Co:1 T-Block-Co:2');
+select t.expect_value($$select coalesce(price_rank::text, 'unranked') from product_supplier_options
+                         where product_id = 'b0000000-0000-4000-8000-000000010020' and not active$$,
+  'the cheaper supplier that no longer supplies is not ranked at all (0208)', 'unranked');
+select t.expect_value($$select max(supplier_count)::text from product_supplier_options
+                         where product_id = 'b0000000-0000-4000-8000-000000010020'$$,
+  'and the count is of suppliers still supplying', '2');
+reset role;
+
 select '── one preferred supplier per product (SUP-002)' as "──";
 select t.act_as_nobody();
 
