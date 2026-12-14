@@ -2610,3 +2610,11 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Administration > Webhooks adds endpoints, shows secrets and lists recent deliveries.
   - Proved by test 148 and tests/webhooks.spec.ts.
   - Gap: no real endpoint was called. The test settles pg_net's answers by hand.
+- 2026-12-14 PUR-003 Receiving: done.
+  - Receiving already recorded quantities, rejections with reasons, vehicle temperature and lots. It now also records a condition per line and photographs of the delivery.
+  - Photographs are attached to the goods receipt (0218 adds the GOODS_RECEIPT attachment parent, guarded by PURCHASING) and kept 730 days by a registered seeder.
+  - Variance is shown in two places:
+    - each line says live how much is still owed or how much is over, counting accepted goods only;
+    - the view purchase_order_line_receiving gives ordered, received, rejected, accepted, still owed and any different price per order line (0219).
+  - Proved by test 149, engine/receiving.test.ts and tests/receiving-variance.spec.ts.
+  - Gap: per-line product temperatures. Only the vehicle temperature is recorded, as before.

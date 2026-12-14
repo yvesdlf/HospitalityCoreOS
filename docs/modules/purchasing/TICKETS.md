@@ -20,8 +20,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `PUR-002 Approval thresholds: done`
 - Evidence (audit 2026-12-07, ported code): 0021 approval_policies; 0085 enforce_approval_rules (strictest tier by amount, role rank); tests/31_the_four_defects.sql ("requires the OWNER role"); tests/89 (tiers venue-owned); purchasing.test.ts "approval authority".
 
-## [ ] PUR-003 Receiving
-- Priority: P1 | Size: L | Status: not started
+## [x] PUR-003 Receiving
+- Priority: P1 | Size: L | Status: done
 - Depends on: suppliers, inventory, identity-rbac
 - Acceptance: Quantities, condition, temperature, photos; variance
 - Tests: unit tests; RLS tests if a table is touched

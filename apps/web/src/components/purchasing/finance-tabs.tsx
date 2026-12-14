@@ -34,7 +34,10 @@ import {
 } from "@/engine/invoice-matching";
 import { nextReferenceLocal, unitFromReference } from "@/engine/references";
 import { allocateReference } from "@/data/repository";
+import { MediaUpload } from "@/components/shared/media-upload";
+import { receivingVariance } from "@/engine/receiving";
 import {
+  uploadAttachments, type StagedMedia,
   recordGoodsReceipt, createSupplierInvoice, setInvoiceStatus,
   type PurchaseOrder, type GoodsReceiptRow, type SupplierInvoice, type Supplier,
 } from "@/data/repository";
@@ -196,12 +199,14 @@ function ReceiveDialog({
       received: String(Math.max(0, l.quantity - l.quantityReceived)),
       rejected: "",
       rejectionReason: "",
+      condition: "",
       lotCode: "",
       expiresOn: "",
       expiryKind: "" as "" | "USE_BY" | "BEST_BEFORE",
     })),
   );
   const [busy, setBusy] = useState(false);
+  const [media, setMedia] = useState<StagedMedia[]>([]);
 
   const active = rows.filter((r) => Number(r.received) > 0);
   // A date without a kind cannot be judged later, so the pair goes together.
@@ -215,7 +220,7 @@ function ReceiveDialog({
   async function submit() {
     setBusy(true);
     try {
-      await recordGoodsReceipt({
+      const receiptId = await recordGoodsReceipt({
         // Allocated now, not when the dialog opened. Two people receiving
         // different deliveries at the same moment would otherwise both take
         // the number the preview showed them.
@@ -231,7 +236,7 @@ function ReceiveDialog({
           unit: r.unit,
           quantityRejected: Number(r.rejected) || 0,
           rejectionReason: r.rejectionReason.trim() || null,
-          conditionNote: null,
+          conditionNote: r.condition.trim() || null,
           /*
            * Null on purpose: this screen receives against an order, so the
            * ordered price is the right answer and the trigger supplies it.
@@ -255,6 +260,22 @@ function ReceiveDialog({
             : null,
         })),
       });
+      /*
+       * The receipt is booked before the photographs go up, and a failed
+       * upload does not undo it: stock has moved, and booking the delivery in
+       * again would move it twice. The message says which half happened.
+       */
+      if (media.length > 0) {
+        try {
+          await uploadAttachments("GOODS_RECEIPT", receiptId, media);
+        } catch (err) {
+          toast.error(`${reference} is booked in. The photographs did not attach.`, {
+            description: err instanceof Error ? err.message : String(err),
+          });
+          await onDone();
+          return;
+        }
+      }
       toast.success(`${reference} booked in`, {
         description: "Stock and lots updated, and the order's progress with it.",
       });
@@ -338,6 +359,23 @@ function ReceiveDialog({
                     </select>
                   </div>
                 </div>
+                {(() => {
+                  const v = receivingVariance(r.outstanding, Number(r.received) || 0, Number(r.rejected) || 0);
+                  return v.kind === "EXACT" ? null : (
+                    <p data-testid="receiving-variance"
+                      className={v.kind === "SHORT" ? "mt-2 text-xs text-status-warning" : "mt-2 text-xs text-status-info"}>
+                      {v.kind === "SHORT"
+                        ? `${v.amount} ${r.unit} short: still owed by the supplier`
+                        : `${v.amount} ${r.unit} more than was outstanding`}
+                    </p>
+                  );
+                })()}
+                <div className="mt-2">
+                  <Label className="text-xs" htmlFor={`cn-${i}`}>Condition</Label>
+                  <Input id={`cn-${i}`} value={r.condition}
+                    placeholder="e.g. Good, dented tins, wet boxes"
+                    onChange={(e) => setRow(i, { condition: e.target.value })} />
+                </div>
                 {Number(r.rejected) > 0 && (
                   <div className="mt-2">
                     <Label className="text-xs" htmlFor={`rr-${i}`}>Why rejected</Label>
@@ -349,6 +387,15 @@ function ReceiveDialog({
               </div>
             ))}
           </div>
+
+          <MediaUpload
+            id="grn-media"
+            label="Photographs of the delivery (optional)"
+            value={media}
+            onChange={setMedia}
+            disabled={busy}
+            hint="Damage, temperature readings, the delivery note. Only people in purchasing can see them."
+          />
 
           {!datesOk && (
             <p className="text-sm text-status-danger">

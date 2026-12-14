@@ -218,7 +218,7 @@ select t.expect_value($$
   select count(*)::text from attachment_retention r
    join organizations o on o.id = r.org_id
   where o.name = 'T-Seeded venue'$$,
-  'a retention figure for every parent and kind on a venue seconds old', '8');
+  'a retention figure for every parent and kind on a venue seconds old', '10');
 
 select t.expect_value($$
   select count(*)::text from business_units b

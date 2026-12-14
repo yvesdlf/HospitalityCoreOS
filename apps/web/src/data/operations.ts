@@ -1146,7 +1146,7 @@ export async function fetchHousekeepingReplenishment(): Promise<ReplenishmentRow
  * after it.
  */
 
-export type AttachmentParentType = "WORK_ORDER" | "HACCP_RECORD" | "STOCK_MOVEMENT";
+export type AttachmentParentType = "WORK_ORDER" | "HACCP_RECORD" | "STOCK_MOVEMENT" | "REQUEST" | "GOODS_RECEIPT";
 
 export interface MediaLimit {
   mimeType: string;
