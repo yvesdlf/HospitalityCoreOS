@@ -250,3 +250,6 @@ product_suppliers.minimum_order_qty never said what it was counted in. It is now
 
 ## 2026-12-14 PLT-009: crashes are kept in the system itself (yves)
 yves: "if the errors can be saved on own system leave the build with that feature". Crash reports go to the venue's own database (client_errors, 0212), read by administrators, kept 30 days. No outside error-tracking service, so no venue data leaves for that purpose. This replaces the earlier note that the provider was theirs to choose.
+
+## 2026-12-14 INV-003: one list of waste reasons for every venue (decided on yves's behalf)
+Nine reasons: Spoiled, Expired, Overproduction, Quality issue, Prep trim, Cooking error, Dropped, Customer return, Staff meal. The spec's five plus the ones the kitchen form already offered. A venue cannot edit the list yet; if one needs to, the table gains an org_id and a seeder. Waste is valued at today's price from product_costs by the database, not by the browser.

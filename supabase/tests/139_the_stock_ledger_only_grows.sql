@@ -9,10 +9,10 @@ begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 insert into products (id, org_id, name, category, pack_unit, status, gross_unit, stock_unit)
 values ('b0000000-0000-4000-8000-000000139001', :'demo', 'T-139 Butter', 'Dairy', 'kg', 'ACTIVE', 'g', 'g');
-insert into stock_movements (id, org_id, product_id, kind, quantity, unit, occurred_at) values
-  ('b0000000-0000-4000-8000-000000139011', :'demo', 'b0000000-0000-4000-8000-000000139001', 'RECEIPT', 5000, 'g', now() - interval '3 days'),
-  ('b0000000-0000-4000-8000-000000139012', :'demo', 'b0000000-0000-4000-8000-000000139001', 'USAGE', -1200, 'g', now() - interval '2 days'),
-  ('b0000000-0000-4000-8000-000000139013', :'demo', 'b0000000-0000-4000-8000-000000139001', 'WASTE', -300, 'g', now() - interval '1 day');
+insert into stock_movements (id, org_id, product_id, kind, quantity, unit, occurred_at, reason) values
+  ('b0000000-0000-4000-8000-000000139011', :'demo', 'b0000000-0000-4000-8000-000000139001', 'RECEIPT', 5000, 'g', now() - interval '3 days', null),
+  ('b0000000-0000-4000-8000-000000139012', :'demo', 'b0000000-0000-4000-8000-000000139001', 'USAGE', -1200, 'g', now() - interval '2 days', null),
+  ('b0000000-0000-4000-8000-000000139013', :'demo', 'b0000000-0000-4000-8000-000000139001', 'WASTE', -300, 'g', now() - interval '1 day', 'Spoiled');
 
 select '── no edits, no deletions ────────────────────────────────────';
 

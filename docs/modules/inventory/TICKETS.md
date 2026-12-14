@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INV-002 Stock counts offline: done`
 
-## [ ] INV-003 Waste logging
-- Priority: P1 | Size: M | Status: not started
+## [x] INV-003 Waste logging
+- Priority: P1 | Size: M | Status: done
 - Depends on: products, recipes, purchasing
 - Acceptance: Reason codes, photo, cost at current price
 - Tests: unit tests; RLS tests if a table is touched

@@ -2559,3 +2559,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Each report carries the id of the last failed request.
   - Tests: test 143, lib/error-sinks.test.ts and tests/crash-list.spec.ts.
 - 2026-12-14 Gap (PLT-009): crashes from portal accounts (staff and supplier portals) are not recorded. They have a session but no venue membership, so the insert into client_errors is refused and the sink drops it quietly. Recording them needs a door keyed to auth_employee_id()/auth_supplier_id(); not done.
+- 2026-12-14 INV-003 Waste logging: done.
+  - 0213 refuses waste without a reason from waste_reasons: the spec's five plus the kitchen's own, nine in all, the same for every venue for now.
+  - It values waste at the product's current price from product_costs, whatever the browser sent. With no price on file the cost is left blank.
+  - The waste form takes a photograph, attached to the movement (kept 730 days by the existing retention row).
+  - Proved by test 144 and tests/waste-photo.spec.ts.
+  - Not built: waste trends, waste as a share of purchases, and waste alerts (spec AC3–AC5). The ticket's acceptance did not ask for them.

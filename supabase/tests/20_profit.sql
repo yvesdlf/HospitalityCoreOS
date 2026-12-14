@@ -61,7 +61,7 @@ select t.expect_rows($$
   insert into stock_movements (org_id, product_id, kind, quantity, unit, unit_cost,
                                reason, business_unit_id, occurred_at)
   select o.id, (select id from products where name='T-flour'), 'WASTE', -500, 'g', 10,
-         'T-kitchen waste',
+         'Spoiled',
          'b0000000-0000-4000-8000-00000020a001',
          current_date - 1
     from organizations o where o.name='Demo Kitchen' limit 1$$,

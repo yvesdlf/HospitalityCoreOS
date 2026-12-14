@@ -75,7 +75,7 @@ select '── use-by: and it can still be thrown away ────────�
  */
 select t.expect_rows($$
   insert into stock_movements (org_id, product_id, kind, quantity, unit, reason, lot_id)
-  select o.id, (select id from products where name='T-flour'), 'WASTE', -100, 'g', 'T-binned',
+  select o.id, (select id from products where name='T-flour'), 'WASTE', -100, 'g', 'Expired',
          (select id from stock_lots where lot_code='T-EXPIRED')
     from organizations o where o.name='Demo Kitchen'$$,
   'an expired lot can be written off as waste', 1);
