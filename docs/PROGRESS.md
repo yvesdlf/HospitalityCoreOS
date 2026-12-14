@@ -2672,3 +2672,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The database checks a form's items when it is saved: known types, unique keys, at least two options for a choice, and a range the right way round.
   - Proved by test 152, engine/checklist-items.test.ts and tests/checklist-builder.spec.ts.
   - Gap: the past-runs list does not yet open a run's answers and pictures.
+- 2026-12-14 PLT-006 i18n layer: done, using the existing layer instead of react-i18next (DECISIONS).
+  - The en and id catalogues already existed (lib/i18n), with per-language plurals and an English fallback.
+  - New lint rule hcos/no-literal-ui-text (eslint-rules/). On the translated files it refuses:
+    - JSX text with letters;
+    - string literals written into a JSX child expression;
+    - literals in placeholder, title, alt, aria-label and label.
+  - The rule runs on the same file list as lib/i18n/coverage.test.ts: the staff portal.
+  - On its first run it found 82 untranslated phrases on screens that were described as translated. The coverage test only checked keys that were used, not text that never became a key. All 82 are now in both dictionaries, plurals included.
+  - Proved by the rule's own unit tests (7 refused, 7 allowed) and the existing coverage tests.
+  - Gap: toast messages in the portal are English. They are strings passed to a function, which the rule does not see.

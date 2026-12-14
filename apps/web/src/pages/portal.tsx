@@ -275,11 +275,10 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
 
         <TabsContent value="inbox" className="mt-4 space-y-2">
           {loading ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
+            <p className="py-12 text-center text-sm text-muted-foreground">{t("portal.loading")}</p>
           ) : documents.length === 0 ? (
-            <EmptyState icon={Inbox} title="Nothing has been sent to you">
-              Policies, notices and payslips from HR arrive here. Anything needing you to
-              confirm you have read it will say so — and only you can confirm it.
+            <EmptyState icon={Inbox} title={t("portal.inbox.emptyTitle")}>
+              {t("portal.inbox.emptyBody")}
             </EmptyState>
           ) : documents.map((d) => (
             <button
@@ -296,7 +295,7 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
               <span className="flex-1 font-medium">{d.title}</span>
               {d.filePath && <Paperclip className="size-4 text-muted-foreground" aria-hidden="true" />}
               {d.requiresAcknowledgement && !d.acknowledgedAt && (
-                <span className="text-xs text-status-warning">needs acknowledgement</span>
+                <span className="text-xs text-status-warning">{t("portal.inbox.needsAck")}</span>
               )}
               <span className="text-xs text-muted-foreground">
                 {d.publishedAt ? new Date(d.publishedAt).toLocaleDateString() : ""}
@@ -307,31 +306,31 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
 
         <TabsContent value="training" className="mt-4 space-y-2">
           {training.length === 0 ? (
-            <EmptyState icon={GraduationCap} title="No training assigned">
-              Courses and exams appear here when somebody assigns them. Anything that
-              grants a certificate is what lets you be rostered to the roles that need
-              one.
+            <EmptyState icon={GraduationCap} title={t("portal.training.emptyTitle")}>
+              {t("portal.training.emptyBody")}
             </EmptyState>
-          ) : training.map((t) => (
-            <div key={t.assignmentId} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+          ) : training.map((c) => (
+            <div key={c.assignmentId} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
               <div className="min-w-48 flex-1">
-                <p className="font-medium">{t.courseTitle}</p>
+                <p className="font-medium">{c.courseTitle}</p>
                 <p className="text-sm text-muted-foreground">
-                  {t.completedOn
-                    ? `Completed ${t.completedOn}${t.score !== null ? ` — ${t.score}%` : ""}`
-                    : t.dueOn
-                      ? `Due ${t.dueOn}`
-                      : "No due date"}
+                  {c.completedOn
+                    ? c.score !== null
+                      ? t("portal.training.completedScore", { date: c.completedOn, score: c.score })
+                      : t("portal.training.completed", { date: c.completedOn })
+                    : c.dueOn
+                      ? t("portal.training.due", { date: c.dueOn })
+                      : t("portal.training.noDue")}
                 </p>
               </div>
-              {t.completedOn ? (
-                <Badge variant={t.passed ? "default" : "destructive"}>
-                  {t.passed ? "passed" : "not passed"}
+              {c.completedOn ? (
+                <Badge variant={c.passed ? "default" : "destructive"}>
+                  {c.passed ? t("portal.training.passed") : t("portal.training.notPassed")}
                 </Badge>
-              ) : t.hasExam ? (
-                <Button size="sm" onClick={() => setSitting(t)}>Sit the exam</Button>
+              ) : c.hasExam ? (
+                <Button size="sm" onClick={() => setSitting(c)}>{t("portal.training.sit")}</Button>
               ) : (
-                <Badge variant="outline">no exam</Badge>
+                <Badge variant="outline">{t("portal.training.noExam")}</Badge>
               )}
             </div>
           ))}
@@ -340,7 +339,7 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
         <TabsContent value="rota" className="mt-4 space-y-2">
           {openShifts.length > 0 && (
             <section aria-labelledby="open-shifts" className="space-y-2 rounded-lg border border-dashed p-3">
-              <h2 id="open-shifts" className="text-sm font-medium">Open shifts you can take</h2>
+              <h2 id="open-shifts" className="text-sm font-medium">{t("portal.rota.openShifts")}</h2>
               {openShifts.map((s) => (
                 <div key={s.id} className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm">
@@ -362,15 +361,14 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
                         description: err instanceof Error ? err.message : String(err),
                       });
                     }
-                  }}>Take this shift</Button>
+                  }}>{t("portal.rota.take")}</Button>
                 </div>
               ))}
             </section>
           )}
           {shifts.length === 0 ? (
-            <EmptyState icon={CalendarRange} title="No rota published for you">
-              Your shifts appear here once the rota is published. A draft is not a
-              promise, so nothing is shown until it is committed.
+            <EmptyState icon={CalendarRange} title={t("portal.rota.emptyTitle")}>
+              {t("portal.rota.emptyBody")}
             </EmptyState>
           ) : shifts.map((s) => (
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
@@ -388,7 +386,7 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
                 {new Date(s.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 {s.breakMinutes > 0 && (
                   <span className="ml-2 text-xs text-muted-foreground">
-                    {s.breakMinutes} min break
+                    {t("portal.rota.break", { minutes: s.breakMinutes })}
                   </span>
                 )}
               </p>
@@ -399,23 +397,22 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
         <TabsContent value="leave" className="mt-4 space-y-3">
           <div className="flex justify-end">
             <Button onClick={() => setApplying(true)}>
-              <CalendarDays aria-hidden="true" /> Apply for leave
+              <CalendarDays aria-hidden="true" /> {t("portal.leave.apply")}
             </Button>
           </div>
           {leave.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="No leave requested">
-              Requests you make appear here with their decision. Somebody other than you
-              decides them, whatever their role.
+            <EmptyState icon={CalendarDays} title={t("portal.leave.emptyTitle")}>
+              {t("portal.leave.emptyBody")}
             </EmptyState>
           ) : leave.map((l) => (
             <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <div>
                 <p className="font-medium">
-                  {leaveTypes.find((t) => t.id === l.leaveTypeId)?.name ?? "Leave"}
+                  {leaveTypes.find((lt) => lt.id === l.leaveTypeId)?.name ?? t("portal.leave.title")}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {l.startsOn} → {l.endsOn} · {l.days} days
-                  {l.attachments > 0 && ` · ${l.attachments} attachment${l.attachments === 1 ? "" : "s"}`}
+                  {l.startsOn} → {l.endsOn} · {t("portal.leave.days", { count: l.days })}
+                  {l.attachments > 0 && <> · {t("portal.leave.attachments", { count: l.attachments })}</>}
                 </p>
                 {l.decisionNote && (
                   <p className="text-sm text-muted-foreground">{l.decisionNote}</p>
@@ -465,6 +462,7 @@ function ReadDialog({ document: doc, onClose, onDone }: {
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -509,20 +507,20 @@ function ReadDialog({ document: doc, onClose, onDone }: {
           <DialogDescription>
             {doc && KIND_LABEL[doc.kind]}
             {doc?.publishedAt && ` · ${new Date(doc.publishedAt).toLocaleDateString()}`}
-            {doc?.publishedByEmail && ` · from ${doc.publishedByEmail}`}
+            {doc?.publishedByEmail && <> · {t("portal.doc.from", { email: doc.publishedByEmail })}</>}
           </DialogDescription>
         </DialogHeader>
         {doc?.body && <p className="whitespace-pre-wrap text-sm">{doc.body}</p>}
         {doc?.filePath && (
           <Button variant="outline" onClick={() => void open()}>
-            <FileText aria-hidden="true" /> Open {doc.fileName ?? "the attachment"}
+            <FileText aria-hidden="true" /> {t("portal.doc.open", { name: doc.fileName ?? t("portal.doc.theAttachment") })}
           </Button>
         )}
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Close</Button>
+          <Button variant="ghost" onClick={onClose}>{t("portal.close")}</Button>
           {doc?.requiresAcknowledgement && !doc.acknowledgedAt && (
             <Button disabled={busy} onClick={() => void acknowledge()}>
-              <Check aria-hidden="true" /> I have read and understood this
+              <Check aria-hidden="true" /> {t("portal.doc.ack")}
             </Button>
           )}
         </DialogFooter>
@@ -545,6 +543,7 @@ function ExamDialog({ course, employeeId, onClose, onDone }: {
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
+  const t = useT();
   const [questions, setQuestions] = useState<MyExamQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<ExamResult | null>(null);
@@ -578,9 +577,7 @@ function ExamDialog({ course, employeeId, onClose, onDone }: {
         <DialogHeader>
           <DialogTitle>{course.courseTitle}</DialogTitle>
           <DialogDescription>
-            {result
-              ? "Your result has been recorded and sent to HR and your manager."
-              : `${questions.length} questions. The pass mark is 80%.`}
+            {result ? t("portal.exam.recorded") : t("portal.exam.intro", { count: questions.length })}
           </DialogDescription>
         </DialogHeader>
 
@@ -590,12 +587,12 @@ function ExamDialog({ course, employeeId, onClose, onDone }: {
               {result.score}%
             </p>
             <p className="text-sm">
-              {result.correct} of {result.total} correct —{" "}
-              {result.passed ? "passed" : "not passed"}
+              {t("portal.exam.correct", { correct: result.correct, total: result.total })} —{" "}
+              {result.passed ? t("portal.training.passed") : t("portal.training.notPassed")}
             </p>
             {!result.passed && (
               <p className="text-sm text-muted-foreground">
-                Speak to your manager about sitting it again.
+                {t("portal.exam.again")}
               </p>
             )}
           </div>
@@ -629,7 +626,7 @@ function ExamDialog({ course, employeeId, onClose, onDone }: {
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            {result ? "Close" : "Cancel"}
+            {result ? t("portal.close") : t("portal.cancel")}
           </Button>
           {!result && (
             <Button
@@ -637,8 +634,8 @@ function ExamDialog({ course, employeeId, onClose, onDone }: {
               onClick={() => void submit()}
             >
               {answered < questions.length
-                ? `${questions.length - answered} left`
-                : "Submit"}
+                ? t("portal.exam.left", { count: questions.length - answered })
+                : t("portal.exam.submit")}
             </Button>
           )}
         </DialogFooter>
@@ -654,6 +651,7 @@ function ApplyLeaveDialog({ open, profile, leaveTypes, onOpenChange, onDone }: {
   onOpenChange: (v: boolean) => void;
   onDone: () => Promise<void>;
 }) {
+  const t = useT();
   const [leaveTypeId, setLeaveTypeId] = useState("");
   const [startsOn, setStartsOn] = useState("");
   const [endsOn, setEndsOn] = useState("");
@@ -700,21 +698,21 @@ function ApplyLeaveDialog({ open, profile, leaveTypes, onOpenChange, onDone }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Apply for leave</DialogTitle>
+          <DialogTitle>{t("portal.leave.apply")}</DialogTitle>
           <DialogDescription>
-            This goes to your manager. You will see the decision here.
+            {t("portal.leave.dialogBody")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1">
-            <Label>Type</Label>
+            <Label>{t("portal.leave.type")}</Label>
             <Select value={leaveTypeId} onValueChange={(v) => setLeaveTypeId(v ?? "")}>
-              <SelectTrigger className="w-full" aria-label="Leave type">
+              <SelectTrigger className="w-full" aria-label={t("portal.leave.typeLabel")}>
                 {/* The value is an id, so the trigger has to be told how to
                     name it — otherwise it renders the raw UUID. */}
-                <SelectValue placeholder="Choose">
+                <SelectValue placeholder={t("portal.leave.choose")}>
                   {(v: unknown) =>
-                    leaveTypes.find((t) => t.id === v)?.name ?? "Choose"}
+                    leaveTypes.find((lt) => lt.id === v)?.name ?? t("portal.leave.choose")}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -726,22 +724,22 @@ function ApplyLeaveDialog({ open, profile, leaveTypes, onOpenChange, onDone }: {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="leave-from">From</Label>
+              <Label htmlFor="leave-from">{t("portal.leave.from")}</Label>
               <Input id="leave-from" type="date" value={startsOn}
                 onChange={(e) => setStartsOn(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="leave-to">To</Label>
+              <Label htmlFor="leave-to">{t("portal.leave.to")}</Label>
               <Input id="leave-to" type="date" value={endsOn}
                 onChange={(e) => setEndsOn(e.target.value)} />
             </div>
           </div>
           {days > 0 && (
-            <p className="text-sm text-muted-foreground">{days} days.</p>
+            <p className="text-sm text-muted-foreground">{t("portal.leave.daysTotal", { count: days })}</p>
           )}
           {isSick && (
             <div className="space-y-1">
-              <Label htmlFor="sick-note">Doctor's note</Label>
+              <Label htmlFor="sick-note">{t("portal.leave.sickNote")}</Label>
               <Input
                 id="sick-note"
                 type="file"
@@ -749,24 +747,23 @@ function ApplyLeaveDialog({ open, profile, leaveTypes, onOpenChange, onDone }: {
                 onChange={(e) => setSickNote(e.target.files?.[0] ?? null)}
               />
               <p className="text-xs text-muted-foreground">
-                A photograph is fine. Only you and HR can see it — not your
-                colleagues.
+                {t("portal.leave.sickNoteHint")}
               </p>
             </div>
           )}
           <div className="space-y-1">
-            <Label htmlFor="leave-note">Note</Label>
+            <Label htmlFor="leave-note">{t("portal.leave.note")}</Label>
             <Textarea id="leave-note" rows={2} value={note}
               onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("portal.cancel")}</Button>
           <Button
             disabled={busy || !leaveTypeId || days <= 0}
             onClick={() => void submit()}
           >
-            Apply
+            {t("portal.leave.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

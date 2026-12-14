@@ -267,3 +267,6 @@ Safari on iOS ships no working BarcodeDetector, so "camera barcode on iOS" needs
 
 ## 2026-12-14: muting quiets the count, not the inbox (NOT-002), decided on yves's behalf
 A muted kind still appears in the person's inbox; it only stops counting towards the unread badge. Hiding records because a person found them noisy would make "I was never told" true in a way nobody could check. Kinds the venue marks always_deliver cannot be muted, and the screen shows them as such rather than offering a switch that does nothing.
+
+## 2026-12-14: PLT-006 keeps the in-house translation layer, not react-i18next, decided on yves's behalf
+The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolation, per-language plurals and an English fallback in about a hundred lines, and its header records why a 40 kB library was rejected for tablets on hotel wifi. Switching would change every call site for no new behaviour. The part the ticket really asks for is that hard-coded text cannot creep back. That is now a lint rule (hcos/no-literal-ui-text), scoped to the staff portal, which is the translated surface by an earlier decision.
