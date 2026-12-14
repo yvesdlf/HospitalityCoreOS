@@ -272,7 +272,7 @@ export function InventoryPage() {
               sidebar the UI review already calls too flat. */}
           <TabsTrigger value="places">By place</TabsTrigger>
           <TabsTrigger value="units">Units</TabsTrigger>
-          <TabsTrigger value="par">Par by place and day</TabsTrigger>
+          <TabsTrigger value="par">Par levels</TabsTrigger>
         </TabsList>
 
         <TabsContent value="stock" className="mt-4 space-y-4">

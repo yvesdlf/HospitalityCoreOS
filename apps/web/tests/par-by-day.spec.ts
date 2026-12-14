@@ -24,7 +24,7 @@ test("a par for today's weekday replaces the product's own on the stock list", a
   const row = page.locator("table tbody tr", { hasText: product.name }).first();
   await expect(row).toContainText(/987[.,\s]?654/, { timeout: 15_000 });
 
-  await page.getByRole("tab", { name: "Par by place and day" }).click();
+  await page.getByRole("tab", { name: "Par levels" }).click();
   const rule = page.getByTestId("par-rule");
   await expect(rule).toHaveCount(7);
   await expect(rule.first()).toContainText(product.name);
