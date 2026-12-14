@@ -2558,3 +2558,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - It accepts 30 reports per person per ten minutes and keeps them 30 days; a nightly sweep removes older ones.
   - Each report carries the id of the last failed request.
   - Tests: test 143, lib/error-sinks.test.ts and tests/crash-list.spec.ts.
+- 2026-12-14 Gap (PLT-009): crashes from portal accounts (staff and supplier portals) are not recorded. They have a session but no venue membership, so the insert into client_errors is refused and the sink drops it quietly. Recording them needs a door keyed to auth_employee_id()/auth_supplier_id(); not done.
