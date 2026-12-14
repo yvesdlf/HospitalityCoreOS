@@ -43,7 +43,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SRF-005 Shelf life and expiry alerts: done`
 
-## [ ] SRF-006 Index and bulk status
+## [x] SRF-006 Index and bulk status
 - Priority: P1 | Size: S | Status: not started
 - Depends on: products, cost-engine
 - Acceptance: Sortable, filterable, bulk status change

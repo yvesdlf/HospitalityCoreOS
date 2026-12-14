@@ -2529,3 +2529,4 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - A run with nothing scorable gets no score rather than 0 or 100.
   - There is no screen for runs yet; that belongs with NOT-005's builder.
 - 2026-12-14 INV-006 Theoretical vs actual: done. Each product on the food cost page opens onto the sales usage and count corrections behind its figures, with the balance after each (tests/food-cost-drill.spec.ts).
+- 2026-12-14 SRF-006 Index and bulk status: done. The preparations list sorts by name, category, status and cost (costs compared as decimals; ties fall back to name, so the order is stable), and anyone who can edit can change the status of several at once. Each change goes through the detail page's own save path. Tests: engine/sub-recipe-index.test.ts and tests/sub-recipe-index.spec.ts.
