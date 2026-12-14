@@ -2632,3 +2632,17 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - A handheld scanner works too: it types into the search box.
   - Proved by engine/product-search.test.ts and tests/product-search.spec.ts. The browser test films a hand-drawn EAN-13 through a fake camera and checks that no CDN is called.
   - Gap: not tried on a physical iPhone. Headless Chromium stands in for the camera.
+- 2026-12-14 MNU-001 Menu builder: done. The data model is awaiting yves's sign-off.
+  - Menus page > "Build the card" edits:
+    - dates;
+    - ordered sections, with each dish placed in one;
+    - per-outlet changes: a different price, not sold there, or both.
+  - 0220 adds menu_sections and menu_items.section_id.
+    - A dish can only go in a section of its own menu.
+  - 0220 adds menu_item_overrides, one per dish and outlet.
+    - Each must change something.
+    - The outlet must be the venue's own.
+    - Org is taken from the dish.
+  - The view menu_item_place_pricing gives the price and food cost at each outlet, and says whether the outlet or the menu set the price.
+  - Proved by test 150, engine/menu-sections.test.ts and tests/menu-builder.spec.ts.
+  - Gap: sales imports and theoretical usage still read the menu's own price, not an outlet's override.
