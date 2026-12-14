@@ -34,3 +34,4 @@ export * from "./recruitment";
 export * from "./floor";
 export * from "./edit-history";
 export * from "./branding";
+export * from "./supplier-profile";

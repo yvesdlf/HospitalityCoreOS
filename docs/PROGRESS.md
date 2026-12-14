@@ -2588,3 +2588,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - A workbook number such as 1.234 is kept as a decimal, not read as a thousand.
   - Proved by lib/xlsx-grid.test.ts and tests/price-import-excel.spec.ts.
   - Gap: matching is by product name only. Supplier item codes and aliases are not used.
+- 2026-12-14 SUP-001 Supplier profiles: done.
+  - Suppliers > Profiles lists the supplier records and can add a new one. Each opens /suppliers/:id with three cards:
+    - status and terms;
+    - contacts, with one primary;
+    - documents, each showing Valid, Expires within 30 days, Expired or No expiry date recorded.
+  - 0216 adds supplier_contacts:
+    - a contact needs an email or a phone, and a supplier has at most one primary;
+    - the primary contact is copied onto suppliers, which orders and the portal read;
+    - a contact must belong to the venue's own supplier.
+  - Certificate dates are checked: a document cannot expire before it was issued.
+  - Proved by test 147, engine/supplier-documents.test.ts and tests/supplier-profile.spec.ts.
+  - Gap: a document is a record, not an uploaded file. Attaching a scan needs a new attachment parent type.
