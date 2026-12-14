@@ -93,6 +93,8 @@ export function ProductsPage() {
   // dashboard's "allergens to verify" sends people to ?review=1, and a filter
   // that quietly ignored the query would make that link a lie.
   const [params] = useSearchParams();
+  // Where the workbook import puts its history and preview: below the header, not in its button row.
+  const [importSlot, setImportSlot] = useState<HTMLDivElement | null>(null);
   const [search, setSearch] = useState(() => params.get("search") ?? "");
   const [barcodes, setBarcodes] = useState<Map<string, string>>(new Map());
   useEffect(() => {
@@ -206,13 +208,14 @@ export function ProductsPage() {
         </Button>
         <PermissionGate fallbackLabel="View only">
           <PriceImportDialog />
-          <WorkbookImportDialog />
+          <WorkbookImportDialog panelSlot={importSlot} />
           <Button nativeButton={false} render={<Link to="/products/new" />}>
             <Plus className="mr-1 size-4" />
             New Product
           </Button>
         </PermissionGate>
       </PageHeader>
+      <div ref={setImportSlot} />
 
       {/* ── Filter bar ──────────────────────────────────────────────────── */}
       <div className="mb-4 flex flex-wrap items-center gap-3">

@@ -48,3 +48,21 @@ test("an import is undone and leaves the catalogue as it was", async ({ page }) 
   await expect(row).toContainText(`${n} removed`, { timeout: 60_000 });
   await expect(row).not.toContainText("Kept the");
 });
+
+// Found by the products-list screenshot: rendered in the header's button row,
+// the history pushed "New Product" off the right edge of the screen for any
+// venue that had ever imported. The import above leaves a history row, which
+// is the state that broke it.
+test("the import history does not push the header's buttons off screen", async ({ page }) => {
+  await page.goto("/products");
+  await expect(page.getByTestId("import-history")).toBeVisible({ timeout: 15_000 });
+  const viewport = page.viewportSize()!;
+  for (const name of ["New Product", "Import workbook", "Export CSV"]) {
+    const box = (await page.getByRole("button", { name }).first().boundingBox())
+      ?? (await page.getByRole("link", { name }).first().boundingBox());
+    expect(box, name).not.toBeNull();
+    expect(box!.x + box!.width, `${name} right edge`).toBeLessThanOrEqual(viewport.width);
+  }
+  const history = await page.getByTestId("import-history").boundingBox();
+  expect(history!.x + history!.width).toBeLessThanOrEqual(viewport.width);
+});
