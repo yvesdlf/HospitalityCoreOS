@@ -51,7 +51,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-005 Scaling and reverse scaling: done`
 
-## [ ] RCP-006 Duplicate and compare
+## [x] RCP-006 Duplicate and compare
 - Priority: P1 | Size: M | Status: not started
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Side-by-side diff with cost and nutrition deltas

@@ -58,6 +58,7 @@ const LabelPrintPage = lazy(() => import("@/pages/label-print-page").then((x) =>
 const RecipePrintPage = lazy(() => import("@/pages/recipes/recipe-print-page").then((x) => ({ default: x.RecipePrintPage })));
 const SubRecipePrintPage = lazy(() => import("@/pages/sub-recipes/sub-recipe-print-page").then((x) => ({ default: x.SubRecipePrintPage })));
 const ProductDetailPage = lazy(() => import("@/pages/products/product-detail-page").then((x) => ({ default: x.ProductDetailPage })));
+const RecipeComparePage = lazy(() => import("@/pages/recipes/recipe-compare-page").then((x) => ({ default: x.RecipeComparePage })));
 const RecipeDetailPage = lazy(() => import("@/pages/recipes/recipe-detail-page").then((x) => ({ default: x.RecipeDetailPage })));
 const SubRecipeDetailPage = lazy(() => import("@/pages/sub-recipes/sub-recipe-detail-page").then((x) => ({ default: x.SubRecipeDetailPage })));
 
@@ -183,6 +184,7 @@ export function App() {
         <Route path="/products/:id" element={<ProductDetailPage />} />
         <Route path="/recipes" element={<RecipesPage />} />
         <Route path="/recipes/new" element={<RecipeDetailPage />} />
+        <Route path="/recipes/compare" element={<RecipeComparePage />} />
         <Route path="/recipes/:id" element={<RecipeDetailPage />} />
         <Route path="/recipes/:id/print" element={<RecipePrintPage />} />
         <Route path="/sub-recipes" element={<SubRecipesPage />} />
