@@ -376,7 +376,7 @@ function SupplierLinkDialog({
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="ps-min">Minimum order</Label>
+            <Label htmlFor="ps-min">Minimum order (packs)</Label>
             <Input id="ps-min" type="number" min="0" step="any" value={minimum}
               onChange={(e) => setMinimum(e.target.value)} />
           </div>

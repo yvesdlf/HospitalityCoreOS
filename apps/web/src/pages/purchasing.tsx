@@ -65,6 +65,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { parStatus } from "@/engine/inventory";
+import { reorderQuantity, type PackTerms } from "@/engine/reorder";
 import { toDecimal } from "@/engine/cost-engine";
 import { fetchStockLevels, fetchAllProductSuppliers } from "@/data/repository";
 import { useProductStore } from "@/stores/product-store";
@@ -182,6 +183,8 @@ export function PurchasingPage() {
    * asked precisely when the usual one cannot deliver.
    */
   const [supplierLinks, setSupplierLinks] = useState<Map<string, Set<string>>>(new Map());
+  // "supplier:product" to how that supplier sells it; "preferred:product" for the default.
+  const [packTerms, setPackTerms] = useState<Map<string, PackTerms>>(new Map());
   const [me, setMe] = useState<{ email: string | null; role: OrgRole } | null>(null);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -221,6 +224,13 @@ export function PurchasingPage() {
         bySupplier.set(l.supplierId, set);
       }
       setSupplierLinks(bySupplier);
+      const terms = new Map<string, PackTerms>();
+      for (const l of links) {
+        const t = { packQty: l.packQty, packUnit: l.packUnit, minimumPacks: l.minimumOrderQty };
+        terms.set(`${l.supplierId}:${l.productId}`, t);
+        if (l.isPreferred) terms.set(`preferred:${l.productId}`, t);
+      }
+      setPackTerms(terms);
       setContracts(ctr); setContractAttention(ctrAtt); setLevels(lv);
       setRfqs(await fetchRfqs());
       setRequisitions(r);
@@ -633,6 +643,7 @@ export function PurchasingPage() {
           suppliers={suppliers}
           levels={levels}
           supplierLinks={supplierLinks}
+          packTerms={packTerms}
           businessUnits={businessUnits}
           existingReferences={requisitions.map((r) => r.reference)}
           onClose={() => setCreating(false)}
@@ -679,6 +690,7 @@ function NewRequisitionDialog({
   existingReferences,
   levels,
   supplierLinks,
+  packTerms,
   onClose,
   onCreated,
 }: {
@@ -689,6 +701,7 @@ function NewRequisitionDialog({
   levels: Map<string, { onHand: number; lastMovementAt: string | null }>;
   /** Supplier id to the products they sell. */
   supplierLinks: Map<string, Set<string>>;
+  packTerms: Map<string, PackTerms>;
   onClose: () => void;
   onCreated: () => void | Promise<void>;
 }) {
@@ -699,7 +712,7 @@ function NewRequisitionDialog({
   const [neededBy, setNeededBy] = useState("");
   const [justification, setJustification] = useState("");
   const [rows, setRows] = useState<
-    { productId: string; quantity: string; unit: string; price: string }[]
+    { productId: string; quantity: string; unit: string; price: string; note?: string | null }[]
   >([{ productId: "", quantity: "", unit: "KG", price: "" }]);
   const [busy, setBusy] = useState(false);
 
@@ -769,14 +782,29 @@ function NewRequisitionDialog({
     const already = new Set(rows.map((r) => r.productId).filter(Boolean));
     const added = short
       .filter((x) => !already.has(x.product.id))
-      .map((x) => ({
-        productId: x.product.id,
-        quantity: String(
-          toDecimal(x.product.parLevel ?? 0).minus(x.onHand).toDecimalPlaces(4).toNumber(),
-        ),
-        unit: x.product.packing.totalUnit,
-        price: String(x.product.cost.grossPricePerUnit),
-      }));
+      .map((x) => {
+        // The shortfall to par, in what the supplier sells (PUR-005): the
+        // supplier the buyer narrowed to, else the preferred one, else the
+        // product's own supplier. A buyer still edits every line after.
+        const supplier = bySupplier || null;
+        const terms =
+          (supplier && packTerms.get(`${supplier}:${x.product.id}`)) ||
+          packTerms.get(`preferred:${x.product.id}`) ||
+          (x.product.supplierId ? packTerms.get(`${x.product.supplierId}:${x.product.id}`) : undefined) ||
+          null;
+        const line = reorderQuantity(
+          toDecimal(x.product.parLevel ?? 0).minus(x.onHand).toDecimalPlaces(4),
+          x.product.packing.totalUnit,
+          terms,
+        );
+        return {
+          productId: x.product.id,
+          quantity: String(toDecimal(line.quantity).toDecimalPlaces(4).toNumber()),
+          unit: x.product.packing.totalUnit,
+          price: String(x.product.cost.grossPricePerUnit),
+          note: line.note,
+        };
+      });
     if (added.length === 0) {
       toast.info("Everything here is already on the requisition");
       return;
@@ -1039,7 +1067,7 @@ function NewRequisitionDialog({
                     step="any"
                     aria-label={`Quantity on line ${i + 1}`}
                     value={r.quantity}
-                    onChange={(e) => setRow(i, { quantity: e.target.value })}
+                    onChange={(e) => setRow(i, { quantity: e.target.value, note: null })}
                   />
                   <Input
                     aria-label={`Unit on line ${i + 1}`}
@@ -1062,6 +1090,11 @@ function NewRequisitionDialog({
                   >
                     <Trash2 className="size-4" />
                   </Button>
+                  {r.note && (
+                    <p className="col-span-5 -mt-1 text-xs text-muted-foreground" data-testid="line-note">
+                      Line {i + 1}: {r.note}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

@@ -705,13 +705,17 @@ export async function fetchProductSuppliers(
 
 /** Every link in the venue, for the purchasing filter to widen itself with. */
 export async function fetchAllProductSuppliers(): Promise<
-  { productId: string; supplierId: string; isPreferred: boolean }[]
+  {
+    productId: string; supplierId: string; isPreferred: boolean;
+    /** How they sell it, for rounding an order to what they will deliver (PUR-005). */
+    packQty: number | null; packUnit: string | null; minimumOrderQty: number | null;
+  }[]
 > {
   const rows = await fetchAllPages<any>(
     (from, to) =>
       requireSupabase()
         .from("product_suppliers")
-        .select("product_id, supplier_id, is_preferred")
+        .select("product_id, supplier_id, is_preferred, pack_qty, pack_unit, minimum_order_qty")
         .eq("active", true)
         .range(from, to),
     "fetchAllProductSuppliers",
@@ -719,6 +723,9 @@ export async function fetchAllProductSuppliers(): Promise<
   return rows.map((r) => ({
     productId: r.product_id, supplierId: r.supplier_id,
     isPreferred: Boolean(r.is_preferred),
+    packQty: r.pack_qty == null ? null : Number(r.pack_qty),
+    packUnit: r.pack_unit ?? null,
+    minimumOrderQty: r.minimum_order_qty == null ? null : Number(r.minimum_order_qty),
   }));
 }
 
