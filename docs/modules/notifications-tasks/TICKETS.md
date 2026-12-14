@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `NOT-001 notify() function: done`
 
-## [ ] NOT-002 Inbox, push, email, digest
-- Priority: P1 | Size: L | Status: not started
+## [x] NOT-002 Inbox, push, email, digest
+- Priority: P1 | Size: L | Status: done (no push or digest; see PROGRESS)
 - Depends on: identity-rbac
 - Acceptance: Unread count; quiet hours
 - Tests: unit tests; RLS tests if a table is touched

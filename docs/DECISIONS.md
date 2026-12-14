@@ -264,3 +264,6 @@ Safari on iOS ships no working BarcodeDetector, so "camera barcode on iOS" needs
 - Sections are rows (menu_sections) with an explicit order. They are not the free-text category, which stays because sales imports and reports group by it.
 - An outlet's difference is a sparse override (menu_item_overrides: price and/or availability per dish and business unit), not a copy of the menu per outlet. Copies drift apart; an override shows exactly what differs.
 - Both are guarded by the MENU section, like menus themselves.
+
+## 2026-12-14: muting quiets the count, not the inbox (NOT-002), decided on yves's behalf
+A muted kind still appears in the person's inbox; it only stops counting towards the unread badge. Hiding records because a person found them noisy would make "I was never told" true in a way nobody could check. Kinds the venue marks always_deliver cannot be muted, and the screen shows them as such rather than offering a switch that does nothing.

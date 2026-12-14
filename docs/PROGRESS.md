@@ -2646,3 +2646,18 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The view menu_item_place_pricing gives the price and food cost at each outlet, and says whether the outlet or the menu set the price.
   - Proved by test 150, engine/menu-sections.test.ts and tests/menu-builder.spec.ts.
   - Gap: sales imports and theoretical usage still read the menu's own price, not an outlet's override.
+- 2026-12-14 NOT-002 Inbox, push, email, digest: done for the inbox and quiet hours. No push and no digest.
+  - The unread count now shows in the navigation, as a badge on Messages and a dot on the Today rail.
+    - It refreshes on every page change and every minute.
+    - It comes from my_unread_notifications() (0221): unread rows the person can see, less kinds they muted in the app.
+    - Kinds the venue marks always_deliver count whatever the person chose.
+  - Messages has "Mark all read".
+  - Messages has a "What reaches me" tab: per-kind mutes, and the person's own quiet hours.
+    - The quiet-hours table (0105) had no screen until now.
+  - Venue quiet hours were already applied to the outbox (0070, test 17).
+  - Proved by test 151 and tests/unread-and-mutes.spec.ts.
+  - Gaps:
+    - Push is not built. It needs VAPID keys and a sender.
+    - No digest.
+    - Personal quiet hours govern nothing external yet, because notifications addressed to one person are not sent to shared channels (0211).
+    - read_at is per notification, not per person: one chef reading a kitchen notice reads it for every chef. This was existing behaviour.

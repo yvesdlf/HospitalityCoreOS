@@ -38,6 +38,9 @@ import {
   type PortalOrder, type Notification,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { markAllNotificationsRead } from "@/data/notification-prefs";
+import { useUnreadStore } from "@/stores/unread-store";
+import { MyNotificationSettings } from "@/components/messages/my-notification-settings";
 
 export function MessagesPage() {
   const [supplierId, setSupplierId] = useState<string | null>(null);
@@ -63,6 +66,7 @@ export function MessagesPage() {
         sup ? fetchPortalRfqs() : Promise.resolve([]),
       ]);
       setNotifications(n); setOrders(o); setInvoices(inv); setRfqs(rq);
+      void useUnreadStore.getState().refresh();
     } catch (err) {
       toast.error("Could not load messages", {
         description: err instanceof Error ? err.message : String(err),
@@ -96,6 +100,7 @@ export function MessagesPage() {
             <Inbox className="size-4" />
             Inbox ({unread.length})
           </TabsTrigger>
+          {!supplierId && <TabsTrigger value="mine">What reaches me</TabsTrigger>}
           {supplierId && (
             <>
               <TabsTrigger value="orders">
@@ -121,6 +126,24 @@ export function MessagesPage() {
               than by the screens, so an import tells the same people a person would.
             </EmptyState>
           ) : (
+            <>
+            {unread.length > 0 && (
+              <div className="mb-3 flex justify-end">
+                <Button size="sm" variant="outline" onClick={async () => {
+                  try {
+                    await markAllNotificationsRead();
+                    await load();
+                  } catch (err) {
+                    toast.error("Could not mark them read", {
+                      description: err instanceof Error ? err.message : String(err),
+                    });
+                  }
+                }}>
+                  <Check className="size-4" />
+                  Mark all read
+                </Button>
+              </div>
+            )}
             <ul className="space-y-2">
               {notifications.map((n) => (
                 <li key={n.id}
@@ -150,8 +173,14 @@ export function MessagesPage() {
                 </li>
               ))}
             </ul>
+            </>
           )}
         </TabsContent>
+        {!supplierId && (
+          <TabsContent value="mine" className="mt-4">
+            <MyNotificationSettings onChanged={() => void useUnreadStore.getState().refresh()} />
+          </TabsContent>
+        )}
 
         {supplierId && (
           <>
