@@ -53,7 +53,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PUR-006 RFQ and comparison grid: done`
 
-## [ ] PUR-007 Tax configuration
+## [x] PUR-007 Tax configuration
 - Priority: P1 | Size: M | Status: not started
 - Depends on: suppliers, inventory, identity-rbac
 - Acceptance: PPN or VAT per line; inclusive and exclusive entry

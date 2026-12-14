@@ -85,6 +85,8 @@ import {
   fetchMyRole,
   createRequisition,
   createPurchaseOrder,
+  fetchTaxRates,
+  type TaxRate,
   setRequisitionStatus,
   setPurchaseOrderStatus,
   fetchOrderSendEvidence,
@@ -96,6 +98,7 @@ import {
   type Supplier,
 } from "@/data/repository";
 import type { ApprovalPolicy, OrgRole } from "@/engine/purchasing";
+import { lineTax } from "@/engine/purchasing";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { DEFAULT_TAX_PERCENT } from "@/lib/constants";
 import {
@@ -1308,6 +1311,31 @@ function RaiseOrdersDialog({
   const orderable = drafts.filter((d) => d.supplierId !== null);
   const unassigned = drafts.find((d) => d.supplierId === null);
 
+  /*
+   * Tax per line, and whether the prices were typed with it (PUR-007).
+   *
+   * Every line starts at the venue's default rate, and the buyer changes the
+   * ones that differ: food is often reduced-rate where cleaning chemicals are
+   * not. A supplier that quotes gross is marked once per order rather than
+   * per line, because a price list is one or the other.
+   */
+  const [rates, setRates] = useState<TaxRate[]>([]);
+  useEffect(() => {
+    fetchTaxRates().then(setRates).catch(() => setRates([]));
+  }, []);
+  const defaultRate = rates.find((r) => r.isDefault)?.percent ?? DEFAULT_TAX_PERCENT;
+  const [lineRate, setLineRate] = useState<Record<string, number>>({});
+  const [inclusive, setInclusive] = useState<Record<string, boolean>>({});
+  const rateOf = (lineId: string) => lineRate[lineId] ?? defaultRate;
+  const totalsOf = (d: (typeof orderable)[number]) =>
+    d.lines.reduce(
+      (acc, l) => {
+        const t = lineTax(l.estimatedUnitPrice || 0, l.quantity, rateOf(l.id), inclusive[d.supplierId!] ?? false);
+        return { net: acc.net.plus(t.net), gross: acc.gross.plus(t.gross) };
+      },
+      { net: toDecimal(0), gross: toDecimal(0) },
+    );
+
 
   async function raise() {
     setBusy(true);
@@ -1330,13 +1358,14 @@ function RaiseOrdersDialog({
           requisitionId: requisition.id,
           businessUnitId: requisition.businessUnitId,
           expectedOn: requisition.neededBy,
-          taxPercent: DEFAULT_TAX_PERCENT,
+          pricesIncludeTax: inclusive[draft.supplierId!] ?? false,
           lines: draft.lines.map((l) => ({
             productId: l.productId,
             description: l.description,
             quantity: l.quantity,
             unit: l.unit,
             unitPrice: l.estimatedUnitPrice,
+            taxPercent: rateOf(l.id),
           })),
         });
       }
@@ -1366,20 +1395,50 @@ function RaiseOrdersDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          {orderable.map((d) => (
-            <div
-              key={d.supplierId}
-              className="flex items-center justify-between rounded-lg border p-3 text-sm"
-            >
-              <span className="font-medium">
-                {suppliers.find((s) => s.id === d.supplierId)?.name ?? "Unknown"}
-              </span>
-              <span className="text-muted-foreground">
-                {d.lines.length} line{d.lines.length === 1 ? "" : "s"},{" "}
-                <CurrencyDisplay value={d.subtotal} /> net
-              </span>
-            </div>
-          ))}
+          {orderable.map((d) => {
+            const name = suppliers.find((s) => s.id === d.supplierId)?.name ?? "Unknown";
+            const totals = totalsOf(d);
+            return (
+              <div key={d.supplierId} className="space-y-2 rounded-lg border p-3 text-sm" data-testid="draft-order">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">{name}</span>
+                  <span className="text-muted-foreground" data-testid="draft-totals">
+                    <CurrencyDisplay value={totals.net.toFixed(2)} /> net,{" "}
+                    <CurrencyDisplay value={totals.gross.toFixed(2)} /> with tax
+                  </span>
+                </div>
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={inclusive[d.supplierId!] ?? false}
+                    onChange={(e) => setInclusive((m) => ({ ...m, [d.supplierId!]: e.target.checked }))}
+                  />
+                  {name}'s prices include tax
+                </label>
+                <ul className="space-y-1">
+                  {d.lines.map((l) => (
+                    <li key={l.id} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate">
+                        {l.description ?? "Line"}: {l.quantity} {l.unit} at {l.estimatedUnitPrice}
+                      </span>
+                      <select
+                        className="h-7 rounded-md border bg-transparent px-1"
+                        aria-label={`Tax on ${l.description ?? "line"}`}
+                        value={String(rateOf(l.id))}
+                        onChange={(e) => setLineRate((m) => ({ ...m, [l.id]: Number(e.target.value) }))}
+                      >
+                        {[...new Set([defaultRate, ...rates.map((r) => r.percent), 0])].map((p) => (
+                          <option key={p} value={String(p)}>
+                            {rates.find((r) => r.percent === p)?.name ?? (p === 0 ? "No tax" : "Tax")} {p}%
+                          </option>
+                        ))}
+                      </select>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
 
           {unassigned && (
             <div className="rounded-lg border border-status-warning bg-status-warning-soft p-3 text-sm">
@@ -1390,8 +1449,8 @@ function RaiseOrdersDialog({
           )}
 
           <p className="text-xs text-muted-foreground">
-            VAT is applied at {DEFAULT_TAX_PERCENT}%. Most EU member states
-            reduce the rate on food, so check this before sending.
+            Each line starts at the venue's default rate of {defaultRate}%. Food
+            is often taxed at a reduced rate, so check each line before raising.
           </p>
         </div>
 

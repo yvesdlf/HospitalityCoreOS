@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  lineTax,
   requiredRoleFor,
   canApprove,
   canTransition,
@@ -235,5 +236,20 @@ describe("receiving progress", () => {
     expect(
       statusFromReceipts([{ quantity: 10, quantityReceived: 10 }], "CANCELLED"),
     ).toBe("CANCELLED");
+  });
+});
+
+describe("lineTax (PUR-007)", () => {
+  it("adds tax to a net price", () => {
+    expect(lineTax(100, 10, 11, false)).toEqual({ unitNet: "100", net: "1000.00", tax: "110.00", gross: "1110.00" });
+  });
+  it("takes tax out of an inclusive price, so it is not taxed twice", () => {
+    expect(lineTax(121, 2, 21, true)).toEqual({ unitNet: "100", net: "200.00", tax: "42.00", gross: "242.00" });
+  });
+  it("gives back the price that was typed, to the cent, for an awkward rate", () => {
+    expect(lineTax("10.99", 1, 21, true).gross).toBe("10.99");
+  });
+  it("leaves a zero-rated line alone either way", () => {
+    expect(lineTax(5, 3, 0, true)).toEqual(lineTax(5, 3, 0, false));
   });
 });

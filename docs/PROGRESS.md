@@ -2536,3 +2536,7 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Waiting on yves: choosing an error-tracking provider. It would receive scrubbed crash reports, which makes it a data processor, so it is his call.
   - Not checked: the AI proxy change was not type-checked, because there is no Deno on this machine.
 - 2026-12-14 PUR-005 Auto-reorder drafts: done. A shortfall to par is rounded up to whole packs and raised to the supplier's minimum order. Pack terms come from the supplier the buyer filtered by, else the preferred one, else the product's own supplier. A pack that cannot be converted to the line's unit is left alone and the line says so (engine/reorder.ts, 7 unit tests, tests/reorder-packs.spec.ts).
+- 2026-12-14 PUR-007 Tax configuration: done.
+  - Each order line gets its own VAT/PPN rate when the order is raised, starting at the venue's default rate.
+  - A supplier's prices can be marked as including tax. The database stores what was typed and works out the net price and line total itself (0209, test 140; tests/order-tax.spec.ts).
+  - Gap: purchase order lines seeded before 0209 have a line_total of 0. The trigger corrects any such row the next time it is written, which changes that order's total. That is a correction, not a regression. Seed data only.
