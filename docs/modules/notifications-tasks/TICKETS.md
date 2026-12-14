@@ -36,8 +36,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `NOT-004 My day screen: done`
 
-## [ ] NOT-005 Checklist builder
-- Priority: P1 | Size: L | Status: not started
+## [x] NOT-005 Checklist builder
+- Priority: P1 | Size: L | Status: done
 - Depends on: identity-rbac
 - Acceptance: Item types incl. photo, signature, temperature
 - Tests: unit tests; RLS tests if a table is touched

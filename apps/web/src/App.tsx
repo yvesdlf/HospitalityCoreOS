@@ -37,6 +37,7 @@ const ReportsPage = lazy(() => import("@/pages/reports").then((x) => ({ default:
 const AdministrationPage = lazy(() => import("@/pages/administration").then((x) => ({ default: x.AdministrationPage })));
 const SettingsPage = lazy(() => import("@/pages/settings").then((x) => ({ default: x.SettingsPage })));
 const HygienePage = lazy(() => import("@/pages/hygiene").then((x) => ({ default: x.HygienePage })));
+const ChecklistsPage = lazy(() => import("@/pages/checklists").then((x) => ({ default: x.ChecklistsPage })));
 const HandoverPage = lazy(() => import("@/pages/handover").then((x) => ({ default: x.HandoverPage })));
 const DailyLogPage = lazy(() => import("@/pages/daily-log").then((x) => ({ default: x.DailyLogPage })));
 const RequestsPage = lazy(() => import("@/pages/requests").then((x) => ({ default: x.RequestsPage })));
@@ -212,6 +213,7 @@ export function App() {
             Old links and bookmarks still work. */}
         <Route path="/people" element={<Navigate to="/human-resources" replace />} />
         <Route path="/hygiene" element={<HygienePage />} />
+        <Route path="/checklists" element={<ChecklistsPage />} />
         <Route path="/requests" element={<RequestsPage />} />
         <Route path="/handover" element={<HandoverPage />} />
         <Route path="/daily-log" element={<DailyLogPage />} />

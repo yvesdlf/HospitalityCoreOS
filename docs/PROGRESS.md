@@ -2661,3 +2661,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - No digest.
     - Personal quiet hours govern nothing external yet, because notifications addressed to one person are not sent to shared channels (0211).
     - read_at is per notification, not per person: one chef reading a kitchen notice reads it for every chef. This was existing behaviour.
+- 2026-12-14 NOT-005 Checklist builder: done.
+  - Operations > Checklists:
+    - build a form with yes/no, temperature, number, text, choice, photograph and signature questions;
+    - fill one in;
+    - read past runs with their score.
+  - A photograph or signature answer must now be an image attached to that run (0223). Before, typing anything passed.
+    - A signature is drawn on screen and kept as a PNG attachment.
+  - 0222 adds the CHECKLIST_RUN attachment parent: guarded by HYGIENE, kept 1825 days.
+  - The database checks a form's items when it is saved: known types, unique keys, at least two options for a choice, and a range the right way round.
+  - Proved by test 152, engine/checklist-items.test.ts and tests/checklist-builder.spec.ts.
+  - Gap: the past-runs list does not yet open a run's answers and pictures.

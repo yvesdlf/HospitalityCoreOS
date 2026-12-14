@@ -36,6 +36,7 @@ const routeLabels: Record<string, string> = {
   messages: "Messages",
   traceability: "Traceability",
   hygiene: "Hygiene",
+  checklists: "Checklists",
   requests: "Requests",
   handover: "Handover",
   "daily-log": "Daily log",
