@@ -247,3 +247,6 @@ product_suppliers.minimum_order_qty never said what it was counted in. It is now
 
 ## 2026-12-14 NOT-001: the duty manager is the rota's, and nobody on duty means every manager (decided on yves's behalf)
 "Duty manager" is a job role flag (job_roles.is_duty_manager), set by the venue under Administration > Hiring. Whoever holds such a role on a published shift at that moment is told by name. A critical HACCP breach now goes to them, not to every ADMIN. If nobody is on duty, it goes to every ADMIN as before (0189), because an alert told to nobody is the failure that matters.
+
+## 2026-12-14 PLT-009: crashes are kept in the system itself (yves)
+yves: "if the errors can be saved on own system leave the build with that feature". Crash reports go to the venue's own database (client_errors, 0212), read by administrators, kept 30 days. No outside error-tracking service, so no venue data leaves for that purpose. This replaces the earlier note that the provider was his to choose.

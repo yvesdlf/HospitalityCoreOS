@@ -2551,3 +2551,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Critical HACCP breaches now use this (0211, test 142, tests/duty-manager.spec.ts).
   - Gap noted, not fixed: a member who can read a section also sees that section's notifications addressed to employees (employee_id), as before 0211.
 - 2026-12-14 MNU-002 Menu engineering matrix: done. Each quadrant is a toggle that narrows the dish table to its dishes, and each dish links to its recipe. Classes are not stored: they are worked out from the dishes as they stand, so a cost change moves a dish on the next read. A unit test moves a star to plowhorse by raising its cost (tests/menu-quadrants.spec.ts).
+- 2026-12-14 PLT-009 Observability: done.
+  - Error tracking stays in the venue's own system, by yves's choice, as the design. No outside service is used.
+  - Crash reports are scrubbed in the browser and written to client_errors (0212).
+  - The table is append-only and written only as yourself. Only administrators can read it (Administration > Crashes).
+  - It accepts 30 reports per person per ten minutes and keeps them 30 days; a nightly sweep removes older ones.
+  - Each report carries the id of the last failed request.
+  - Tests: test 143, lib/error-sinks.test.ts and tests/crash-list.spec.ts.

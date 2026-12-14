@@ -2,11 +2,14 @@
 // Where a crash goes — P0.4/P0.5 of docs/IMPLEMENTATION_CHECKLIST.md
 // ---------------------------------------------------------------------------
 // One function every crash passes through: the error boundary, uncaught
-// errors and unhandled promise rejections. Today it writes to the console and
-// keeps the last few in memory for the fallback screen. An error-reporting
-// provider is not chosen yet (that is the owner's decision); when it is, it
-// plugs in here and nowhere else, behind its own environment variable, so a
-// build without one sends nothing anywhere.
+// errors and unhandled promise rejections. It writes to the console, keeps the
+// last few in memory for the fallback screen, and hands each report to the
+// sinks installed with `addErrorSink`.
+//
+// The sink is the venue's own database (lib/error-sinks.ts, 0212). The owner
+// chose that as the design, not a stopgap: crashes stay in the system, and no
+// outside service receives venue data (PLT-009, DECISIONS). The seam stays,
+// because a sink is also how a test watches what was reported.
 //
 // What leaves this function must never carry the venue's figures or people:
 // `scrub` drops email addresses, long digit runs (prices, phone numbers,
@@ -24,6 +27,18 @@ export interface CrashReport {
 }
 
 const kept: CrashReport[] = [];
+
+/** Somewhere a crash report goes. A sink never throws into the app. */
+export type ErrorSink = (report: CrashReport) => void | Promise<void>;
+const sinks: ErrorSink[] = [];
+
+export function addErrorSink(sink: ErrorSink): () => void {
+  sinks.push(sink);
+  return () => {
+    const i = sinks.indexOf(sink);
+    if (i >= 0) sinks.splice(i, 1);
+  };
+}
 const MAX_KEPT = 5;
 
 export function scrub(text: string): string {
@@ -45,6 +60,15 @@ export function reportError(error: unknown, where: string): CrashReport {
   kept.length = Math.min(kept.length, MAX_KEPT);
   console.error(`[ccos] ${report.where}: ${report.message}` +
     (report.correlationId ? ` (last failed request ${report.correlationId})` : ""));
+  // A sink that fails is not reported: reporting the failure would call the
+  // same sink again, and a crash in the crash reporter is how a tab locks up.
+  for (const sink of sinks) {
+    try {
+      void Promise.resolve(sink(report)).catch(() => {});
+    } catch {
+      /* dropped */
+    }
+  }
   return report;
 }
 
