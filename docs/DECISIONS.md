@@ -238,3 +238,6 @@ Sign in with Apple:
   - A deleted location, lot or unit may set its column to null. The movement stays but loses where it happened. That is a known gap: deleting a location ought to be refused instead.
   - Deleting a whole venue, and the test suite's teardown, may remove rows.
 - **INV-001 running balance:** `stock_ledger_running` gives the balance after each movement, per product and location, in the order things happened.
+
+## 2026-12-14 PLT-009: no error-tracking provider chosen on yves's behalf
+Crash reports stay in the browser (console and the last five, scrubbed) until yves picks a provider. Sending them to Sentry or a similar service makes that service a processor of venue data under GDPR Art 28, and it costs money, so it is not a choice to make for him. Correlation IDs needed no such choice and are in place.

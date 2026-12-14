@@ -13,10 +13,14 @@
 // account numbers) and bearer tokens before anything is kept or sent.
 // ---------------------------------------------------------------------------
 
+import { lastFailedRequest } from "./correlation";
+
 export interface CrashReport {
   at: string;
   message: string;
   where: string;
+  /** The id of the last request that failed before this, to find it in the server's logs (PLT-009). */
+  correlationId: string | null;
 }
 
 const kept: CrashReport[] = [];
@@ -35,10 +39,12 @@ export function reportError(error: unknown, where: string): CrashReport {
     at: new Date().toISOString(),
     message: scrub(raw).slice(0, 500),
     where: scrub(where).slice(0, 200),
+    correlationId: lastFailedRequest()?.id ?? null,
   };
   kept.unshift(report);
   kept.length = Math.min(kept.length, MAX_KEPT);
-  console.error(`[ccos] ${report.where}: ${report.message}`);
+  console.error(`[ccos] ${report.where}: ${report.message}` +
+    (report.correlationId ? ` (last failed request ${report.correlationId})` : ""));
   return report;
 }
 

@@ -10,6 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { correlatedFetch } from "./correlation";
 
 // Guarded because this module is also pulled into Node maintenance scripts,
 // where `import.meta.env` does not exist at all and a plain read throws at
@@ -34,6 +35,8 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         autoRefreshToken: true,
         detectSessionInUrl: true,
       },
+      // PLT-009: one id per request, so a failure can be found in each log.
+      global: { fetch: correlatedFetch() },
     })
   : null;
 
