@@ -2801,3 +2801,11 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Gaps:
     - "weigh the correction, not the corrected batch" is enforced but has no check of its own;
     - the spec leaves one batch a run in the local demo database, because the ledger has no delete.
+- 2026-12-15 PRD-007 Export: done.
+  - Products has a new "Print / PDF" button beside "Export CSV". Both use the filtered list.
+  - The printed list says what filter made it, including "archived products left out", and how many products are on it. It follows "Fields shown". An allergen list that still needs checking is marked; an empty one reads "None declared", never "allergen-free".
+  - PDF comes from the browser's own print dialog ("Save as PDF"), so there is no new dependency. lib/print.ts is shared with the nutrition label.
+  - Bug fixed: for somebody without Costs, the CSV exported every unit cost as 0, because that is how a hidden cost arrives. It is blank now, so the file cannot put a zero price back through the importer.
+  - Proved:
+    - product-report.test: 11 tests, falsified by printing costs to everyone, by dropping the archived note, and by not escaping;
+    - product-export.spec: the printout and the CSV have the same row count as the screen. It goes red when the full list is printed.

@@ -4,8 +4,9 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useFieldShown } from "@/stores/venue-store";
+import { toast } from "sonner";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, Search, Download } from "lucide-react";
+import { Plus, Search, Download, Printer } from "lucide-react";
 import type { Product } from "@ccos/shared";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -46,6 +47,11 @@ import {
 import { PriceImportDialog } from "@/components/products/price-import-dialog";
 import { WorkbookImportDialog } from "@/components/products/workbook-import-dialog";
 import { toCsv, downloadCsv, datedFilename } from "@/lib/csv";
+import { printHtml } from "@/lib/print";
+import { describeFilters, productListHtml } from "@/lib/product-report";
+import { formatCurrency } from "@/lib/format";
+import { useCanSeeCosts } from "@/components/shared/hidden-cost";
+import { useAuthStore } from "@/stores/auth-store";
 import { activeOnly } from "@/lib/archive";
 import { useProductStore } from "@/stores/product-store";
 import { PRODUCT_CATEGORIES, PRODUCT_STATUSES } from "@/lib/constants";
@@ -152,6 +158,30 @@ export function ProductsPage() {
     return result;
   }, [products, search, barcodes, category, status, reviewOnly, showArchived]);
 
+  const canSeeCosts = useCanSeeCosts();
+  const venueName = useAuthStore((s) => s.activeOrg?.name) ?? "";
+  const filters = { search, category, status, reviewOnly, showArchived };
+  const filterWords = describeFilters(filters);
+
+  /*
+   * PRD-007: the same list as a printable document, which the browser's
+   * print dialog saves as a PDF. It follows "Fields shown", unlike the CSV:
+   * the PDF is a view of this screen, the CSV is a file the importer reads
+   * back and so keeps the importer's columns.
+   */
+  function exportPdf() {
+    const ok = printHtml(
+      productListHtml(filtered, filters, {
+        venueName,
+        generatedAt: new Date().toLocaleString(),
+        columns: { category: showCategory, supplier: showSupplier, pack: showPack, yield: showYield, cost: canSeeCosts },
+        formatCost: (p) => formatCurrency(p.cost.nettPricePerUnit, undefined, 4),
+        formatPack: (p) => formatPacking(p.packing),
+      }),
+    );
+    if (!ok) toast.error("The browser blocked the print window", { description: "Allow pop-ups for this site and try again." });
+  }
+
   const pagination = usePagination(filtered);
   const [density, setDensity] = useTableDensity();
 
@@ -176,7 +206,9 @@ export function ProductsPage() {
           p.category,
           p.supplier,
           p.packing.totalUnit,
-          p.cost.grossPricePerUnit,
+          // Without Costs this arrives as 0 (IAM-003), and a 0 in a file
+          // that goes back through the importer is a price, so it is blank.
+          canSeeCosts ? p.cost.grossPricePerUnit : "",
           p.yield_.yieldPercent,
           p.status,
           p.allergens.join("; "),
@@ -205,6 +237,10 @@ export function ProductsPage() {
         >
           <Download className="mr-1 size-4" aria-hidden="true" />
           Export CSV
+        </Button>
+        <Button variant="outline" onClick={exportPdf} disabled={filtered.length === 0}>
+          <Printer className="mr-1 size-4" aria-hidden="true" />
+          Print / PDF
         </Button>
         <PermissionGate fallbackLabel="View only">
           <PriceImportDialog />
@@ -300,6 +336,7 @@ export function ProductsPage() {
           <span className="text-sm text-muted-foreground">
             {filtered.length} product{filtered.length !== 1 ? "s" : ""}
           </span>
+          <span className="sr-only" data-testid="product-filters">{filterWords.join("; ")}</span>
           <DensityToggle value={density} onChange={setDensity} />
         </div>
       </div>

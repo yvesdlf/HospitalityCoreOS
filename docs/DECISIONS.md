@@ -303,3 +303,6 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 
 ### 2026-12-15 — A batch's yield is its own record (PRO-004), decided on yves's behalf
 - Weighed after the batch is made, often by someone else, so it is a separate insert-only row (`production_yields`), not a column filled in later on a record that must not change. One per batch. Awaiting yves's sign-off (data model).
+
+### 2026-12-15 — PDF exports use the browser's print dialog (PRD-007), decided on yves's behalf
+- "Save as PDF" in the print dialog rather than a PDF library: no new dependency, and the text stays text. The printed list follows "Fields shown"; the CSV keeps the importer's columns, so it can round-trip.

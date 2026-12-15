@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { useMemo, useState } from "react";
+import { escapeHtml, printHtml } from "@/lib/print";
 import { Printer, Tag, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -172,18 +173,11 @@ function LabelTable({ label, grams }: { label: Label; grams: number }) {
   );
 }
 
-function escape(s: string): string {
-  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-}
+const escape = escapeHtml;
 
 function printLabel(label: Label, grams: number) {
-  const w = window.open("", "_blank", "width=480,height=640");
-  if (!w) return;
   const rows = label.rows.map((r) => `<tr><th style="text-align:left;font-weight:normal;padding-left:${r.sub ? "1.2em" : "0"}">${escape(r.label)}${r.arabic ? ` <span dir="rtl" lang="ar">${escape(r.arabic)}</span>` : ""}</th><td>${escape(r.per100g ?? "")}</td><td>${escape(r.perPortion ?? "")}</td><td>${escape(r.percent ?? "")}</td></tr>`).join("");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(label.title)}</title>
+  printHtml(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(label.title)}</title>
 <style>body{font:12px/1.4 Arial,sans-serif;margin:12px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #000;padding:3px 4px}td{text-align:right}caption{font-weight:bold;text-align:left;padding-bottom:4px}</style></head>
-<body><table><caption>${escape(label.title)}</caption><thead><tr><th></th><td><b>Per 100 g</b></td><td><b>Per portion (${Math.round(grams)} g)</b></td><td><b>${escape(label.percentHeading)}</b></td></tr></thead><tbody>${rows}</tbody></table><p style="font-size:10px">${escape(label.footnote)}</p></body></html>`);
-  w.document.close();
-  w.focus();
-  w.print();
+<body><table><caption>${escape(label.title)}</caption><thead><tr><th></th><td><b>Per 100 g</b></td><td><b>Per portion (${Math.round(grams)} g)</b></td><td><b>${escape(label.percentHeading)}</b></td></tr></thead><tbody>${rows}</tbody></table><p style="font-size:10px">${escape(label.footnote)}</p></body></html>`, "width=480,height=640");
 }
