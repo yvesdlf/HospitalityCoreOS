@@ -300,3 +300,6 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Small calculated amounts print as "<0.5 g" (or "<0.1 g", "<0.01 g"), never "0 g". Both are allowed for "no detectable amount", but a calculation has not detected anything. Only an exact zero prints "0 g".
 - Saturates and sugars are typed per label, from a specification or analysis, and are not stored. Recording them per product needs a data-model change, which waits for yves.
 - Nothing about a label is saved. It is printed from the dish's stored figures plus what was typed.
+
+### 2026-12-15 — A batch's yield is its own record (PRO-004), decided on yves's behalf
+- Weighed after the batch is made, often by someone else, so it is a separate insert-only row (`production_yields`), not a column filled in later on a record that must not change. One per batch. Awaiting yves's sign-off (data model).

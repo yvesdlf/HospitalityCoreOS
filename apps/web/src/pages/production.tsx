@@ -82,6 +82,9 @@ import {
   fetchStockLots,
   fetchShelfAlerts,
   type ProductionRecordRow,
+  fetchBatchYields,
+  recordBatchYield,
+  type BatchYield,
   type ShelfAlert,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -125,6 +128,7 @@ export function ProductionPage() {
   const [levels, setLevels] = useState<Map<string, { onHand: number }>>(new Map());
 
   const [records, setRecords] = useState<ProductionRecordRow[]>([]);
+  const [yields, setYields] = useState<Map<string, BatchYield>>(new Map());
   const [recording, setRecording] = useState<PrepTask | null>(null);
   const [correcting, setCorrecting] = useState<ProductionRecordRow | null>(null);
 
@@ -158,7 +162,9 @@ export function ProductionPage() {
   const loadRecords = useCallback(async () => {
     if (!isSupabaseConfigured) return;
     try {
-      setRecords(await fetchProductionRecords(`${today()}T00:00:00Z`));
+      const made = await fetchProductionRecords(`${today()}T00:00:00Z`);
+      setRecords(made);
+      setYields(await fetchBatchYields(made.map((r) => r.id)));
     } catch (err) {
       toast.error("Could not read what has been made", {
         description: err instanceof Error ? err.message : String(err),
@@ -517,7 +523,21 @@ export function ProductionPage() {
             </TabsContent>
 
             <TabsContent value="made" className="mt-4">
-              <MadeToday records={records} onCorrect={(r) => setCorrecting(r)} />
+              <MadeToday
+                records={records}
+                yields={yields}
+                onCorrect={(r) => setCorrecting(r)}
+                onWeigh={async (r, qty) => {
+                  try {
+                    await recordBatchYield(r.id, qty, r.unit);
+                    await loadRecords();
+                  } catch (err) {
+                    toast.error("The yield was not recorded", {
+                      description: err instanceof Error ? err.message : String(err),
+                    });
+                  }
+                }}
+              />
             </TabsContent>
 
             <TabsContent value="variance" className="mt-4">
@@ -730,10 +750,14 @@ function PullList({ plan }: { plan: ReturnType<typeof planProduction> }) {
  */
 function MadeToday({
   records,
+  yields,
   onCorrect,
+  onWeigh,
 }: {
   records: ProductionRecordRow[];
+  yields: Map<string, BatchYield>;
   onCorrect: (record: ProductionRecordRow) => void;
+  onWeigh: (record: ProductionRecordRow, qty: number) => Promise<void>;
 }) {
   if (records.length === 0) {
     return (
@@ -757,6 +781,7 @@ function MadeToday({
               <TableHead>Preparation</TableHead>
               <TableHead className="text-right">Batches</TableHead>
               <TableHead className="text-right">Made</TableHead>
+              <TableHead className="text-right">Yielded</TableHead>
               <TableHead>By</TableHead>
               <TableHead>At</TableHead>
               <TableHead>Note</TableHead>
@@ -783,6 +808,9 @@ function MadeToday({
                 <TableCell className="text-right tabular-nums">{r.batches}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {r.quantityMade} {r.unit}
+                </TableCell>
+                <TableCell className="text-right">
+                  <YieldCell record={r} yieldRow={yields.get(r.id)} onWeigh={onWeigh} />
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {r.producedByEmail ?? "Not recorded"}
@@ -818,6 +846,56 @@ function MadeToday({
         </Table>
       </div>
     </div>
+  );
+}
+
+/*
+ * PRO-004. What the batch came out at, once weighed, against what the recipe
+ * says two batches make. Weighed once (0231): a wrong weighing is put right by
+ * correcting the batch, like any other mistake in a ledger.
+ */
+function YieldCell({
+  record,
+  yieldRow,
+  onWeigh,
+}: {
+  record: ProductionRecordRow;
+  yieldRow: BatchYield | undefined;
+  onWeigh: (record: ProductionRecordRow, qty: number) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState("");
+  if (yieldRow && yieldRow.actualQty !== null) {
+    const pct = yieldRow.variancePercent;
+    const tone = pct === null ? "" : Math.abs(pct) > 10 ? "text-status-danger" : Math.abs(pct) > 5 ? "text-status-warning" : "";
+    return (
+      <span className="tabular-nums" data-testid="batch-yield">
+        {yieldRow.actualQty} {record.unit}
+        {pct !== null && <span className={`ml-1 text-xs ${tone}`}>({pct > 0 ? "+" : ""}{pct} %)</span>}
+      </span>
+    );
+  }
+  const qty = Number(draft);
+  return (
+    <PermissionGate fallbackLabel="not weighed">
+      <span className="inline-flex items-center justify-end gap-1">
+        <Input
+          className="h-8 w-20 text-right tabular-nums"
+          inputMode="decimal"
+          aria-label={`What ${record.preparationName} yielded, in ${record.unit}`}
+          placeholder="not weighed"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={draft.trim() === "" || !Number.isFinite(qty) || qty < 0}
+          onClick={() => void onWeigh(record, qty).then(() => setDraft(""))}
+        >
+          Weigh
+        </Button>
+      </span>
+    </PermissionGate>
   );
 }
 

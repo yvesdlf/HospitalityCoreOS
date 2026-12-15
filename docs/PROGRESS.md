@@ -2791,3 +2791,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved:
     - test 158: 9 checks, falsified without the COSTS check, valuing negative stock, ignoring the date, and using UTC days;
     - stock-valuation.spec checks the screen against the database.
+- 2026-12-15 PRO-004 Yield variance: done.
+  - Production > Made today now has a Yielded column. A batch is weighed once, after it has cooled, and its yield shows against batches × batch yield as a percentage: amber over 5 %, red over 10 %.
+  - 0231 adds production_yields: insert-only, one per batch, in the batch's own unit, stamped with who weighed it. A zero yield (a burnt batch) is allowed. A wrong weighing is put right by correcting the batch.
+  - production_yield_variance reads only effective batches.
+  - Proved:
+    - test 159: 9 checks, falsified by dropping the guard trigger and by granting update/delete;
+    - batch-yield.spec: weighed on screen, and refused twice.
+  - Gaps:
+    - "weigh the correction, not the corrected batch" is enforced but has no check of its own;
+    - the spec leaves one batch a run in the local demo database, because the ledger has no delete.
