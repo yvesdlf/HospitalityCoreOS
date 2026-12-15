@@ -52,8 +52,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `INS-006 Forecast: done`
 - Evidence (audit 2026-12-07, ported code): 0107 build_sales_forecast: same-weekday average, holidays removed from sample, known_events (add/override); forecast_accuracy; 0142 sales_pace. Tests 49_sales_forecast.sql ("a bank holiday is not a normal Tuesday", "what the average cannot know", "how good it turned out to be"), 81_the_pace_against_the_forecast.sql; UI components/sales/forecast-panel.tsx.
 
-## [ ] INS-007 Metric alerts
-- Priority: P2 | Size: M | Status: not started
+## [x] INS-007 Metric alerts
+- Priority: P2 | Size: M | Status: done (metric_alert tables awaiting yves's sign-off)
 - Depends on: cost-engine, inventory
 - Acceptance: Thresholds per organisation
 - Tests: unit tests; RLS tests if a table is touched

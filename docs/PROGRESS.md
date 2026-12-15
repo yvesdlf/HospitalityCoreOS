@@ -2947,3 +2947,11 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved:
     - test 168: 4 checks, falsified by counting late as compliant, counting not-yet-due checks, and running as definer (which shows the rows to somebody without Hygiene);
     - haccp-compliance.spec.
+- 2026-12-15 INS-007 Metric alerts: done.
+  - Reports has an Alerts dialog. A person who can read Pay sets thresholds on one of six figures for the venue or an outlet: net sales, covers, labour %, food cost %, waste or GP %.
+  - An hourly check (0245) tests each enabled rule against yesterday in the venue's time zone, running as the rule's author under row security, the way scheduled reports are rendered. A crossing becomes a METRIC_ALERT notice to that author only, once per rule per day.
+  - A day with no figure raises nothing. Rules belong to their author, and an author who has left has their rules switched off.
+  - Proved:
+    - test 169: 11 checks, falsified by dropping the de-duplication, treating no figure as 0, keeping a leaver's rules, dropping the role switch (an author without Revenue then saw the figures) and dropping the claims;
+    - metric-alerts.spec.
+  - Data-model change awaiting yves's sign-off.
