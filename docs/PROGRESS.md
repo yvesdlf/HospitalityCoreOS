@@ -3014,3 +3014,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - incidents.spec: 3 tests.
   - Gap: the spec asks for audited reads of incidents. Reads are not logged yet.
   - Data-model change awaiting yves's sign-off.
+- 2026-12-16 INC-001 Pre-shift briefings: done (0252).
+  - A briefing is per outlet (or the whole venue), date and service, and holds specials, what is off, guests, events and notes.
+  - It sits on the daily log, whether or not the log has been started, and leads My day.
+  - People with Handover write can write one. Every member of the venue reads it, and so does staff signed in to the portal (through My day, for the venue and their own outlet).
+  - Proved: test 175, 9 checks, falsified three ways (no venue gate on My day, no outlet filter, no tenant check on the outlet). Also my-day.test (3) and briefings.spec (1).
+  - Data model awaiting yves's sign-off.

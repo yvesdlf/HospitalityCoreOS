@@ -22,4 +22,9 @@ describe("the order of my day", () => {
     orderMyDay(given);
     expect(given.map((i) => i.title)).toEqual(["B", "A"]);
   });
+  it("puts the briefing first, ahead even of what is late", () => {
+    const late = { kind: "HACCP" as const, ref: "h", title: "Fridge", detail: null, dueAt: null, state: "MISSED" };
+    const brief = { kind: "BRIEFING" as const, ref: "b", title: "Briefing", detail: "Specials: soup", dueAt: null, state: "OPEN" };
+    expect(orderMyDay([late, brief]).map((i) => i.ref)).toEqual(["b", "h"]);
+  });
 });

@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import { LogHistory } from "@/components/daily-log/log-history";
+import { BriefingsCard } from "@/components/daily-log/briefings-card";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpenText, ChevronLeft, ChevronRight, Loader2, Plus, Printer, Trash2 } from "lucide-react";
@@ -128,6 +129,9 @@ export function DailyLogPage() {
           </Button>
         </div>
       </PageHeader>
+
+      {/* The briefing is given whether or not anybody has started the log. */}
+      {orgId && <div className="mb-4"><BriefingsCard orgId={orgId} onDate={onDate} units={units} /></div>}
 
       {day === undefined ? (
         <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">

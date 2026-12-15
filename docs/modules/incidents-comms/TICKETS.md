@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] INC-001 Pre-shift briefings
-- Priority: P2 | Size: M | Status: not started
+## [x] INC-001 Pre-shift briefings
+- Priority: P2 | Size: M | Status: done (briefings awaiting yves's sign-off)
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Per location and date; shown on My day
 - Tests: unit tests; RLS tests if a table is touched
