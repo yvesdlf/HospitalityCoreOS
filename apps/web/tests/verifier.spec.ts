@@ -82,7 +82,7 @@ test("the cooling and stocktake records reach their checks", async ({ page }) =>
     const line = await db.from("stocktake_lines").insert({ stocktake_id: take.data!.id, product_id: product.id, expected_qty: 2.5, count_unit: "kg" })
       .select("id").single();
     expect(line.error).toBeNull();
-    expect((await db.from("stocktake_lines").update({ counted_qty: 2500 }).eq("id", line.data!.id)).error).toBeNull();
+    expect((await db.rpc("record_count", { p_line: line.data!.id, p_counted: 2500, p_base_version: 1 })).error).toBeNull();
 
     await page.goto("/verifier");
     await page.getByRole("button", { name: "Run the checks" }).click();

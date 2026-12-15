@@ -13,17 +13,21 @@
 // ---------------------------------------------------------------------------
 
 import { requireSupabase } from "@/lib/supabase";
+import { Refused, type PendingCount, type SendAnswer } from "@/engine/offline-sync";
 import { fail } from "./_shared";
 
 export type StocktakeStatus =
   | "OPEN" | "COUNTING" | "SUBMITTED" | "APPROVED" | "POSTED" | "CANCELLED";
 export type StocktakeKind = "FULL" | "PARTIAL" | "SPOT";
+/** BLIND hides what the books expect while counting; GUIDED shows it (0228). */
+export type CountMode = "BLIND" | "GUIDED";
 
 export interface Stocktake {
   id: string;
   reference: string | null;
   kind: StocktakeKind;
   status: StocktakeStatus;
+  countMode: CountMode;
   locationId: string | null;
   snapshotAt: string;
   note: string | null;
@@ -44,6 +48,10 @@ export interface StocktakeVarianceLine {
   differenceQty: number | null;
   differenceValue: number | null;
   notCounted: boolean;
+  /** Which version of the line this is; a device sends it back with a count (0227). */
+  version: number;
+  countedBy: string | null;
+  countedAt: string | null;
 }
 
 export interface CountLocation {
@@ -64,6 +72,7 @@ export async function fetchStocktakes(): Promise<Stocktake[]> {
     reference: r.reference,
     kind: r.kind,
     status: r.status,
+    countMode: r.count_mode === "GUIDED" ? "GUIDED" : "BLIND",
     locationId: r.location_id,
     snapshotAt: r.snapshot_at,
     note: r.note,
@@ -101,6 +110,9 @@ export async function fetchStocktakeLines(
     differenceValue:
       r.difference_value === null ? null : Number(r.difference_value),
     notCounted: Boolean(r.not_counted),
+    version: Number(r.version ?? 1),
+    countedBy: r.counted_by_email ?? null,
+    countedAt: r.counted_at ?? null,
   }));
 }
 
@@ -118,6 +130,7 @@ export async function fetchCountLocations(): Promise<CountLocation[]> {
 
 export async function createStocktake(input: {
   kind: StocktakeKind;
+  countMode: CountMode;
   locationId: string | null;
   note: string | null;
 }): Promise<string> {
@@ -125,6 +138,7 @@ export async function createStocktake(input: {
     .from("stocktakes")
     .insert({
       kind: input.kind,
+      count_mode: input.countMode,
       location_id: input.locationId,
       note: input.note,
       // Now, explicitly. The column defaults to now() anyway, but the freeze
@@ -146,22 +160,35 @@ export async function openStocktake(id: string): Promise<number> {
   return Number(data ?? 0);
 }
 
-/**
- * Clearing a count is not entering zero.
- *
- * `null` puts the line back to "nobody reached this shelf"; `0` says somebody
- * looked and there was none. The screen has to be able to express both or the
- * distinction the database keeps is lost on the way in.
+/*
+ * What the database raises about a count itself (0091's closed-count guard,
+ * the section guard, 0227's "no such line"). Only these drop a queued count;
+ * everything else (no network, a sign-in that expired while offline, which
+ * PostgREST reports as PGRST301/303 or as the anonymous role's "permission
+ * denied for function", a server error) keeps it queued.
  */
-export async function saveCount(
-  lineId: string,
-  countedQty: number | null,
-): Promise<void> {
-  const { error } = await requireSupabase()
-    .from("stocktake_lines")
-    .update({ counted_qty: countedQty })
-    .eq("id", lineId);
-  if (error) fail("saveCount", error);
+const ANSWERS_ABOUT_THE_COUNT = new Set(["P0001", "P0002", "22023", "23514"]);
+
+function isAnswerAboutTheCount(error: { code?: string; message?: string }): boolean {
+  if (ANSWERS_ABOUT_THE_COUNT.has(error.code ?? "")) return true;
+  return error.code === "42501" && !/permission denied for (function|table|schema|view)/i.test(error.message ?? "");
+}
+
+/**
+ * Sends one count, online or from the queue: the same path either way.
+ *
+ * Clearing a count is not entering zero. `null` puts the line back to
+ * "nobody reached this shelf"; `0` says somebody looked and there was none.
+ */
+export async function sendCount(p: PendingCount): Promise<SendAnswer> {
+  const { data, error } = await requireSupabase().rpc("record_count", {
+    p_line: p.lineId, p_counted: p.qty, p_base_version: p.baseVersion,
+  });
+  if (error) {
+    if (isAnswerAboutTheCount(error)) throw new Refused(error.message);
+    throw new Error(error.message || "no answer from the server");
+  }
+  return data as SendAnswer;
 }
 
 export async function setStocktakeStatus(

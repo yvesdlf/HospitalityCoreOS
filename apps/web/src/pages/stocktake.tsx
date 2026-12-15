@@ -20,6 +20,16 @@
 //   agrees with the books because the books were on the sheet is not a
 //   count. It appears on the variance step, after the numbers are in.
 //
+//   Unless the count was opened as GUIDED (INV-002, 0228), for a quick spot
+//   check where speed matters more than independence. That choice is fixed
+//   once counting starts and shown on the count, so nobody mistakes a guided
+//   count for a blind one.
+//
+//   A count survives losing the connection (PLT-007). Every count is kept on
+//   the device first and sent from there, so the shelf-by-shelf work of an
+//   hour in a cold room with no signal is not lost, and a count somebody
+//   else entered meanwhile is shown beside this one rather than overwritten.
+//
 //   Nobody approves their own count. The approve button is hidden from the
 //   person who submitted it — and the trigger refuses them anyway, which is
 //   what actually holds. The button is hidden so the refusal is not a
@@ -28,6 +38,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  CloudOff,
   ClipboardList,
   Plus,
   Snowflake,
@@ -58,9 +69,11 @@ import { useCanWriteSection } from "@/stores/access-store";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   fetchStocktakes, fetchStocktakeLines, fetchCountLocations,
-  createStocktake, openStocktake, saveCount, setStocktakeStatus, postStocktake,
-  type Stocktake, type StocktakeVarianceLine, type CountLocation,
+  createStocktake, openStocktake, setStocktakeStatus, postStocktake,
+  type Stocktake, type StocktakeVarianceLine, type CountLocation, type CountMode,
 } from "@/data/stocktake";
+import { kvGet, kvSet } from "@/lib/offline/kv";
+import { useCountQueue, sheetCacheKey, listCacheKey } from "@/stores/count-queue-store";
 
 /** The database's message, without the data layer's "operation failed:" prefix. */
 function said(err: unknown): string {
@@ -101,6 +114,12 @@ function fmt(n: number | null, unit?: string): string {
 export function StocktakePage() {
   const canWrite = useCanWriteSection("INVENTORY");
   const myEmail = useAuthStore((s) => s.session?.user?.email ?? null);
+  const orgId = useAuthStore((s) => s.activeOrg?.id ?? null);
+  const userId = useAuthStore((s) => s.session?.user?.id ?? null);
+  const owner = orgId && userId ? `${orgId}.${userId}` : null;
+  const queue = useCountQueue();
+  /** When the sheet on screen came from the device rather than the database. */
+  const [fromDevice, setFromDevice] = useState<string | null>(null);
 
   const [takes, setTakes] = useState<Stocktake[]>([]);
   const [locations, setLocations] = useState<CountLocation[]>([]);
@@ -112,6 +131,11 @@ export function StocktakePage() {
   const [newKind, setNewKind] = useState<"FULL" | "PARTIAL" | "SPOT">("FULL");
   const [newLocation, setNewLocation] = useState<string>("");
   const [newNote, setNewNote] = useState("");
+  const [newMode, setNewMode] = useState<CountMode>("BLIND");
+
+  useEffect(() => {
+    if (orgId && userId) void useCountQueue.getState().load(orgId, userId);
+  }, [orgId, userId]);
 
   const load = useCallback(async () => {
     try {
@@ -119,22 +143,50 @@ export function StocktakePage() {
       setTakes(t);
       setLocations(l);
       setSelected((cur) => cur ?? t[0]?.id ?? null);
+      if (owner) void kvSet(listCacheKey(owner), { at: new Date().toISOString(), takes: t, locations: l }).catch(() => undefined);
     } catch (err) {
-      toast.error("Could not load counts", { description: said(err) });
+      const kept = owner
+        ? await kvGet<{ at: string; takes: Stocktake[]; locations: CountLocation[] }>(listCacheKey(owner)).catch(() => undefined)
+        : undefined;
+      if (kept) {
+        setTakes(kept.takes);
+        setLocations(kept.locations);
+        setSelected((cur) => cur ?? kept.takes[0]?.id ?? null);
+        setFromDevice(kept.at);
+      } else {
+        toast.error("Could not load counts", { description: said(err) });
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [owner]);
 
   useEffect(() => { void load(); }, [load]);
 
   const loadLines = useCallback(async (id: string) => {
     try {
-      setLines(await fetchStocktakeLines(id));
+      const fresh = await fetchStocktakeLines(id);
+      setLines(fresh);
+      setFromDevice(null);
+      if (owner) void kvSet(sheetCacheKey(owner, id), { at: new Date().toISOString(), lines: fresh }).catch(() => undefined);
     } catch (err) {
-      toast.error("Could not load the count sheet", { description: said(err) });
+      // No connection: the sheet as this device last saw it, said to be so.
+      const kept = owner
+        ? await kvGet<{ at: string; lines: StocktakeVarianceLine[] }>(sheetCacheKey(owner, id)).catch(() => undefined)
+        : undefined;
+      if (kept) {
+        setLines(kept.lines);
+        setFromDevice(kept.at);
+      } else {
+        toast.error("Could not load the count sheet", { description: said(err) });
+      }
     }
-  }, []);
+  }, [owner]);
+
+  // A send finished: read the sheet again, so it shows what the database holds.
+  useEffect(() => {
+    if (queue.settledAt && selected) void loadLines(selected);
+  }, [queue.settledAt, selected, loadLines]);
 
   useEffect(() => {
     if (selected) void loadLines(selected);
@@ -145,6 +197,10 @@ export function StocktakePage() {
   const counting = current?.status === "COUNTING";
   const showVariance =
     current != null && ["SUBMITTED", "APPROVED", "POSTED"].includes(current.status);
+  const guided = current?.countMode === "GUIDED";
+  const showExpected = showVariance || (counting && guided);
+  const productName = (lineId: string) => lines.find((l) => l.lineId === lineId)?.productName ?? "A line";
+  const mine = (lineId: string) => queue.pending.find((p) => p.lineId === lineId);
 
   const summary = useMemo(() => {
     const counted = lines.filter((l) => !l.notCounted);
@@ -330,6 +386,20 @@ export function StocktakePage() {
                   )}
                 </Card>
 
+                {guided && (
+                  <p data-testid="guided-notice" className="rounded-lg border p-3 text-sm">
+                    <strong>Guided count.</strong> The counter could see what the
+                    books expected. That was chosen when the count was created and
+                    cannot be changed now.
+                  </p>
+                )}
+
+                <CountSync
+                  fromDevice={fromDevice}
+                  productName={productName}
+                  unitOf={(id) => lines.find((l) => l.lineId === id)?.countUnit ?? ""}
+                />
+
                 {current.status === "OPEN" ? (
                   <EmptyState icon={Snowflake} title="Not opened yet">
                     Opening the count writes down what the books say for every
@@ -347,9 +417,10 @@ export function StocktakePage() {
                           <>
                             Leave a box empty for a shelf you did not reach — it
                             posts nothing. Type <strong>0</strong> only where you
-                            looked and there was none. The expected figures are
-                            hidden until the count is in, so the sheet cannot tell
-                            you the answer.
+                            looked and there was none.{" "}
+                            {guided
+                              ? "This is a guided count: the expected figures are shown, which is quicker and is recorded on the count as weaker evidence than a blind one."
+                              : "The expected figures are hidden until the count is in, so the sheet cannot tell you the answer."}
                           </>
                         ) : (
                           <>
@@ -364,7 +435,7 @@ export function StocktakePage() {
                         <TableHeader>
                           <TableRow>
                             <TableHead>Product</TableHead>
-                            {showVariance && (
+                            {showExpected && (
                               <TableHead className="text-right">Expected</TableHead>
                             )}
                             <TableHead className="text-right">Counted</TableHead>
@@ -394,14 +465,14 @@ export function StocktakePage() {
                                     </Badge>
                                   )}
                                 </TableCell>
-                                {showVariance && (
+                                {showExpected && (
                                   <TableCell className="text-right tabular-nums">
                                     {fmt(l.expectedQty, l.countUnit)}
                                   </TableCell>
                                 )}
                                 <TableCell className="text-right">
                                   {counting && canWrite ? (
-                                    <CountBox line={l} onSaved={() => loadLines(current.id)} />
+                                    <CountBox line={l} pending={mine(l.lineId)?.qty} isPending={mine(l.lineId) !== undefined} />
                                   ) : (
                                     <span className="tabular-nums">
                                       {l.countedQty === null
@@ -497,6 +568,17 @@ export function StocktakePage() {
                 <option value="SPOT">Spot check</option>
               </select>
             </div>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Show the counter what the books expect?</legend>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="radio" name="st-mode" checked={newMode === "BLIND"} onChange={() => setNewMode("BLIND")} className="mt-1" />
+                <span><strong>Blind</strong> — no. The figure they write is what they found.</span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="radio" name="st-mode" checked={newMode === "GUIDED"} onChange={() => setNewMode("GUIDED")} className="mt-1" />
+                <span><strong>Guided</strong> — yes. Quicker for a spot check, and recorded as weaker evidence, because a counter who can see "expected 4" tends to write 4.</span>
+              </label>
+            </fieldset>
             <div className="space-y-2">
               <Label htmlFor="st-where">Where</Label>
               <select
@@ -536,11 +618,13 @@ export function StocktakePage() {
                 try {
                   const id = await createStocktake({
                     kind: newKind,
+                    countMode: newMode,
                     locationId: newLocation || null,
                     note: newNote.trim() || null,
                   });
                   setNewOpen(false);
                   setNewNote("");
+                  setNewMode("BLIND");
                   await load();
                   setSelected(id);
                 } catch (err) {
@@ -572,47 +656,47 @@ export function StocktakePage() {
  */
 function CountBox({
   line,
-  onSaved,
+  pending,
+  isPending,
 }: {
   line: StocktakeVarianceLine;
-  onSaved: () => void;
+  /** This person's figure for the line, if it has not reached the database yet. */
+  pending: number | null | undefined;
+  isPending: boolean;
 }) {
-  const [draft, setDraft] = useState(
-    line.countedQty === null ? "" : String(line.countedQty),
-  );
-  const [saving, setSaving] = useState(false);
+  const shown = isPending ? (pending ?? null) : line.countedQty;
+  const [draft, setDraft] = useState(shown === null ? "" : String(shown));
 
   useEffect(() => {
-    setDraft(line.countedQty === null ? "" : String(line.countedQty));
-  }, [line.countedQty]);
+    setDraft(shown === null ? "" : String(shown));
+  }, [shown]);
 
   async function commit() {
     const trimmed = draft.trim();
     const next = trimmed === "" ? null : Number(trimmed);
-    if (next !== null && !Number.isFinite(next)) {
-      toast.error("That is not a number", { description: `"${draft}"` });
-      setDraft(line.countedQty === null ? "" : String(line.countedQty));
+    if (next !== null && (!Number.isFinite(next) || next < 0)) {
+      toast.error("That is not a count", { description: `"${draft}"` });
+      setDraft(shown === null ? "" : String(shown));
       return;
     }
-    if (next === line.countedQty) return;
-    setSaving(true);
-    try {
-      await saveCount(line.lineId, next);
-      onSaved();
-    } catch (err) {
-      toast.error("Not saved", { description: said(err) });
-      setDraft(line.countedQty === null ? "" : String(line.countedQty));
-    } finally {
-      setSaving(false);
-    }
+    if (next === shown) return;
+    // Kept on the device first, then sent. A refusal or a conflict comes back
+    // as a notice above the sheet, with this figure in it, not as a toast
+    // that is gone in four seconds.
+    await useCountQueue.getState().record(line.lineId, next, line.version);
   }
 
   return (
     <span className="inline-flex items-center justify-end gap-2">
+      {isPending && (
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" data-testid="not-sent">
+          <CloudOff className="size-3.5" aria-hidden="true" />
+          not sent yet
+        </span>
+      )}
       <Input
         value={draft}
         inputMode="decimal"
-        disabled={saving}
         aria-label={`Counted ${line.productName}, in ${line.countUnit}. Leave empty if not counted.`}
         className="h-9 w-28 text-right tabular-nums"
         onChange={(e) => setDraft(e.target.value)}
@@ -625,5 +709,92 @@ function CountBox({
         {line.countUnit}
       </span>
     </span>
+  );
+}
+
+/*
+ * Where this person's counts are: on the device, sent, or answered with a
+ * question. Conflicts and refusals stay until somebody deals with them, and
+ * survive a reload, because each one holds a figure somebody counted.
+ */
+function CountSync({
+  fromDevice,
+  productName,
+  unitOf,
+}: {
+  fromDevice: string | null;
+  productName: (lineId: string) => string;
+  unitOf: (lineId: string) => string;
+}) {
+  const q = useCountQueue();
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
+  const qty = (n: number | null, lineId: string) => (n === null ? "not counted" : fmt(n, unitOf(lineId)));
+  if (!fromDevice && q.pending.length === 0 && q.conflicts.length === 0 && q.refusals.length === 0 && !q.storageError && q.durable) {
+    return null;
+  }
+  return (
+    <div className="space-y-3" data-testid="count-sync">
+      {q.storageError && (
+        <p role="alert" className="rounded-lg border border-status-danger bg-status-danger-soft p-3 text-sm">
+          This device would not keep the last count ({q.storageError}). Do not
+          close this page until it says the count was sent.
+        </p>
+      )}
+      {!q.durable && (
+        <p className="rounded-lg border border-status-warning bg-status-warning-soft p-3 text-sm">
+          This browser keeps nothing on the device (a private window?), so a
+          count made without a connection is lost if the page is closed.
+        </p>
+      )}
+      {fromDevice && (
+        <p className="flex items-start gap-2 rounded-lg border border-status-warning bg-status-warning-soft p-3 text-sm" data-testid="from-device">
+          <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            No connection. This is the sheet as this device last saw it, at{" "}
+            {when(fromDevice)}. Counts you enter are kept here and sent when the
+            connection comes back.
+          </span>
+        </p>
+      )}
+      {q.pending.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm" data-testid="pending-counts">
+          <CloudOff className="size-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">
+            {q.pending.length === 1 ? "1 count is" : `${q.pending.length} counts are`} on this
+            device and not sent yet.
+            {q.stopped ? " They will be sent when the connection comes back." : ""}
+          </span>
+          <Button size="sm" variant="outline" disabled={q.sending} onClick={() => void q.send()}>
+            Send now
+          </Button>
+        </p>
+      )}
+      {q.conflicts.map((c) => (
+        <div key={c.lineId} role="alert" className="rounded-lg border border-status-warning bg-status-warning-soft p-3 text-sm" data-testid="count-conflict">
+          <p>
+            <strong>{productName(c.lineId)}</strong> was counted by{" "}
+            {c.theirsBy ?? "somebody else"} at {when(c.theirsAt)} as{" "}
+            <strong>{qty(c.theirs, c.lineId)}</strong> while yours was waiting to
+            be sent. Yours is <strong>{qty(c.mine, c.lineId)}</strong>. Nothing
+            has been overwritten. Which is right?
+          </p>
+          <div className="mt-2 flex gap-2">
+            <Button size="sm" onClick={() => void q.useMine(c)}>Use mine ({qty(c.mine, c.lineId)})</Button>
+            <Button size="sm" variant="outline" onClick={() => void q.keepTheirs(c)}>Keep theirs ({qty(c.theirs, c.lineId)})</Button>
+          </div>
+        </div>
+      ))}
+      {q.refusals.map((r) => (
+        <div key={r.lineId} role="alert" className="rounded-lg border border-status-danger bg-status-danger-soft p-3 text-sm" data-testid="count-refused">
+          <p>
+            Your count of <strong>{productName(r.lineId)}</strong> ({qty(r.mine, r.lineId)}) was
+            not saved: {r.reason.replace(/^\w+ failed: /, "")}.
+          </p>
+          <Button size="sm" variant="outline" className="mt-2" onClick={() => void q.dismissRefusal(r)}>
+            Understood
+          </Button>
+        </div>
+      ))}
+    </div>
   );
 }

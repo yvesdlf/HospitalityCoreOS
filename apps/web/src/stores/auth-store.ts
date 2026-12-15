@@ -17,6 +17,7 @@ import { hydrateFromSupabase, markCatalogueUnavailable } from "@/stores/persiste
 import { useAccessStore } from "@/stores/access-store";
 import { useVenueStore } from "@/stores/venue-store";
 import { clearAllergenSnapshots, setSnapshotOwner } from "@/lib/allergen-snapshot-storage";
+import { forgetCountSheets } from "@/stores/count-queue-store";
 
 export type OrgRole = "OWNER" | "ADMIN" | "CHEF" | "VIEWER";
 
@@ -199,6 +200,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // venue's allergen answers waiting for them.
     setSnapshotOwner(null);
     clearAllergenSnapshots();
+    await forgetCountSheets();
     set({ session: null, organizations: [], activeOrg: null, error: null });
   },
 }));

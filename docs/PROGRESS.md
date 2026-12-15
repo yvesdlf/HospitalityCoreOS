@@ -2734,3 +2734,18 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - moving the host forgets the password.
   - The script needs `supabase functions serve` and is not in CI.
   - Gap: tests/integrations.spec.ts leaves its connections and a 2023 takings day in the local demo database.
+- 2026-12-15 PLT-007 Offline sync, ADR and spike (docs/adr/0001-offline-sync.md). Stock count lines sync both ways.
+  - Down: the count list and each count sheet are kept on the device and shown, said to be so, when the database cannot be reached.
+  - Up: every count is kept on the device first, then sent through record_count (0227) with the version it was made against.
+  - A count is dropped from the device only on the database's own answer. A clash with somebody else's count shows both figures and asks. Conflicts and refusals survive a reload. The queue is per venue and per person, and sign-out keeps unsent counts.
+  - Proved:
+    - test 155: 14 checks. Falsified by dropping the version trigger, by a record_count that overwrites, and by a trigger that allows a plain update.
+    - offline-sync.test.ts: 11 tests. Falsified with snapshot-replace settle and drop-on-any-error.
+    - tests/offline-count.spec.ts: 3 tests, using context.setOffline and a second client making the clashing count. Falsified by not persisting the queue, which turned 2 tests red.
+  - Bugs found while building, all fixed:
+    - flush would have dropped a count on an expired sign-in or a 5xx;
+    - a figure typed while a send was in flight would have been lost;
+    - the browser's online event arrived while the failing send was still in flight and was ignored. The queue now re-sends after that and retries every 20 s.
+  - Tests 33 and 38 and verifier.spec now count through record_count, because a plain update by a signed-in person is refused.
+  - Not covered: a cold start with no connection, because there is no service worker. The iOS shell (PLT-008) covers that.
+- 2026-12-15 INV-002 Stock counts offline. A count is BLIND (the default) or GUIDED, which shows the expected figure while counting. The choice is made at creation and fixed once counting starts (0228, test 156: 6 checks, falsified). The screen states it. It is not presented as a security control, since a counter can read stock on hand elsewhere.

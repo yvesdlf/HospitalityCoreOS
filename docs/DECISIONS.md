@@ -283,3 +283,11 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - **Revenue centres and price levels are summed per menu item.** Two different till items that map to the same dish are refused, not summed, because sales_lines holds one figure per dish per period.
 - **Units are slsCnt less rtnCnt.** Oracle's totals are stored as sent. net_sales is not derived until a live response shows the sign of dscTtl.
 - **The last 3 closed days are asked for on each run**, so late corrections in Simphony are picked up. Unchanged days are skipped by their fingerprint.
+
+### 2026-12-15 — Offline sync without a library (PLT-007), decided on yves's behalf
+- Hand-written: a device queue of intents in IndexedDB, sent through the same database functions as online writes, with optimistic versions; a person decides every conflict. See docs/adr/0001-offline-sync.md. No new dependency.
+- Sign-out keeps a person's unsent counts on the device (only they will see or send them) and removes cached count sheets.
+- Awaiting yves's sign-off (data model): `stocktake_lines.version`, and that a signed-in person may change a count only through `record_count`.
+
+### 2026-12-15 — Blind and guided counts (INV-002), decided on yves's behalf
+- Blind is the default. Guided (expected figure shown while counting) is chosen when the count is created, fixed once counting starts, and shown on the count as weaker evidence. Awaiting yves's sign-off: `stocktakes.count_mode`.
