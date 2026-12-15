@@ -2828,3 +2828,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved:
     - test 160: 11 checks. Falsified by approving everyone, by dropping the history trigger, by granting update, and by kitchen_approver_ok returning null for a non-member;
     - batch-yield.spec: the owner is refused until they are made the kitchen's approver, and then the change is shown with its date.
+- 2026-12-15 INV-005 Transfers: done.
+  - Inventory has a new Transfers tab. A transfer is requested, approved by somebody else, sent, then received.
+    - While it is on its way it is in neither place (stock_in_transit).
+    - A short delivery needs a reason, and the difference is the loss.
+    - Changing the amount sends it back for approval and is dated.
+    - It can be cancelled or turned down only with a reason, and not once it has been sent.
+  - The unit is the one the source place already holds the product in.
+  - 0234 adds stock_transfers and stock_transfer_events (written by the database, read-only) and six functions; nobody can update the table directly.
+  - Proved:
+    - test 161: 23 checks, falsified by allowing self-approval, by dropping the event log, and by keeping approval after an amount change;
+    - stock-transfers.spec: request on screen; the asker is not offered approval; the change is dated; cancel needs a reason.
+  - Gap: approval by a second person, send and receive are proved in SQL only, because the demo has one login.
