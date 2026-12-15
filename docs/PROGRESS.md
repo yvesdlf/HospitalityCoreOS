@@ -2862,3 +2862,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 162: 7 checks, falsified by removing the de-duplication, by counting status changes, and by telling the author about their own edit;
     - recipe-edited-notice.spec checks the Open link.
   - Gap: the depth rule (no notice for changes made by triggers) has no check of its own.
+- 2026-12-15 PRO-005 KDS event interface: done, as a contract only. The ticket says there is no UI until a POS feed.
+  - engine/kds-events.ts defines the order events a kitchen display runs on: ORDER_PLACED, ITEM_FIRED, ITEM_BUMPED, ITEM_RECALLED, ITEM_VOIDED and ORDER_SERVED.
+  - A pure reducer applies them in sequence order, whatever order they arrive in, and a resent event changes nothing.
+  - An illegal step is rejected with a reason and never guessed at.
+  - Allergens travel as written names, and "not sent" is never shown as "none".
+  - A void after firing is kept, because the dish may already be in the pan.
+  - Proved: kds-events.test, 12 tests, falsified five ways (no de-duplication, no sorting, the void flag, an event applied before its order arrived, and the allergen wording).

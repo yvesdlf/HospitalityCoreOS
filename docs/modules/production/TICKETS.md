@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRO-004 Yield variance: done`
 
-## [ ] PRO-005 KDS event interface
-- Priority: P2 | Size: S | Status: not started
+## [x] PRO-005 KDS event interface
+- Priority: P2 | Size: S | Status: done (contract only, as the ticket says; no UI until a POS feed)
 - Depends on: recipes, sub-recipes, inventory
 - Acceptance: Order events defined; no UI until POS feed
 - Tests: unit tests; RLS tests if a table is touched
