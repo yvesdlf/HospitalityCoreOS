@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INC-002 Comments and mentions: done`
 
-## [ ] INC-003 Incident log
-- Priority: P2 | Size: L | Status: not started
+## [x] INC-003 Incident log
+- Priority: P2 | Size: L | Status: done
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Types, severity, photos, follow-up owner
 - Tests: unit tests; RLS tests if a table is touched

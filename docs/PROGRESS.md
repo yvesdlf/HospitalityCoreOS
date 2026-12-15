@@ -2986,3 +2986,16 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - my-day.test: 2 tests, falsified;
     - my-day.spec.
   - Gap: the prep line counts ticks done but not the plan's total, which the production page works out from the recipes.
+- 2026-12-16 INC-003 Incident log: done.
+  - /incidents (under Hygiene in the sidebar) is the first screen for the table 0104 built:
+    - lists open incidents, or all of them, filtered by type;
+    - reports one with type, severity, time, summary, detail, guest, staff involved, allergens (required for an allergen incident) and photographs;
+    - each has a follow-up owner and what was done;
+    - Close is refused, before the save, without both (the database already refuses it);
+    - Withdraw asks for a reason.
+  - Photographs on incidents (0249, 0250) are seen exactly as the incident is and kept six years.
+  - Proved:
+    - test 173: 7 checks, falsified;
+    - incidents.test: 5 tests, falsified by dropping the allergen rule and by reopening a withdrawn incident;
+    - incidents.spec: 2 tests.
+  - Gap: the database does not yet require the withdrawal reason. The screen asks for it, and INC-004 enforces it.
