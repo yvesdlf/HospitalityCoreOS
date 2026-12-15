@@ -2809,3 +2809,17 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved:
     - product-report.test: 11 tests, falsified by printing costs to everyone, by dropping the archived note, and by not escaping;
     - product-export.spec: the printout and the CSV have the same row count as the screen. It goes red when the full list is printed.
+- 2026-12-15 NUT-004 Claims validation: done.
+  - The label dialog now lists 17 nutrition claims from Regulation 1924/2006, Annex. Each is "May claim", "May not claim" or "Cannot tell", with the figures and the limit.
+  - It uses the label's own inputs, plus optional trans fat, fibre and a "this is a drink" switch.
+  - "May claim" is given only on complete data and a weighed portion:
+    - a minimum (incomplete ingredients) can disprove a "low" but never prove one;
+    - a raw weight proves nothing per 100 g either way;
+    - low saturated fat needs trans fat, because the limit is on both.
+  - "No added sugars/salt", "reduced/light" and vitamin claims are named as not checked.
+  - Proved:
+    - nutrition-claims.test: 21 tests at the Annex edges, falsified by ≥ for >, and by ignoring incomplete data, an estimated weight, and trans fat;
+    - nutrition-label.spec: checks the verdicts on a real dish.
+  - Gaps:
+    - the UAE is assumed to use the same conditions via Codex CAC/GL 23; that needs a check against the UAE list;
+    - fibre and trans fat are typed in per dish; products do not record them.
