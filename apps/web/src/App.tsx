@@ -27,6 +27,7 @@ import { OfflineAllergensPage } from "@/pages/allergens/offline-allergens-page";
 const AllergenMatrixPage = lazy(() => import("@/pages/allergen-matrix").then((x) => ({ default: x.AllergenMatrixPage })));
 const SupplierProfilePage = lazy(() => import("@/pages/supplier-profile-page").then((x) => ({ default: x.SupplierProfilePage })));
 const SuppliersPage = lazy(() => import("@/pages/suppliers").then((x) => ({ default: x.SuppliersPage })));
+const MyDayPage = lazy(() => import("@/pages/my-day").then((x) => ({ default: x.MyDayPage })));
 const MessagesPage = lazy(() => import("@/pages/messages").then((x) => ({ default: x.MessagesPage })));
 const StaffPortalPage = lazy(() => import("@/pages/portal").then((x) => ({ default: x.StaffPortalPage })));
 const StocktakePage = lazy(() => import("@/pages/stocktake").then((x) => ({ default: x.StocktakePage })));
@@ -231,6 +232,7 @@ export function App() {
         )}
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/my-day" element={<MyDayPage />} />
         <Route path="/duplicates" element={<DuplicatesPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/suppliers/:id" element={<SupplierProfilePage />} />

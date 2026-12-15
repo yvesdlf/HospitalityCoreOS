@@ -2974,3 +2974,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 171: 8 checks, falsified by making either function definer, taking the oldest pull, ignoring the covers correction and dropping the escape;
     - log-compare.test: 6 tests, falsified by reading blanks as 0, float averaging and a Sunday-first grid;
     - log-history.spec.
+- 2026-12-15 NOT-004 My day screen: done.
+  - /my-day (under Today) lists the signed-in person's day, late items first, each line linked to the screen where it is done:
+    - their own open checklist items;
+    - cleaning and repairs assigned to them;
+    - the food safety checks due today for their outlet, if they can read Hygiene;
+    - today's prep plans with how much is ticked, if they can read Production.
+  - my_day() (0248) is security definer, because a cook's own checklist sits behind People. The door is keyed to auth_employee_id() in the organisation asked about, per AGENTS.md §7. HACCP and prep are gated by section.
+  - Proved:
+    - test 172: 4 checks, falsified by dropping the organisation filter, either section gate, the outlet filter, or the open-status filters;
+    - my-day.test: 2 tests, falsified;
+    - my-day.spec.
+  - Gap: the prep line counts ticks done but not the plan's total, which the production page works out from the recipes.
