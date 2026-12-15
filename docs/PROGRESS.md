@@ -2908,3 +2908,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 114 now asserts that a direct disposal is refused;
     - asset-disposal.spec.
   - Data-model change awaiting yves's sign-off.
+- 2026-12-15 AST-011 Annual asset audit: done.
+  - An Audit tab under Maintenance copies the register onto a sheet, one open audit per venue.
+  - Each asset is marked found, found elsewhere (which must say where) or missing. Finds that are not on the register are recorded.
+  - Closing moves what was found elsewhere on the register, through the field audit. It disposes of nothing; the report says to request disposal as lost.
+  - "Not checked" stays not checked, and the found share is of what was checked.
+  - There is a variance CSV, and a closed audit cannot change.
+  - Proved:
+    - test 166: 16 checks, falsified by leaving a closed audit editable, by closing that marks unchecked lines missing, by not applying moves, and by allowing "elsewhere" to be the same place;
+    - asset-audit.test: 5 tests, falsified three ways;
+    - asset-audit.spec.
+  - Data-model change awaiting yves's sign-off.

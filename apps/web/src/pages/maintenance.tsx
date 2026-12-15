@@ -13,10 +13,11 @@
 // ---------------------------------------------------------------------------
 
 import { AssetLifecycle } from "@/components/maintenance/asset-lifecycle";
+import { AssetAuditPanel } from "@/components/maintenance/asset-audit";
 import { useEffect, useMemo, useState } from "react";
 import {
   Wrench, TriangleAlert, Boxes, Gauge, Users, ShieldAlert, Check, Thermometer,
-  Coins,
+  Coins, ClipboardCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
@@ -178,6 +179,9 @@ export function MaintenancePage() {
           </TabsTrigger>
           <TabsTrigger value="lifecycle">
             <Coins className="size-4" />Lifecycle
+          </TabsTrigger>
+          <TabsTrigger value="audit">
+            <ClipboardCheck className="size-4" />Audit
           </TabsTrigger>
           <TabsTrigger value="team">
             <Users className="size-4" />Team
@@ -479,6 +483,10 @@ export function MaintenancePage() {
         {/* ── Team ─────────────────────────────────────────────────────── */}
         <TabsContent value="lifecycle" className="mt-4">
           <AssetLifecycle />
+        </TabsContent>
+
+        <TabsContent value="audit" className="mt-4">
+          <AssetAuditPanel />
         </TabsContent>
 
         <TabsContent value="team" className="mt-4">

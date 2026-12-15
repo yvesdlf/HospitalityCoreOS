@@ -82,8 +82,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AST-010 Disposal and write-off: done`
 
-## [ ] AST-011 Annual asset audit
-- Priority: P2 | Size: M | Status: not started
+## [x] AST-011 Annual asset audit
+- Priority: P2 | Size: M | Status: done (asset_audits tables awaiting yves's sign-off)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Walk-round checklist, missing and found, variance report
 - Tests: unit tests; RLS tests if a table is touched
