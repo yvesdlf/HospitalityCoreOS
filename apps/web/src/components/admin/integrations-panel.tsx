@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   addConnection, connectionHasSecret, fetchConnections, fetchDeadLetters, fetchRuns, resolveDeadLetter,
-  setConnectionActive, setConnectionSecret, supabaseRunLog,
+  runSimphonyNow, setConnectionActive, setConnectionSecret, supabaseRunLog,
   type Connection, type DeadLetter, type IntegrationRun, type Provider,
 } from "@/data/integrations";
 import { importTakings } from "@/data/purchasing";
@@ -36,7 +36,8 @@ const PROVIDERS: { code: Provider; label: string }[] = [
 ];
 /** Settings a Simphony connection needs. None is secret; the password is set separately. */
 const SIMPHONY_SETTINGS = [
-  { key: "host", label: "Reporting API host (https)" },
+  { key: "auth_host", label: "Authentication server (https)" },
+  { key: "host", label: "Application server (https)" },
   { key: "org", label: "Organisation short name" },
   { key: "client_id", label: "Client ID" },
   { key: "username", label: "API account username" },
@@ -119,7 +120,8 @@ export function IntegrationsPanel() {
   const open = letters.filter((l) => l.status === "OPEN" || l.status === "QUEUED");
   const needed = provider === "SIMPHONY" ? SIMPHONY_SETTINGS : [];
   const valid = name.trim().length > 0 && needed.every((s) => (settings[s.key] ?? "").trim().length > 0)
-    && (provider !== "SIMPHONY" || /^https:\/\/\S+$/.test((settings.host ?? "").trim()));
+    && (provider !== "SIMPHONY"
+      || ["auth_host", "host"].every((k) => /^https:\/\/\S+$/.test((settings[k] ?? "").trim())));
 
   return (
     <div className="space-y-6">
@@ -185,6 +187,16 @@ export function IntegrationsPanel() {
                   : <StatusChip tone="success">Up to date</StatusChip>}
                 {c.openLetters > 0 && <StatusChip tone="danger">{c.openLetters} not brought in</StatusChip>}
                 <span className="ml-auto flex gap-1">
+                  {c.provider === "SIMPHONY" && c.active && (
+                    <Button size="sm" variant="outline" disabled={busy || !secretSet[c.id]}
+                      title={secretSet[c.id] ? undefined : "Set the password first"}
+                      onClick={() => void act("Run finished", async () => {
+                        const r = await runSimphonyNow(c.id);
+                        toast.message(r);
+                      })}>
+                      Run now
+                    </Button>
+                  )}
                   {c.provider === "TILL_FILE" && c.active && (
                     <Button size="sm" variant="outline" disabled={busy}
                       onClick={() => { fileFor.current = c.id; fileInput.current?.click(); }}>

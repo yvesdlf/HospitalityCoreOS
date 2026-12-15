@@ -69,21 +69,35 @@ test("a Simphony password is set and never shown", async ({ page }) => {
   await page.getByLabel("Connects to").selectOption("SIMPHONY");
   await page.getByLabel("Name", { exact: true }).fill(name);
   const add = page.getByRole("button", { name: "Add connection" });
-  await page.getByLabel("Reporting API host (https)").fill("http://insecure.example.test");
+  await page.getByLabel("Authentication server (https)").fill("https://simphony-idm.example.test");
+  await page.getByLabel("Application server (https)").fill("http://insecure.example.test");
   await page.getByLabel("Organisation short name").fill("demo");
   await page.getByLabel("Client ID").fill("client-123");
   await page.getByLabel("API account username").fill("hcos-api");
   await page.getByLabel("Location reference").fill("101");
   await expect(add).toBeDisabled();
-  await page.getByLabel("Reporting API host (https)").fill("https://simphony.example.test");
+  await page.getByLabel("Application server (https)").fill("https://simphony.example.test");
   await add.click();
 
   const connection = page.getByTestId("connection").filter({ hasText: name });
   await expect(connection.getByTestId("secret-state")).toHaveText("No password set.");
+  await expect(connection.getByRole("button", { name: "Run now" })).toBeDisabled();
   const field = connection.getByLabel(`New password for ${name}`);
   await field.fill("correct horse battery staple");
   await connection.getByRole("button", { name: "Set password" }).click();
   await expect(connection.getByTestId("secret-state")).toHaveText("Password set.");
   await expect(field).toHaveValue("");
   await expect(page.locator("body")).not.toContainText("correct horse battery staple");
+
+  // Run now goes to the scheduled function as this administrator. What that
+  // function does against Oracle is proved by scripts/prove-simphony-pull.sh
+  // and the unit tests' stand-in; here, that the screen asks and reports.
+  let asked: unknown = null;
+  await page.route(/\/functions\/v1\/simphony-pull/, async (route) => {
+    asked = route.request().postDataJSON();
+    await route.fulfill({ json: { results: [{ connectionId: "x", outcome: "SUCCEEDED", applied: 2, skipped: 1, parked: 0 }] } });
+  });
+  await connection.getByRole("button", { name: "Run now" }).click();
+  await expect(page.getByText("2 days applied, 1 already there, 0 could not be")).toBeVisible();
+  expect(asked).toMatchObject({ connectionId: expect.any(String) });
 });

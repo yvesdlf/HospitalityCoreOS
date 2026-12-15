@@ -2698,3 +2698,27 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - No scheduler runs a connection yet. The Simphony adapter (INT-003) will need an edge function and pg_cron.
     - A connection cannot be deleted from the screen, only switched off.
     - The till-file adapter goes through import_takings with source FILE, as a person's upload does.
+- 2026-12-15 INT-003 Simphony adapter: done against a stand-in server. It has **not been run against a live Simphony.**
+  - engine/adapters/simphony.ts:
+    - Signs in to Oracle's Reporting and Analytics BI API with the documented OAuth flow: authorize, then sign-in, then token, with PKCE S256 and the session cookie.
+    - Asks getMenuItemDailyTotals for each of the last 3 closed days, as Bearer id_token.
+    - Sums each item across revenue centres, price levels and order types.
+    - One item is one day. The key includes a fingerprint, so a day Oracle revises comes in again.
+  - 0225 import_pos_item_sales writes the day as a one-day POS sales period.
+    - Units are sales less returns.
+    - Gross, discount and tax are kept as sent. net_sales stays empty until a live response shows how Oracle signs discounts.
+    - An item with no matching dish lands with its code and goes on sales_codes_unmapped.
+    - Two till items that are the same dish are refused for a person to sort out.
+    - A corrected day replaces the earlier one, unless stock was already consumed against it.
+  - supabase/functions/simphony-pull runs it: for an administrator ("Run now", as them) or for the scheduler (service role, every active Simphony connection). It runs a generated copy of the engine (scripts/sync-edge-engine.mjs), and a unit test fails if the copy drifts.
+  - Proved:
+    - test 154 (15 checks);
+    - 18 unit tests against a strict stand-in for Oracle written from the 20.1 docs. Breaking the cookie, the PKCE verifier or the summing each turned tests red;
+    - scripts/prove-simphony-pull.sh, which runs the real function under the local edge runtime against tests/fixtures/mock-simphony.mjs: two days in, then nothing twice;
+    - a browser test of the screen.
+  - Bug found: 0224 gave the service role no read on integration_connections, so the scheduled run could not see what to pull. The grant is in 0225.
+  - Gaps:
+    - **No schedule yet.** On the hosted project, a pg_cron job must POST to /functions/v1/simphony-pull with the service key once a day. That needs the hosted URL and key, which stay out of the repo.
+    - Days are counted from today in UTC.
+    - A sign-in failure before a run starts (no password, already running) is reported to the caller but writes no run.
+    - Menu item names (getMenuItemDimensions) are not fetched, so the unmapped worklist shows numbers.

@@ -137,3 +137,16 @@ export function supabaseRunLog(connectionId: string): RunLog {
       .map((l): QueuedLetter => ({ id: l.id, key: l.idempotency_key, payload: l.payload, attempts: l.attempts })),
   };
 }
+
+/**
+ * Runs a Simphony connection now, through the simphony-pull function, as the
+ * signed-in administrator. Returns what happened, in words.
+ */
+export async function runSimphonyNow(connectionId: string): Promise<string> {
+  const { data, error } = await requireSupabase().functions.invoke("simphony-pull", { body: { connectionId } });
+  if (error) fail("runSimphonyNow", error);
+  const r = (data as any)?.results?.[0];
+  if (!r) throw new Error("the run returned nothing");
+  if (r.outcome === "NOT_STARTED" || r.outcome === "FAILED") throw new Error(r.error ?? "the run failed");
+  return `${r.applied} days applied, ${r.skipped} already there, ${r.parked} could not be`;
+}
