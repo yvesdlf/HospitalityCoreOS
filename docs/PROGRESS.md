@@ -2682,3 +2682,19 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - On its first run it found 82 untranslated phrases on screens that were described as translated. The coverage test only checked keys that were used, not text that never became a key. All 82 are now in both dictionaries, plurals included.
   - Proved by the rule's own unit tests (7 refused, 7 allowed) and the existing coverage tests.
   - Gap: toast messages in the portal are English. They are strings passed to a function, which the rule does not see.
+- 2026-12-15 INT-001 Adapter interface and run log: done (data model and permissions awaiting yves's sign-off).
+  - 0224 adds integration_connections, integration_runs, integration_items and integration_dead_letters.
+  - The rules live in the database functions. At most one run per connection at a time. Each idempotency key is applied once per connection. A run's outcome is worked out (FAILED, PARTIAL or SUCCEEDED), not chosen. A parked item stays OPEN until a person requeues it or dismisses it with a reason. A replay is a new run that names the run it retries.
+  - The browser has no write grant on the logs.
+  - The credential is a Vault secret, one per connection. An administrator can set it and see whether one is set. Only the service role can read it.
+  - engine/integration-runner.ts is the runner every adapter goes through: retries with backoff for transient errors only, parking, replay of requeued letters, and duplicates within a pull. It has no imports, so it runs under Deno too.
+  - engine/adapters/adapter-contract.ts is the contract every adapter must pass. The existing till file import is the first adapter (TILL_FILE). One item is one business day, keyed by its date and a fingerprint of its rows, so a corrected day goes through.
+  - Admin, Connections tab: add a connection, run a till file, see freshness and recent runs, and try again or let go of parked items. A Simphony connection takes its settings and a password that is never shown.
+  - Proved by test 153 (38 checks; five breaks each went red), 20 unit tests including the contract over two adapters, and tests/integrations.spec.ts.
+  - Bugs found while building:
+    - The first guard let any member start a run. It checked current_user, which inside a security definer function is the owner.
+    - The run log said "0 already there" for a file sent twice, because the runner skipped duplicates before telling the log.
+  - Gaps:
+    - No scheduler runs a connection yet. The Simphony adapter (INT-003) will need an edge function and pg_cron.
+    - A connection cannot be deleted from the screen, only switched off.
+    - The till-file adapter goes through import_takings with source FILE, as a person's upload does.

@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] INT-001 Adapter interface and run log
-- Priority: P1 | Size: L | Status: not started
+## [x] INT-001 Adapter interface and run log
+- Priority: P1 | Size: L | Status: done (data model and permissions awaiting yves's sign-off)
 - Depends on: platform-foundation, insights-reporting
 - Acceptance: Idempotency keys, retries, dead-letter; contract tests
 - Tests: unit tests; RLS tests if a table is touched
