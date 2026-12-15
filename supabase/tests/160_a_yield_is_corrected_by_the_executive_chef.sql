@@ -48,11 +48,12 @@ select t.expect_value($$select actual_qty::numeric(6,1) || ' / ' || changes || '
   'the figure is the corrected one, the change is counted, the first weigher is kept', '9.5 / 1 / chef@test.local');
 select t.expect_value($$select old_qty::numeric(6,1) || ' → ' || new_qty::numeric(6,1) || ', ' || reason || ', by ' || changed_by_email
                             || case when changed_at is not null then ', dated' else '' end
-                         from production_yield_changes$$,
+                         from production_yield_changes c join production_yields y on y.id = c.yield_id
+                        where y.production_record_id = 'b0000000-0000-4000-8000-000001600010'$$,
   'the history has the old figure, the new one, why, who and when', '8.0 → 9.5, misread the jug, by chef@test.local, dated');
-select t.expect_refused($$delete from production_yield_changes$$,
+select t.expect_refused($$delete from production_yield_changes where reason = 'misread the jug'$$,
   'and the history cannot be removed', 'permission denied');
-select t.expect_refused($$update production_yield_changes set reason = 'x'$$,
+select t.expect_refused($$update production_yield_changes set reason = 'x' where reason = 'misread the jug'$$,
   'or rewritten', 'permission denied');
 
 select '── a venue that has named no executive chef falls back to admin ──';
