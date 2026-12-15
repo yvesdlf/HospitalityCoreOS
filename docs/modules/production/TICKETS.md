@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRO-002 Station tablet view: done`
 
-## [ ] PRO-003 Batch scheduling
-- Priority: P2 | Size: M | Status: not started
+## [x] PRO-003 Batch scheduling
+- Priority: P2 | Size: M | Status: done
 - Depends on: recipes, sub-recipes, inventory
 - Acceptance: Shelf-life aware; conflict warning
 - Tests: unit tests; RLS tests if a table is touched

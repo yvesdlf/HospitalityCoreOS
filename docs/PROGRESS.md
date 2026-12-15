@@ -2840,3 +2840,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 161: 23 checks, falsified by allowing self-approval, by dropping the event log, and by keeping approval after an amount change;
     - stock-transfers.spec: request on screen; the asker is not offered approval; the change is dated; cancel needs a reason.
   - Gap: approval by a second person, send and receive are proved in SQL only, because the demo has one login.
+- 2026-12-15 PRO-003 Batch scheduling: done.
+  - Production has a new "Week ahead" tab. It reads the plans saved for the next 7 days, and the covers on screen can be saved as a later day's plan. It schedules each preparation once for as many days as its use-by covers. The use-by is the label's: the preparation's shelf life, else PREP_USE_BY_DAYS, else 3.
+  - It warns, and never moves anything itself:
+    - a day over the kitchen's prep hours, naming what could be made earlier and how early;
+    - batches with no prep time;
+    - stock that will pass its use-by unused within the week;
+    - preparations using the venue default shelf life.
+  - No new table.
+  - Proved:
+    - batch-schedule.test: 9 tests, falsified by ignoring use-by, by float rounding, by flagging still-in-date stock as waste, and by an off-by-one in the earliest day;
+    - week-ahead.spec: two days' plans, one batch on the first day. It went red with a zero default shelf life.
+  - Assumption: a preparation's prep minutes are per batch.
