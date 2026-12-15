@@ -10,6 +10,7 @@
 // signal. The line under each box says "Saved" only when the database said so.
 // ---------------------------------------------------------------------------
 
+import { LogHistory } from "@/components/daily-log/log-history";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpenText, ChevronLeft, ChevronRight, Loader2, Plus, Printer, Trash2 } from "lucide-react";
@@ -204,6 +205,9 @@ export function DailyLogPage() {
           </div>
         </div>
       )}
+      {/* Outside the day's own layout: a day with no log is exactly when a
+          person needs to find one that has (LOG-008). */}
+      {orgId && day !== undefined && <div className="mt-6"><LogHistory orgId={orgId} onDate={onDate} today={today} go={go} /></div>}
     </div>
   );
 }

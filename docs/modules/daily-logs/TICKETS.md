@@ -58,8 +58,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-007 Share and PDF: done`
 
-## [ ] LOG-008 History and compare
-- Priority: P2 | Size: M | Status: not started
+## [x] LOG-008 History and compare
+- Priority: P2 | Size: M | Status: done
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Calendar, search, same-weekday compare
 - Tests: unit tests; RLS tests if a table is touched

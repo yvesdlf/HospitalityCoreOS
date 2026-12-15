@@ -2963,3 +2963,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved:
     - test 170: 11 checks, falsified by making them definer (another venue's menu then reached the guard instead of being invisible), wiping and reinserting dishes (modifiers lost), and dropping the modifier copy. Pointing clone dishes at the old sections is already refused by menu_builder_parents.
     - menu-versions.spec.
+- 2026-12-15 LOG-008 History and compare: done.
+  - The daily log has a History card, shown even on a day with no log:
+    - a month calendar marking submitted, draft and missing days;
+    - a search of summaries, notes and addenda;
+    - the day's covers and net sales against the same weekday in the four weeks before.
+  - Weeks with no figure are left out of the average and counted, never treated as 0. Money is decimal.
+  - daily_log_history and daily_log_search (0247) are security invoker over the log's own policies, so net sales is hidden without Revenue. The search escapes % and _.
+  - Proved:
+    - test 171: 8 checks, falsified by making either function definer, taking the oldest pull, ignoring the covers correction and dropping the escape;
+    - log-compare.test: 6 tests, falsified by reading blanks as 0, float averaging and a Sunday-first grid;
+    - log-history.spec.
