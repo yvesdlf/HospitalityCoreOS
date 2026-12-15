@@ -2955,3 +2955,11 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 169: 11 checks, falsified by dropping the de-duplication, treating no figure as 0, keeping a leaver's rules, dropping the role switch (an author without Revenue then saw the figures) and dropping the claims;
     - metric-alerts.spec.
   - Data-model change awaiting yves's sign-off.
+- 2026-12-15 MNU-005 Menu versions and clone: done.
+  - Menus show their version history, and an earlier version can be restored. Restoring puts back the dishes, prices, sections, name, note and dates, saved at once as a new version; the version it replaced stays in the history.
+  - A dish that stayed on keeps its modifiers and outlet prices. A dish that comes back keeps its old id, but the snapshot never held its modifiers, so the result says how many came back without them.
+  - Clone copies sections, dishes, modifiers and outlet prices into a new menu with its own name and dates.
+  - restore_menu_version and clone_menu (0246) are security invoker, so the Menu write guard, tenant triggers and RLS decide.
+  - Proved:
+    - test 170: 11 checks, falsified by making them definer (another venue's menu then reached the guard instead of being invisible), wiping and reinserting dishes (modifiers lost), and dropping the modifier copy. Pointing clone dishes at the old sections is already refused by menu_builder_parents.
+    - menu-versions.spec.
