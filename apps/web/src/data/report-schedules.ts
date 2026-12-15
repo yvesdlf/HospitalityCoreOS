@@ -8,12 +8,15 @@
 import { requireSupabase } from "@/lib/supabase";
 import { currentOrgId, fail } from "./_shared";
 
-export type ScheduledReport = "profit" | "labour";
+export type ScheduledReport = "profit" | "labour" | "flash";
 export type Cadence = "DAILY" | "WEEKLY" | "MONTHLY";
 
 export const SCHEDULED_REPORTS: Record<ScheduledReport, string> = {
   profit: "Profit by outlet",
   labour: "Labour against revenue",
+  // INS-005: yesterday's sales, covers, labour and waste, with the submitted
+  // daily log (LOG-009). Best scheduled daily, for the morning.
+  flash: "Morning flash",
 };
 
 export interface ReportSchedule {
