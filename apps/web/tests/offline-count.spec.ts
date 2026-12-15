@@ -43,6 +43,9 @@ test("a count typed with no connection is kept, survives a reload, and is sent w
   try {
     await showCount(page, ref);
     const box = page.getByLabel(new RegExp(`^Counted ${line.product_name},`));
+    // The sheet has to have arrived before the connection goes, or there is
+    // nothing on the device to count against.
+    await expect(box).toBeVisible();
 
     // The connection drops in the cold room.
     await context.setOffline(true);
@@ -80,6 +83,9 @@ test("a count sent after somebody else counted the same shelf asks which is righ
   try {
     await showCount(page, ref);
     const box = page.getByLabel(new RegExp(`^Counted ${line.product_name},`));
+    // The sheet has to have arrived before the connection goes, or there is
+    // nothing on the device to count against.
+    await expect(box).toBeVisible();
     await context.setOffline(true);
     await box.fill("7");
     await box.press("Enter");

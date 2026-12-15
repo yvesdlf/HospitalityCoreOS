@@ -291,3 +291,7 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 
 ### 2026-12-15 — Blind and guided counts (INV-002), decided on yves's behalf
 - Blind is the default. Guided (expected figure shown while counting) is chosen when the count is created, fixed once counting starts, and shown on the count as weaker evidence. Awaiting yves's sign-off: `stocktakes.count_mode`.
+
+### 2026-12-15 — Station ticks are not production records (PRO-002), decided on yves's behalf
+- A tick on the station tablet says a preparation is done. It does not write stock: recording batches, with what they used and from which lot, stays on Production, where the variance comes from. The station is grouped by the preparation's category until preparations have a station of their own.
+- Awaiting yves's sign-off (data model): `prep_ticks` (one row per sheet and preparation, versioned, written only through `record_prep_tick`).

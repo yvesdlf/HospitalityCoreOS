@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
-// Counts made on this device, on their way to the database (PLT-007, INV-002)
+// Writes made on this device, on their way to the database (ADR 0001)
 // ---------------------------------------------------------------------------
-// Every count goes through here, online or not, so there is one path and the
+// One queue per kind of write: stock counts (PLT-007, INV-002) and prep
+// ticks at the station (PRO-002). Every count goes through here, online or not, so there is one path and the
 // offline case is not the untested one. A count is written to the device
 // first, then sent; it leaves the device when the database has answered.
 //
@@ -18,6 +19,8 @@ import {
   type CountConflict, type CountRefusal, type PendingCount,
 } from "@/engine/offline-sync";
 import { sendCount } from "@/data/stocktake";
+import { sendPrepTick } from "@/data/prep-ticks";
+import type { SendAnswer } from "@/engine/offline-sync";
 import { kvDeletePrefix, kvGet, kvSet, deviceStorageAvailable } from "@/lib/offline/kv";
 
 interface Kept {
@@ -48,17 +51,19 @@ interface CountQueueState extends Kept {
   dismissRefusal: (r: CountRefusal) => Promise<void>;
 }
 
-const keptKey = (owner: string) => `counts.${owner}`;
 export const sheetCacheKey = (owner: string, id: string) => `count-sheet.${owner}.${id}`;
 export const listCacheKey = (owner: string) => `count-sheet.${owner}._list`;
 
+const RETRY_MS = 20_000;
+
+function makeQueue(kind: string, sendOne: (p: PendingCount) => Promise<SendAnswer>) {
 // Asked to send while a send was in flight (the connection came back while
 // the last attempt was still failing): go again as soon as it finishes.
 let again = false;
 let retry: ReturnType<typeof setTimeout> | null = null;
-const RETRY_MS = 20_000;
+const keptKey = (owner: string) => `${kind}.${owner}`;
 
-export const useCountQueue = create<CountQueueState>((set, get) => {
+const store = create<CountQueueState>((set, get) => {
   async function persist(): Promise<void> {
     const { owner, pending, conflicts, refusals } = get();
     if (!owner) return;
@@ -97,7 +102,7 @@ export const useCountQueue = create<CountQueueState>((set, get) => {
       if (retry) { clearTimeout(retry); retry = null; }
       set({ sending: true });
       try {
-        const result = await flush(pending, sendCount);
+        const result = await flush(pending, sendOne);
         set((s) => {
           const versions = { ...s.versions };
           for (const v of result.saved) versions[v.lineId] = v.version;
@@ -146,12 +151,21 @@ export const useCountQueue = create<CountQueueState>((set, get) => {
   };
 });
 
-/** At sign-out: count sheets go, unsent counts stay for their owner. */
-export async function forgetCountSheets(): Promise<void> {
-  await kvDeletePrefix("count-sheet.").catch(() => undefined);
-  useCountQueue.setState({ owner: null, pending: [], conflicts: [], refusals: [], versions: {}, stopped: null });
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => void store.getState().send());
+}
+return store;
 }
 
-if (typeof window !== "undefined") {
-  window.addEventListener("online", () => void useCountQueue.getState().send());
+export const useCountQueue = makeQueue("counts", sendCount);
+/** Prep ticks: the line id is "plan|preparation", and the figure 1 for done, 0 for not. */
+export const usePrepTickQueue = makeQueue("prep-ticks", sendPrepTick);
+
+/** At sign-out: cached sheets go, unsent writes stay for their owner. */
+export async function forgetCountSheets(): Promise<void> {
+  await kvDeletePrefix("count-sheet.").catch(() => undefined);
+  await kvDeletePrefix("station-sheet.").catch(() => undefined);
+  for (const q of [useCountQueue, usePrepTickQueue]) {
+    q.setState({ owner: null, pending: [], conflicts: [], refusals: [], versions: {}, stopped: null });
+  }
 }

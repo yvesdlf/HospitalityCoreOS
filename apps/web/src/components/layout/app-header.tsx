@@ -42,6 +42,7 @@ const routeLabels: Record<string, string> = {
   "daily-log": "Daily log",
   verifier: "Verifier",
   production: "Production",
+  station: "Station",
   "menu-engineering": "Menu Engineering",
   suppliers: "Suppliers",
   duplicates: "Duplicates",
