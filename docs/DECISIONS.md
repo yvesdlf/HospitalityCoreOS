@@ -329,3 +329,8 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Only a submitted log goes in. A draft is still being written, and sending it would put words in the duty manager's mouth.
 - AUD-006: the "owner" of a recipe is whoever created it, according to the field audit. Recipes with no audited creator, such as seeded ones, notify nobody. A status change alone, or a change one trigger makes to another, is not an edit.
 - PRO-005: only the event contract is built (engine/kds-events.ts). The ticket says there is no screen until a POS feed exists.
+
+## 2026-12-15 Asset lifecycle (AST-007, AST-008), decided on yves's behalf
+- The replace signal uses two rules a manager can check by hand: past the useful life, or repair parts in the last 12 months at least half the purchase cost (the facilities "50 % rule").
+- Declining balance defaults to double declining (2 / life) and switches to straight line, so it ends on the residual value. Years run from commissioning, not the financial year. The CSV gives each year's dates so an accountant can re-cut them.
+- Depreciation inputs live on asset_costs, so the Costs section guards every figure about an asset's worth. Awaiting yves's sign-off.

@@ -2879,3 +2879,22 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 163: 9 checks, falsified by sending a draft, by dropping the reader check, and by leaving the flash out of the runner;
     - morning-flash.spec.
   - Note: 0238 restates run_due_report_schedules from its live definition, changed in three marked places. Test 94 and test 163 both run it.
+- 2026-12-15 AST-007 Whole-life cost view: done.
+  - A Lifecycle tab under Maintenance shows each asset's:
+    - purchase cost;
+    - repair parts (the requisition lines of its work orders, with cancelled jobs left out);
+    - metered energy (consumption × the meter's price);
+    - labour hours;
+    - total and book value today.
+  - It gives a replace signal: past its useful life, or repairs in the last 12 months at half its cost new or more. It says "cannot judge" when there is no purchase cost.
+  - Money is shown only with Costs, and repairs only with Costs and Purchasing. Hidden figures are blank, never 0.
+- 2026-12-15 AST-008 Depreciation schedule export: done.
+  - Straight line, and declining balance (default 2 / life) that switches to straight line when that charges more. Both end exactly on the residual value.
+  - Years run from the commissioning date.
+  - The CSV is for the accountant. Assets that cannot be scheduled are listed in it with the reason.
+  - Data-model change awaiting yves's sign-off: four depreciation columns on asset_costs, behind Costs and field-audited.
+  - Proved:
+    - asset-lifecycle.test: 12 tests, falsified five ways;
+    - test 164: 8 checks, falsified by showing hidden money as 0, counting cancelled jobs, dropping the residual check, and un-auditing the new columns;
+    - asset-lifecycle.spec.
+  - Not included: labour cost, since there is no hourly rate for maintenance labour yet. Hours are shown.

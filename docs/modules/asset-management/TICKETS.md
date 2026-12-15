@@ -50,16 +50,16 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AST-006 Warranty and contract alerts: done`
 
-## [ ] AST-007 Whole-life cost view
-- Priority: P2 | Size: M | Status: not started
+## [x] AST-007 Whole-life cost view
+- Priority: P2 | Size: M | Status: done (asset_costs columns awaiting yves's sign-off)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Purchase plus repairs plus energy per asset; replace signal
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `AST-007 Whole-life cost view: done`
 
-## [ ] AST-008 Depreciation schedule export
-- Priority: P2 | Size: M | Status: not started
+## [x] AST-008 Depreciation schedule export
+- Priority: P2 | Size: M | Status: done (asset_costs columns awaiting yves's sign-off)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Straight-line and declining; CSV for accountant; tests
 - Tests: unit tests; RLS tests if a table is touched
