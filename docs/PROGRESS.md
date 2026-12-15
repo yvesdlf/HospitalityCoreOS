@@ -2919,3 +2919,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - asset-audit.test: 5 tests, falsified three ways;
     - asset-audit.spec.
   - Data-model change awaiting yves's sign-off.
+- 2026-12-15 AST-009 Spare parts link: done.
+  - The asset page lists the asset's spare parts, which are ordinary products, with a minimum to keep, the stock on hand and how many to order.
+  - "Order N short parts" makes a draft requisition for exactly the shortfall, approved like any other spend.
+  - Stock shows only with Inventory read. Without it nothing is called short, because product_stock reports hidden movements as 0.
+  - Also fixed: createRequisition worked out line_total in floating point. It is now decimal.
+  - Proved:
+    - test 167: 6 checks, falsified by removing the Inventory gate (every part then reads as short), dropping the tenant check and opening the delete policy;
+    - test 115's exemption list gains asset_spare_parts, which is configuration like par levels;
+    - asset-spare-parts.spec.
+  - Data-model change awaiting yves's sign-off.

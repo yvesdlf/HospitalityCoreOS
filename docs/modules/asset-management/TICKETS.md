@@ -66,8 +66,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AST-008 Depreciation schedule export: done`
 
-## [ ] AST-009 Spare parts link
-- Priority: P2 | Size: M | Status: not started
+## [x] AST-009 Spare parts link
+- Priority: P2 | Size: M | Status: done (asset_spare_parts awaiting yves's sign-off)
 - Depends on: documents-sop, haccp, purchasing
 - Acceptance: Part stock and reorder from asset page
 - Tests: unit tests; RLS tests if a table is touched

@@ -19,6 +19,7 @@ import { PermissionGate } from "@/components/shared/permission-gate";
 import { QrCode } from "@/components/shared/qr-code";
 import { AssetDocuments } from "@/components/maintenance/asset-documents";
 import { AssetDisposalPanel } from "@/components/maintenance/asset-disposal";
+import { AssetSpareParts } from "@/components/maintenance/asset-spare-parts";
 import {
   createWorkOrder, fetchAssets, fetchWorkOrders, type AssetRow, type WorkOrderRow,
 } from "@/data/repository";
@@ -141,6 +142,7 @@ export function AssetPage() {
       </section>
 
       <AssetDocuments assetId={asset.id} />
+      <AssetSpareParts assetId={asset.id} assetName={asset.name} assetCode={asset.code} />
       <AssetDisposalPanel assetId={asset.id} assetName={asset.name} disposed={asset.status === "DISPOSED"} onChanged={() => void load()} />
     </div>
   );
