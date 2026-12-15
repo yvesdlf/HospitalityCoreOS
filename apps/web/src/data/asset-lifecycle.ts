@@ -51,3 +51,45 @@ export async function saveDepreciation(assetId: string, s: DepreciationSettings)
     throw new Error("Nothing was saved: the asset has no purchase cost, or you cannot change costs.");
   }
 }
+
+// AST-010: disposal is asked for with a reason and decided by somebody else
+// who may write Costs (0240). What it fetched is entered by the approver.
+export type DisposalMethod = "SOLD" | "SCRAPPED" | "DONATED" | "RETURNED" | "LOST" | "STOLEN";
+export const DISPOSAL_METHODS: Record<DisposalMethod, string> = {
+  SOLD: "Sold", SCRAPPED: "Scrapped", DONATED: "Donated", RETURNED: "Returned to supplier", LOST: "Lost", STOLEN: "Stolen",
+};
+
+export interface AssetDisposal {
+  id: string; assetId: string; method: DisposalMethod; reason: string;
+  status: "REQUESTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+  requestedBy: string; requestedByEmail: string; requestedAt: string;
+  decidedByEmail: string | null; decidedAt: string | null; decisionNote: string | null;
+}
+
+export async function fetchAssetDisposals(assetId: string): Promise<AssetDisposal[]> {
+  const { data, error } = await requireSupabase().from("asset_disposals").select("*")
+    .eq("asset_id", assetId).order("requested_at", { ascending: false });
+  if (error) fail("fetchAssetDisposals", error);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: r.id, assetId: r.asset_id, method: r.method, reason: r.reason, status: r.status,
+    requestedBy: r.requested_by, requestedByEmail: r.requested_by_email, requestedAt: r.requested_at,
+    decidedByEmail: r.decided_by_email ?? null, decidedAt: r.decided_at ?? null, decisionNote: r.decision_note ?? null,
+  }));
+}
+
+export async function requestAssetDisposal(assetId: string, method: DisposalMethod, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("request_asset_disposal", { p_asset: assetId, p_method: method, p_reason: reason });
+  if (error) fail("requestAssetDisposal", error);
+}
+
+export async function decideAssetDisposal(id: string, approve: boolean, proceeds: string | null, note: string | null): Promise<void> {
+  const { error } = await requireSupabase().rpc("decide_asset_disposal", {
+    p_disposal: id, p_approve: approve, p_proceeds: proceeds, p_note: note,
+  });
+  if (error) fail("decideAssetDisposal", error);
+}
+
+export async function cancelAssetDisposal(id: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("cancel_asset_disposal", { p_disposal: id });
+  if (error) fail("cancelAssetDisposal", error);
+}

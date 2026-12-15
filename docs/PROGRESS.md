@@ -2898,3 +2898,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 164: 8 checks, falsified by showing hidden money as 0, counting cancelled jobs, dropping the residual check, and un-auditing the new columns;
     - asset-lifecycle.spec.
   - Not included: labour cost, since there is no hourly rate for maintenance labour yet. Hours are shown.
+- 2026-12-15 AST-010 Disposal and write-off: done.
+  - A disposal is requested on the asset page with a method and a reason.
+  - Somebody else with Costs write approves it, stating what it fetched, or turns it down with a reason. Nobody approves their own. The requester can withdraw it before it is decided.
+  - Disposed is no longer reachable by a plain update. A disposed asset cannot be reinstated, and an asset cannot be registered as already disposed.
+  - The proceeds and the date go on asset_costs, behind Costs and the field audit.
+  - Proved:
+    - test 165: 17 checks, falsified by allowing self-approval, dropping the status guard, dropping the Costs gate and allowing reinstatement;
+    - test 114 now asserts that a direct disposal is refused;
+    - asset-disposal.spec.
+  - Data-model change awaiting yves's sign-off.
