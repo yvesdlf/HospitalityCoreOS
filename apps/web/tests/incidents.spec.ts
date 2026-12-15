@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-// INC-003. An incident is reported, given an owner, refused a close without
-// saying what was done, then closed. Who sees which kind, and the photo
-// rules, are proved in tests 46 and 173.
+// INC-003 and INC-004. An incident is reported, refused a close-out request
+// without an owner and an action, then put forward for closing, after which
+// the person who asked is not offered the approval. Who sees which kind, the
+// photo rules and who may approve are proved in tests 46, 173 and 174.
 
-test("an incident is reported, owned and closed with what was done", async ({ page }) => {
+test("an incident is reported, owned and put forward for somebody else to close", async ({ page }) => {
   const summary = `Cold soup at table 4 ${Date.now()}`;
   await page.goto("/incidents");
   await page.getByRole("button", { name: "Report an incident" }).click();
@@ -16,18 +17,19 @@ test("an incident is reported, owned and closed with what was done", async ({ pa
   await expect(dialog.getByRole("heading", { name: summary })).toBeVisible();
   await expect(dialog.getByText("No photographs.")).toBeVisible();
 
-  await dialog.getByRole("button", { name: "Close incident" }).click();
+  await dialog.getByRole("button", { name: "Ask to close" }).click();
   await expect(page.getByText("Name who owns the follow-up. Say what was done.")).toBeVisible();
 
   await dialog.getByLabel("Follow-up owner").selectOption({ index: 1 });
   await dialog.getByLabel("What was done").fill("Replaced the soup and checked the hot cupboard");
-  await dialog.getByRole("button", { name: "Close incident" }).click();
-  await expect(dialog.getByText(/^Closed /)).toBeVisible();
+  await dialog.getByRole("button", { name: "Ask to close" }).click();
+  // The person who asked cannot be the one who approves (0251, test 174).
+  await expect(dialog.getByRole("status")).toContainText("you cannot decide this one");
+  await expect(dialog.getByRole("button", { name: "Approve and close" })).toHaveCount(0);
+  await expect(dialog.getByTestId("close-decisions")).toContainText("asked to close");
 
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("incident-row").filter({ hasText: summary })).toHaveCount(0);
-  await page.getByLabel("Show").selectOption("ALL");
-  await expect(page.getByTestId("incident-row").filter({ hasText: summary })).toContainText("Closed");
+  await expect(page.getByTestId("incident-row").filter({ hasText: summary })).toContainText("Actioned");
 });
 
 test("choosing an allergen incident asks which allergen before it can be recorded", async ({ page }) => {

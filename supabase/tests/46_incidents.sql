@@ -48,6 +48,21 @@ select '── closing one takes an action and an owner' as "──";
 set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 
+/*
+ * Since 0251 a person cannot close an incident by editing it: a close is
+ * asked for and approved by somebody else (test 174). 0104's own rule, an
+ * action and an owner on any close, still holds underneath for the code that
+ * does close one, so it is exercised here as that code, with the session's
+ * identity kept so closed_by is still the person's.
+ */
+select t.expect_refused($$
+  update incidents set status = 'CLOSED',
+         action_taken = 'Comped the table; the special was re-labelled.',
+         owner_employee_id = (select id from employees where employee_number='T-5')
+   where id = 'b0000000-0000-4000-8000-0000000b0001'$$,
+  'a person cannot close one by editing it, even with both', 'closed by approval');
+reset role;
+
 select t.expect_refused($$
   update incidents set status = 'CLOSED'
    where id = 'b0000000-0000-4000-8000-0000000b0001'$$,
@@ -65,6 +80,7 @@ select t.expect_rows($$
 select t.expect_value($$select closed_by_email from incidents
                          where id = 'b0000000-0000-4000-8000-0000000b0001'$$,
   'recorded against whoever closed it', 'chef@test.local');
+set local role authenticated;
 
 select t.expect_value($$select (still_open = false and dish is null)::text
                           from allergen_incidents

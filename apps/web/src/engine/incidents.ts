@@ -47,13 +47,26 @@ export function closeOutProblems(i: { actionTaken: string | null; ownerEmployeeI
   return out;
 }
 
-/** The moves offered from each status. Closed and withdrawn are the end. */
+/**
+ * The plain status moves offered from each status. Closing is not one of
+ * them: since 0251 a close is asked for (which makes it ACTIONED) and
+ * decided by somebody else, and an edit to CLOSED is refused.
+ */
 export function nextStatuses(s: IncidentStatus): IncidentStatus[] {
   switch (s) {
-    case "OPEN": return ["INVESTIGATING", "ACTIONED", "CLOSED", "WITHDRAWN"];
-    case "INVESTIGATING": return ["ACTIONED", "CLOSED", "WITHDRAWN"];
-    case "ACTIONED": return ["CLOSED", "INVESTIGATING"];
+    case "OPEN": return ["INVESTIGATING", "WITHDRAWN"];
+    case "INVESTIGATING": return ["WITHDRAWN"];
+    case "ACTIONED":
     case "CLOSED":
     case "WITHDRAWN": return [];
   }
+}
+
+/** Who may decide a close that has been asked for (0251): not the asker, not the owner. */
+export function mayDecideClose(i: { status: IncidentStatus; closeRequestedByEmail: string | null; ownerUserId: string | null },
+                               me: { email: string | null; userId: string | null }): boolean {
+  if (i.status !== "ACTIONED") return false;
+  if (me.email && i.closeRequestedByEmail && me.email.toLowerCase() === i.closeRequestedByEmail.toLowerCase()) return false;
+  if (me.userId && i.ownerUserId && me.userId === i.ownerUserId) return false;
+  return true;
 }

@@ -168,6 +168,7 @@ export async function fetchEmployees(): Promise<Employee[]> {
   );
   return rows.map((r) => ({
     id: r.id,
+    userId: r.user_id ?? null,
     employeeNumber: r.employee_number,
     firstName: r.first_name,
     lastName: r.last_name,

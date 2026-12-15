@@ -2999,3 +2999,18 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - incidents.test: 5 tests, falsified by dropping the allergen rule and by reopening a withdrawn incident;
     - incidents.spec: 2 tests.
   - Gap: the database does not yet require the withdrawal reason. The screen asks for it, and INC-004 enforces it.
+- 2026-12-16 INC-004 Restricted visibility and close-out: done.
+  - Visibility by type is 0104's policy: injury and illness are People-only, or visible to the person concerned. The close-out ledger and the photographs follow it.
+  - Close-out now goes through approval (0251):
+    - a person asks to close (owner and action required), which makes the incident Actioned;
+    - somebody else approves or sends it back with a note. The approver may not be the person who asked or the owner;
+    - the required role comes from approval_policies, document type INCIDENT, by severity: a chef for low or moderate, an administrator for serious or critical;
+    - an edit straight to Closed is refused, a withdrawal needs a reason, and Closed or Withdrawn is final;
+    - every step is kept in incident_close_decisions (append-only).
+  - Proved:
+    - test 174: 19 checks, falsified by making the edit guard definer (direct close allowed), dropping the asker check, the owner check and the severity lookup;
+    - test 46 changed: a direct close is now refused, and 0104's action-and-owner rule is exercised as trusted code;
+    - incidents.test: 7 tests;
+    - incidents.spec: 3 tests.
+  - Gap: the spec asks for audited reads of incidents. Reads are not logged yet.
+  - Data-model change awaiting yves's sign-off.

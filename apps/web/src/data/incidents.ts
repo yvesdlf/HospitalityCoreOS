@@ -17,6 +17,7 @@ export interface Incident {
   guestName: string | null; guestContact: string | null; allergens: string[];
   reportedByEmail: string | null; ownerEmployeeId: string | null; actionTaken: string | null;
   closedByEmail: string | null; closedAt: string | null; withdrawnReason: string | null;
+  closeRequestedByEmail: string | null;
 }
 
 const fromRow = (r: any): Incident => ({
@@ -26,6 +27,7 @@ const fromRow = (r: any): Incident => ({
   allergens: r.allergens ?? [], reportedByEmail: r.reported_by_email ?? null,
   ownerEmployeeId: r.owner_employee_id ?? null, actionTaken: r.action_taken ?? null,
   closedByEmail: r.closed_by_email ?? null, closedAt: r.closed_at ?? null, withdrawnReason: r.withdrawn_reason ?? null,
+  closeRequestedByEmail: r.close_requested_by_email ?? null,
 });
 
 export async function fetchIncidents(): Promise<Incident[]> {
@@ -61,4 +63,28 @@ export async function updateIncident(id: string, patch: {
   if (patch.withdrawnReason !== undefined) row.withdrawn_reason = patch.withdrawnReason;
   const { error } = await requireSupabase().from("incidents").update(row).eq("id", id);
   if (error) fail("updateIncident", error);
+}
+
+// ── INC-004: close-out by somebody else (0251) ──────────────────────────────
+// One insert per step; the database decides who may, and moves the incident.
+
+export interface CloseDecision {
+  id: string; decision: "REQUESTED" | "APPROVED" | "REJECTED";
+  actorEmail: string | null; actorRole: string | null; note: string | null; occurredAt: string;
+}
+
+export async function fetchCloseDecisions(incidentId: string): Promise<CloseDecision[]> {
+  const { data, error } = await requireSupabase().from("incident_close_decisions")
+    .select("id, decision, actor_email, actor_role, note, occurred_at").eq("incident_id", incidentId).order("occurred_at");
+  if (error) fail("fetchCloseDecisions", error);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: r.id, decision: r.decision, actorEmail: r.actor_email ?? null, actorRole: r.actor_role ?? null,
+    note: r.note ?? null, occurredAt: r.occurred_at,
+  }));
+}
+
+export async function decideIncidentClose(incidentId: string, decision: CloseDecision["decision"], note: string | null): Promise<void> {
+  const { error } = await requireSupabase().from("incident_close_decisions")
+    .insert({ incident_id: incidentId, decision, note });
+  if (error) fail("decideIncidentClose", error);
 }

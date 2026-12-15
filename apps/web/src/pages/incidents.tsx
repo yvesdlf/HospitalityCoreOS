@@ -24,10 +24,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { fetchIncidents, reportIncident, updateIncident, type Incident } from "@/data/incidents";
+import { decideIncidentClose, fetchCloseDecisions, fetchIncidents, reportIncident, updateIncident, type CloseDecision, type Incident } from "@/data/incidents";
 import { fetchEmployees, uploadAttachments, type StagedMedia } from "@/data/repository";
 import {
-  KIND_LABEL, SEVERITY_LABEL, STATUS_LABEL, closeOutProblems, isHealthKind, nextStatuses, reportProblems,
+  KIND_LABEL, SEVERITY_LABEL, STATUS_LABEL, closeOutProblems, isHealthKind, mayDecideClose, nextStatuses, reportProblems,
   tellsAdministrators, type IncidentKind, type IncidentSeverity, type IncidentStatus,
 } from "@/engine/incidents";
 import { ALLERGEN_SUBSTANCES } from "@/lib/allergens";
@@ -36,7 +36,7 @@ import { useCanWriteSection } from "@/stores/access-store";
 
 const SELECT = "h-9 w-full rounded-md border bg-transparent px-2 text-sm";
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
-type Person = { id: string; name: string };
+type Person = { id: string; name: string; userId: string | null };
 
 export function IncidentsPage() {
   const orgId = useAuthStore((s) => s.activeOrg?.id ?? null);
@@ -53,7 +53,7 @@ export function IncidentsPage() {
   }, []);
   useEffect(() => {
     void load();
-    fetchEmployees().then((e) => setPeople(e.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}` })))).catch(() => setPeople([]));
+    fetchEmployees().then((e) => setPeople(e.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}`, userId: p.userId ?? null })))).catch(() => setPeople([]));
   }, [load]);
 
   const shown = useMemo(() => (rows ?? []).filter((r) =>
@@ -228,14 +228,37 @@ function IncidentDialog({ incident: i, people, canWrite, nameOf, onClose, onChan
   const [media, setMedia] = useState<StagedMedia[]>([]);
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [decisions, setDecisions] = useState<CloseDecision[]>([]);
+  const [backNote, setBackNote] = useState("");
+  // Two selectors, not one returning an object: a fresh object every render
+  // makes the store think it changed, and the dialog re-renders for ever.
+  const myEmail = useAuthStore((st) => st.session?.user.email ?? null);
+  const myUserId = useAuthStore((st) => st.session?.user.id ?? null);
+  const me = { email: myEmail, userId: myUserId };
   const ended = i.status === "CLOSED" || i.status === "WITHDRAWN";
-  const editable = canWrite && !ended;
+  const editable = canWrite && !ended && i.status !== "ACTIONED";
+  const canDecide = canWrite && mayDecideClose(
+    { status: i.status, closeRequestedByEmail: i.closeRequestedByEmail, ownerUserId: people.find((p) => p.id === i.ownerEmployeeId)?.userId ?? null }, me);
 
-  async function save(status?: IncidentStatus) {
-    if (status === "CLOSED") {
+  useEffect(() => { fetchCloseDecisions(i.id).then(setDecisions).catch(() => setDecisions([])); }, [i.id, i.status]);
+
+  async function decide(decision: CloseDecision["decision"]) {
+    if (decision === "REQUESTED") {
       const p = closeOutProblems({ actionTaken: action, ownerEmployeeId: owner || null });
       if (p.length) { toast.error(p.join(" ")); return; }
     }
+    if (decision === "REJECTED" && backNote.trim() === "") { toast.error("Say what is still needed."); return; }
+    setBusy(true);
+    try {
+      if (decision === "REQUESTED") await updateIncident(i.id, { ownerEmployeeId: owner || null, actionTaken: action.trim() || null });
+      await decideIncidentClose(i.id, decision, decision === "REJECTED" ? backNote.trim() : null);
+      toast.success(decision === "REQUESTED" ? "Put forward for closing; somebody else approves it" : decision === "APPROVED" ? "Incident closed" : "Sent back to investigating");
+      setBackNote("");
+      await onChanged();
+    } catch (e) { toast.error(said(e)); } finally { setBusy(false); }
+  }
+
+  async function save(status?: IncidentStatus) {
     if (status === "WITHDRAWN" && reason.trim() === "") { toast.error("Say why it is being withdrawn."); return; }
     setBusy(true);
     try {
@@ -292,6 +315,35 @@ function IncidentDialog({ incident: i, people, canWrite, nameOf, onClose, onChan
             )}
           </div>
 
+          {i.status === "ACTIONED" && (
+            <div role="status" className="rounded-md border p-3">
+              Put forward for closing by {i.closeRequestedByEmail ?? "someone"}. Somebody else, who is not the owner, approves it
+              {canDecide ? "." : "; you cannot decide this one."}
+              {canDecide && (
+                <div className="mt-2 space-y-2">
+                  <Input aria-label="What is still needed" placeholder="If sending back: what is still needed" value={backNote} onChange={(e) => setBackNote(e.target.value)} />
+                  <div className="flex gap-2">
+                    <Button size="sm" disabled={busy} onClick={() => void decide("APPROVED")}>Approve and close</Button>
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide("REJECTED")}>Send back</Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {decisions.length > 0 && (
+            <div>
+              <h3 className="font-medium">Close-out</h3>
+              <ol className="text-xs text-muted-foreground" data-testid="close-decisions">
+                {decisions.map((d) => (
+                  <li key={d.id}>
+                    {new Date(d.occurredAt).toLocaleString()}: {d.decision === "REQUESTED" ? "asked to close" : d.decision === "APPROVED" ? "approved" : "sent back"} by {d.actorEmail}
+                    {d.actorRole && ` (${d.actorRole.toLowerCase()})`}{d.note && `: ${d.note}`}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
           {editable && nextStatuses(i.status).includes("WITHDRAWN") && (
             <div className="space-y-1"><Label htmlFor="i-reason">Reason, if withdrawing</Label>
               <Input id="i-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reported twice, not an incident…" /></div>
@@ -301,10 +353,11 @@ function IncidentDialog({ incident: i, people, canWrite, nameOf, onClose, onChan
           <DialogFooter className="flex-wrap gap-2">
             <Button variant="outline" disabled={busy} onClick={() => void save()}>Save</Button>
             {nextStatuses(i.status).map((s) => (
-              <Button key={s} variant={s === "CLOSED" ? "default" : "outline"} disabled={busy} onClick={() => void save(s)}>
-                {s === "CLOSED" ? "Close incident" : s === "WITHDRAWN" ? "Withdraw" : `Mark ${STATUS_LABEL[s].toLowerCase()}`}
+              <Button key={s} variant="outline" disabled={busy} onClick={() => void save(s)}>
+                {s === "WITHDRAWN" ? "Withdraw" : `Mark ${STATUS_LABEL[s].toLowerCase()}`}
               </Button>
             ))}
+            <Button disabled={busy} onClick={() => void decide("REQUESTED")}>Ask to close</Button>
           </DialogFooter>
         )}
       </DialogContent>

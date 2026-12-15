@@ -11,7 +11,7 @@ update approval_policies set confirmed_at = null, confirmed_by_email = null wher
 
 select t.expect_value($$
   select count(*)::text from approval_policies where org_id = '$$ || :'demo' || $$' and confirmed_at is null$$,
-  'seeded tiers are placeholders', '6');
+  'seeded tiers are placeholders: six for purchasing, two for incidents (0251)', '8');
 
 set local role authenticated;
 
@@ -43,7 +43,7 @@ select t.expect_value($$
   'does not clear it', 'true');
 
 select t.expect_value($$ select public.confirm_approval_policies()::text $$,
-  'keeping the rest as they are confirms the other five', '5');
+  'keeping the rest as they are confirms the other seven', '7');
 select t.expect_value($$
   select count(*)::text from approval_policies where confirmed_at is null$$,
   'and none is a placeholder now', '0');

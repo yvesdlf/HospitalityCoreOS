@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeOutProblems, isHealthKind, nextStatuses, reportProblems, tellsAdministrators } from "./incidents";
+import { closeOutProblems, isHealthKind, mayDecideClose, nextStatuses, reportProblems, tellsAdministrators } from "./incidents";
 
 describe("reporting an incident", () => {
   it("needs a line saying what happened", () => {
@@ -22,7 +22,16 @@ describe("closing one", () => {
   it("is the end: a closed or withdrawn incident moves nowhere", () => {
     expect(nextStatuses("CLOSED")).toEqual([]);
     expect(nextStatuses("WITHDRAWN")).toEqual([]);
-    expect(nextStatuses("ACTIONED")).not.toContain("OPEN");
+  });
+  it("is never a plain status change: it is asked for and decided", () => {
+    for (const s of ["OPEN", "INVESTIGATING", "ACTIONED"] as const) expect(nextStatuses(s)).not.toContain("CLOSED");
+  });
+  it("is decided by neither the person who asked nor the owner", () => {
+    const i = { status: "ACTIONED" as const, closeRequestedByEmail: "Cook@venue.test", ownerUserId: "u-owner" };
+    expect(mayDecideClose(i, { email: "cook@venue.test", userId: "u-cook" })).toBe(false);
+    expect(mayDecideClose(i, { email: "boss@venue.test", userId: "u-owner" })).toBe(false);
+    expect(mayDecideClose(i, { email: "boss@venue.test", userId: "u-boss" })).toBe(true);
+    expect(mayDecideClose({ ...i, status: "INVESTIGATING" }, { email: "boss@venue.test", userId: "u-boss" })).toBe(false);
   });
 });
 
