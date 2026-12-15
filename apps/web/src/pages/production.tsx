@@ -84,6 +84,7 @@ import {
   type ProductionRecordRow,
   fetchBatchYields,
   recordBatchYield,
+  correctBatchYield,
   type BatchYield,
   type ShelfAlert,
 } from "@/data/repository";
@@ -527,14 +528,17 @@ export function ProductionPage() {
                 records={records}
                 yields={yields}
                 onCorrect={(r) => setCorrecting(r)}
-                onWeigh={async (r, qty) => {
+                onWeigh={async (r, qty, reason) => {
                   try {
-                    await recordBatchYield(r.id, qty, r.unit);
+                    if (reason === undefined) await recordBatchYield(r.id, qty, r.unit);
+                    else await correctBatchYield(r.id, qty, reason);
                     await loadRecords();
+                    return true;
                   } catch (err) {
-                    toast.error("The yield was not recorded", {
+                    toast.error(reason === undefined ? "The yield was not recorded" : "The yield was not changed", {
                       description: err instanceof Error ? err.message : String(err),
                     });
+                    return false;
                   }
                 }}
               />
@@ -757,7 +761,8 @@ function MadeToday({
   records: ProductionRecordRow[];
   yields: Map<string, BatchYield>;
   onCorrect: (record: ProductionRecordRow) => void;
-  onWeigh: (record: ProductionRecordRow, qty: number) => Promise<void>;
+  /** With a reason it is a change to a weighed yield, which only the executive chef may make. */
+  onWeigh: (record: ProductionRecordRow, qty: number, reason?: string) => Promise<boolean>;
 }) {
   if (records.length === 0) {
     return (
@@ -851,8 +856,10 @@ function MadeToday({
 
 /*
  * PRO-004. What the batch came out at, once weighed, against what the recipe
- * says two batches make. Weighed once (0231): a wrong weighing is put right by
- * correcting the batch, like any other mistake in a ledger.
+ * says two batches make. A weighed figure can be changed by the executive
+ * chef only, with a reason, and every change is kept with its time (0233,
+ * yves 2026-12-15). Anybody else is refused by the database, so the button
+ * is offered to writers and the refusal says who to ask.
  */
 function YieldCell({
   record,
@@ -861,20 +868,54 @@ function YieldCell({
 }: {
   record: ProductionRecordRow;
   yieldRow: BatchYield | undefined;
-  onWeigh: (record: ProductionRecordRow, qty: number) => Promise<void>;
+  /** With a reason it is a change to a weighed yield, which only the executive chef may make. */
+  onWeigh: (record: ProductionRecordRow, qty: number, reason?: string) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState("");
-  if (yieldRow && yieldRow.actualQty !== null) {
+  const [changing, setChanging] = useState(false);
+  const [reason, setReason] = useState("");
+  if (yieldRow && yieldRow.actualQty !== null && !changing) {
     const pct = yieldRow.variancePercent;
     const tone = pct === null ? "" : Math.abs(pct) > 10 ? "text-status-danger" : Math.abs(pct) > 5 ? "text-status-warning" : "";
     return (
-      <span className="tabular-nums" data-testid="batch-yield">
-        {yieldRow.actualQty} {record.unit}
-        {pct !== null && <span className={`ml-1 text-xs ${tone}`}>({pct > 0 ? "+" : ""}{pct} %)</span>}
+      <span className="inline-flex items-center justify-end gap-1">
+        <span className="tabular-nums" data-testid="batch-yield">
+          {yieldRow.actualQty} {record.unit}
+          {pct !== null && <span className={`ml-1 text-xs ${tone}`}>({pct > 0 ? "+" : ""}{pct} %)</span>}
+          {yieldRow.changes > 0 && (
+            <span className="block text-xs text-muted-foreground" data-testid="batch-yield-changed">
+              changed {yieldRow.changes === 1 ? "once" : `${yieldRow.changes} times`}
+              {yieldRow.lastChangedAt && `, last ${new Date(yieldRow.lastChangedAt).toLocaleString()}`}
+            </span>
+          )}
+        </span>
+        <PermissionGate fallbackLabel="">
+          <Button size="sm" variant="ghost" aria-label={`Change the yield of ${record.preparationName}`}
+            onClick={() => { setDraft(String(yieldRow.actualQty)); setChanging(true); }}>
+            Change
+          </Button>
+        </PermissionGate>
       </span>
     );
   }
   const qty = Number(draft);
+  if (changing) {
+    return (
+      <span className="inline-flex flex-wrap items-center justify-end gap-1">
+        <Input className="h-8 w-20 text-right tabular-nums" inputMode="decimal"
+          aria-label={`New yield of ${record.preparationName}, in ${record.unit}`}
+          value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <Input className="h-8 w-40" aria-label="Why it is being changed" placeholder="why"
+          value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Button size="sm" variant="outline"
+          disabled={draft.trim() === "" || !Number.isFinite(qty) || qty < 0 || reason.trim() === ""}
+          onClick={() => void onWeigh(record, qty, reason.trim()).then((ok) => { if (ok) { setChanging(false); setReason(""); } })}>
+          Save change
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => { setChanging(false); setReason(""); }}>Cancel</Button>
+      </span>
+    );
+  }
   return (
     <PermissionGate fallbackLabel="not weighed">
       <span className="inline-flex items-center justify-end gap-1">

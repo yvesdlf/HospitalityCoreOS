@@ -306,3 +306,15 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 
 ### 2026-12-15 — PDF exports use the browser's print dialog (PRD-007), decided on yves's behalf
 - "Save as PDF" in the print dialog rather than a PDF library: no new dependency, and the text stays text. The printed list follows "Fields shown"; the CSV keeps the importer's columns, so it can round-trip.
+
+### 2026-12-15: Records can be edited with the executive chef's permission, and every change is dated (yves, standing rule)
+- yves, answering the PR 95 sign-off: "everything should be able to be edited when required, however permission of executive chef is needed and the changes needs to be time stamped".
+- How it is built, starting with batch yields (0233):
+  - the record can be changed in place;
+  - only the executive chef or their deputy may change it. That is the KITCHEN department approver, the same people who approve recipes (0160). A venue with nobody named falls back to ADMIN or above;
+  - a reason is required;
+  - a history row keeps the old value, the new value, the reason, who changed it and when. The database writes that row on every change, whoever makes it, and nobody can edit or delete it.
+- Decided on yves's behalf:
+  - for records that belong to another department (pay, housekeeping, the bar), "the executive chef" is read as that department's head, the approver in `department_approvers`;
+  - existing write-once records are moved over one at a time, each with its own test. Candidates: production batches, stock movements, HACCP records, time punches, counts.
+  - Until a record type is moved over, its correction is still a new record that names the old one. That also keeps the old value and a date.

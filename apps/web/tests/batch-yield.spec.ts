@@ -25,12 +25,33 @@ test("a batch weighed after it is made shows its yield against the recipe's", as
 
   await page.goto("/production");
   await page.getByRole("tab", { name: /Made today/ }).click();
-  const box = page.getByLabel(`What ${prep.name} yielded, in ${prep.batch_yield_unit}`).first();
-  await box.fill(String(actual));
-  await page.getByRole("row").filter({ has: box }).getByRole("button", { name: "Weigh" }).click();
-  await expect(page.getByTestId("batch-yield").first()).toContainText("(-20 %)");
+  // The newest batch is first, and this run's is the newest with this note.
+  const row = page.getByRole("row").filter({ hasText: "T-yield" }).first();
+  await row.getByLabel(`What ${prep.name} yielded, in ${prep.batch_yield_unit}`).fill(String(actual));
+  await row.getByRole("button", { name: "Weigh" }).click();
+  await expect(row.getByTestId("batch-yield")).toContainText("(-20 %)");
 
   // Weighed once: the database refuses a second weighing of the same batch.
   const again = await db.from("production_yields").insert({ production_record_id: made.data, yield_qty: expected, unit: prep.batch_yield_unit });
   expect(again.error?.message).toMatch(/duplicate key/);
+
+  // A change needs the executive chef (yves, 2026-12-15). The demo login is
+  // the owner, not the kitchen's approver, so it is refused and told who to ask.
+  await row.getByRole("button", { name: /Change the yield/ }).click();
+  await row.getByLabel(/New yield of/).fill(String(expected));
+  await row.getByLabel("Why it is being changed").fill("misread the jug");
+  await row.getByRole("button", { name: "Save change" }).click();
+  await expect(page.getByText(/only the executive chef/)).toBeVisible();
+
+  // Made the kitchen's approver, the same person can, and the change is dated.
+  const kitchen = (await db.from("departments").select("id").eq("code", "KITCHEN").single()).data!;
+  const before = (await db.from("department_approvers").select("approver_email").eq("department_id", kitchen.id).single()).data!;
+  expect((await db.from("department_approvers").update({ approver_email: EMAIL }).eq("department_id", kitchen.id)).error).toBeNull();
+  try {
+    await row.getByRole("button", { name: "Save change" }).click();
+    await expect(row.getByTestId("batch-yield")).toContainText("(0 %)");
+    await expect(row.getByTestId("batch-yield-changed")).toContainText("changed once, last");
+  } finally {
+    await db.from("department_approvers").update({ approver_email: before.approver_email }).eq("department_id", kitchen.id);
+  }
 });

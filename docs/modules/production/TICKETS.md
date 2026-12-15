@@ -27,7 +27,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `PRO-003 Batch scheduling: done`
 
 ## [x] PRO-004 Yield variance
-- Priority: P2 | Size: S | Status: done (production_yields awaits yves's sign-off)
+- Priority: P2 | Size: S | Status: done (yves 2026-12-15: editable by the executive chef, changes dated)
 - Depends on: recipes, sub-recipes, inventory
 - Acceptance: Actual vs expected yield
 - Tests: unit tests; RLS tests if a table is touched

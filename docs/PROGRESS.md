@@ -2823,3 +2823,8 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Gaps:
     - the UAE is assumed to use the same conditions via Codex CAC/GL 23; that needs a check against the UAE list;
     - fibre and trans fat are typed in per dish; products do not record them.
+- 2026-12-15 PRO-004 follow-up (yves): a weighed yield can now be changed, but only by the executive chef and with a reason. Every change is kept with the old figure, the new one, why, who and when, and the screen shows "changed once, last …".
+  - 0233 adds kitchen_approver_ok, correct_batch_yield and production_yield_changes (read with Production, no write grant).
+  - Proved:
+    - test 160: 11 checks. Falsified by approving everyone, by dropping the history trigger, by granting update, and by kitchen_approver_ok returning null for a non-member;
+    - batch-yield.spec: the owner is refused until they are made the kitchen's approver, and then the change is shown with its date.
