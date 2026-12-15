@@ -59,8 +59,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `HAC-007 Branded HACCP forms: done`
 
-## [ ] HAC-008 Compliance report
-- Priority: P2 | Size: M | Status: not started
+## [x] HAC-008 Compliance report
+- Priority: P2 | Size: M | Status: done
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: Compliance percent by period and location
 - Tests: unit tests; RLS tests if a table is touched

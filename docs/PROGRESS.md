@@ -2935,3 +2935,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Prices round up to a step, so a small rise is not rounded away. A dish with no cost, or one a cut would make free, is left alone with the reason.
   - The volume assumption is always stated: unchanged by default, or an entered percentage on the changed dishes. Nothing is saved.
   - Proved: price-what-if.test, 11 tests, falsified four ways (round instead of round up, volume applied to every dish, no-cost and free dishes not refused); price-what-if.spec.
+- 2026-12-15 HAC-008 Compliance report: done.
+  - Hygiene has a Compliance tab, with haccp_compliance() in 0243 (security invoker).
+  - It shows, by day, week or month and by business unit (the form's unit, or the whole venue):
+    - checks due;
+    - on time, late and missed;
+    - breaches;
+    - checks not yet due.
+  - Compliance is on-time checks out of those that fell due. Late is done but not compliant.
+  - A period where nothing had fallen due has no percentage, never 0 % or 100 %. A reader without Hygiene sees no rows, not 0 %. There is a CSV.
+  - Proved:
+    - test 168: 4 checks, falsified by counting late as compliant, counting not-yet-due checks, and running as definer (which shows the rows to somebody without Hygiene);
+    - haccp-compliance.spec.
