@@ -2762,3 +2762,20 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Gaps:
     - Production reuses an identical earlier sheet, so going back to an earlier set of covers leaves the station on the newer sheet until it is sent again.
     - A cook with read-only Production is refused by record_prep_tick, but that path has no check of its own.
+- 2026-12-15 NUT-003 Label formats: done for the EU and the UAE.
+  - Where: "Make a label" on a dish's nutrition panel.
+  - Format: EU (1169/2011: Annex XV order, Art 32(5) footnote, %RI) or UAE (UAE.S GSO 2233:2019 NRVs, % DV, names in English and Arabic).
+  - Rounding is engine/nutrition-label.ts, cited:
+    - the EU rules are the Commission's December 2012 tolerances guidance;
+    - the UAE rules are GSO 2233:2019's table, read from Dubai Municipality's calorie-declaration guide (Annex 2). Its steps are identical to the EU's.
+    - 41 unit tests on each rule's edges. Falsified by rounding half-even, by printing "0 g" for small amounts, and by a ≥ 0.5 boundary.
+  - Energy comes from Annex XIV factors (Art 31(1)), not the stored kcal. Fibre is not recorded, so its 8 kJ/g is missing.
+  - Choices that keep a label from being confidently wrong:
+    - a mandatory nutrient with no value is "not recorded", never 0;
+    - a small calculated amount is "<0.5 g", not "0 g";
+    - printing is refused while any ingredient lacks data, while saturates or sugars are missing, or while the portion has not been weighed as served. tests/nutrition-label.spec.ts goes red without that gate.
+  - Gaps:
+    - Ingredients do not record saturates or sugars, so they are typed per label from a specification. Recording them on products and cascading them is a data-model change for yves's sign-off.
+    - The UAE mandatory list and order follow secondary sources, not the GSO 2233 text itself.
+    - The Arabic names need checking by a native speaker before print.
+    - Vitamins and minerals are not on either label.

@@ -10,6 +10,7 @@ import {
   nutritionCoverage,
 } from "@/engine/nutrition-engine";
 import { formatNumber } from "@/lib/format";
+import { NutritionLabelButton } from "@/components/recipes/nutrition-label-dialog";
 import { ChefHat } from "lucide-react";
 import {
   DEFAULT_REFERENCE,
@@ -159,6 +160,14 @@ export function NutritionPanel({
               }
               reference={reference}
             />
+            {!per100g && (
+              <NutritionLabelButton
+                perPortion={nutrition}
+                gramsFromIngredients={gramsPerPortion}
+                incomplete={coverage.withData < coverage.total}
+                defaultFormat="EU_1169"
+              />
+            )}
             {!per100g && (
               <p className="text-xs text-muted-foreground">
                 {gramsPerPortion

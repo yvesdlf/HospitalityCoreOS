@@ -295,3 +295,8 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 ### 2026-12-15 — Station ticks are not production records (PRO-002), decided on yves's behalf
 - A tick on the station tablet says a preparation is done. It does not write stock: recording batches, with what they used and from which lot, stays on Production, where the variance comes from. The station is grouped by the preparation's category until preparations have a station of their own.
 - Awaiting yves's sign-off (data model): `prep_ticks` (one row per sheet and preparation, versioned, written only through `record_prep_tick`).
+
+### 2026-12-15 — Nutrition labels (NUT-003), decided on yves's behalf
+- Small calculated amounts print as "<0.5 g" (or "<0.1 g", "<0.01 g"), never "0 g". Both are allowed for "no detectable amount", but a calculation has not detected anything. Only an exact zero prints "0 g".
+- Saturates and sugars are typed per label, from a specification or analysis, and are not stored. Recording them per product needs a data-model change, which waits for yves.
+- Nothing about a label is saved. It is printed from the dish's stored figures plus what was typed.
