@@ -50,8 +50,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INV-006 Theoretical vs actual: done`
 
-## [ ] INV-007 Valuation report
-- Priority: P2 | Size: S | Status: not started
+## [x] INV-007 Valuation report
+- Priority: P2 | Size: S | Status: done
 - Depends on: products, recipes, purchasing
 - Acceptance: As of date
 - Tests: unit tests; RLS tests if a table is touched

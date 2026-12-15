@@ -2779,3 +2779,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - The UAE mandatory list and order follow secondary sources, not the GSO 2233 text itself.
     - The Arabic names need checking by a native speaker before print.
     - Vitamins and minerals are not on either label.
+- 2026-12-15 INV-007 Valuation report: done.
+  - Inventory has a new Valuation tab: stock at the end of any day, in the venue's own time zone, valued at the weighted average cost of what had been received by then. It has a CSV export.
+  - 0230: stock_valuation and stock_valuation_on read the append-only ledger, so a past date does not drift when somebody corrects something today.
+  - What it will not fake:
+    - stock with no costed receipt has no value, not 0;
+    - negative stock is shown and not valued;
+    - a product moved in two units is not added up across them;
+    - the total says how many lines it leaves out.
+  - Cost follows COSTS: a cook who reads stock sees quantities only.
+  - Proved:
+    - test 158: 9 checks, falsified without the COSTS check, valuing negative stock, ignoring the date, and using UTC days;
+    - stock-valuation.spec checks the screen against the database.
