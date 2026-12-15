@@ -11,6 +11,7 @@
 // else, and every view behind the portal scopes itself the same way.
 // ---------------------------------------------------------------------------
 
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Inbox, PackageCheck, FileText, Check, Mail,
   Search, Receipt,
@@ -41,6 +42,11 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { markAllNotificationsRead } from "@/data/notification-prefs";
 import { useUnreadStore } from "@/stores/unread-store";
 import { MyNotificationSettings } from "@/components/messages/my-notification-settings";
+
+/* Where a notice about a thing takes you. Only kinds whose page exists. */
+const ENTITY_PATH: Record<string, (id: string) => string> = {
+  recipe: (id) => `/recipes/${id}`,
+};
 
 export function MessagesPage() {
   const [supplierId, setSupplierId] = useState<string | null>(null);
@@ -158,6 +164,12 @@ export function MessagesPage() {
                       {new Date(n.createdAt).toLocaleString("en-GB")}
                       {" · "}
                       {n.kind.toLowerCase().replace(/_/g, " ")}
+                      {ENTITY_PATH[n.entityType ?? ""] && n.entityId && (
+                        <>
+                          {" · "}
+                          <Link className="underline" to={ENTITY_PATH[n.entityType!](n.entityId)}>Open</Link>
+                        </>
+                      )}
                     </div>
                   </div>
                   {!n.readAt && (

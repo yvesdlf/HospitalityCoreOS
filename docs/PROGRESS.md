@@ -2852,3 +2852,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - batch-schedule.test: 9 tests, falsified by ignoring use-by, by float rounding, by flagging still-in-date stock as waste, and by an off-by-one in the earliest day;
     - week-ahead.spec: two days' plans, one batch on the first day. It went red with a zero default shelf life.
   - Assumption: a preparation's prep minutes are per batch.
+- 2026-12-15 AUD-006 Change notifications: done.
+  - The person who wrote a recipe gets a notice when somebody else changes its fields or its ingredients. The notice says who changed it and which fields, and Messages links it to the recipe.
+  - The author is read from the field audit's INSERT row. Recipes with no known author tell nobody.
+  - Not counted: your own edits, a status change alone, and changes made by other triggers (such as allergen roll-ups).
+  - One unread notice per recipe at a time, so twenty fixes make one notice.
+  - Only the author can read it, even when the reader is a chef with every section.
+  - Proved:
+    - test 162: 7 checks, falsified by removing the de-duplication, by counting status changes, and by telling the author about their own edit;
+    - recipe-edited-notice.spec checks the Open link.
+  - Gap: the depth rule (no notice for changes made by triggers) has no check of its own.

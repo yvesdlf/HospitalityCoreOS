@@ -44,8 +44,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AUD-005 Audit search and export: done`
 
-## [ ] AUD-006 Change notifications
-- Priority: P2 | Size: S | Status: not started
+## [x] AUD-006 Change notifications
+- Priority: P2 | Size: S | Status: done
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: Owner notified when another user edits their recipe
 - Tests: unit tests; RLS tests if a table is touched
