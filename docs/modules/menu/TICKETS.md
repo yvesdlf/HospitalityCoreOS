@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `MNU-002 Menu engineering matrix: done`
 
-## [ ] MNU-003 Pricing what-if
-- Priority: P2 | Size: M | Status: not started
+## [x] MNU-003 Pricing what-if
+- Priority: P2 | Size: M | Status: done
 - Depends on: recipes, insights-reporting
 - Acceptance: Batch price change simulation
 - Tests: unit tests; RLS tests if a table is touched

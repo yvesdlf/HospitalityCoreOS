@@ -2929,3 +2929,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 115's exemption list gains asset_spare_parts, which is configuration like par levels;
     - asset-spare-parts.spec.
   - Data-model change awaiting yves's sign-off.
+- 2026-12-15 MNU-003 Pricing what-if: done.
+  - Menu engineering has a "Price what-if" section. A change by percentage, by amount, or to a target food cost is applied to the whole menu or to one quadrant, on the selected period's sales.
+  - It shows each dish's new price, its food cost before and after, and the change in contribution, with totals.
+  - Prices round up to a step, so a small rise is not rounded away. A dish with no cost, or one a cut would make free, is left alone with the reason.
+  - The volume assumption is always stated: unchanged by default, or an entered percentage on the changed dishes. Nothing is saved.
+  - Proved: price-what-if.test, 11 tests, falsified four ways (round instead of round up, volume applied to every dish, no-cost and free dishes not refused); price-what-if.spec.
