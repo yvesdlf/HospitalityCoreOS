@@ -54,6 +54,15 @@ function settingsOf(raw: Record<string, string>): SimphonySettings {
   const need = ["auth_host", "host", "org", "client_id", "username", "loc_ref"];
   const missing = need.filter((k) => !raw?.[k]);
   if (missing.length) throw new Error(`the connection is missing ${missing.join(", ")}`);
+  // The password goes to auth_host, so it goes over https. Plain http only to
+  // the machine's own test hosts, which do not exist on the hosted platform.
+  for (const k of ["auth_host", "host"]) {
+    const u = new URL(raw[k]);
+    const local = ["host.docker.internal", "localhost", "127.0.0.1"].includes(u.hostname);
+    if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) {
+      throw new Error(`${k} must be an https address`);
+    }
+  }
   return {
     authHost: raw.auth_host, appHost: raw.host, org: raw.org,
     clientId: raw.client_id, username: raw.username, locRef: raw.loc_ref,

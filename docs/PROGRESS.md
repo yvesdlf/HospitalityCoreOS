@@ -2722,3 +2722,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - Days are counted from today in UTC.
     - A sign-in failure before a run starts (no password, already running) is reported to the caller but writes no run.
     - Menu item names (getMenuItemDimensions) are not fetched, so the unmapped worklist shows numbers.
+- 2026-12-15 INT-001/INT-003 review fixes (0226), each with a check in test 153 that goes red without it:
+  - A run that died no longer locks its connection. The runner finishes its run whatever fails, and a RUNNING run older than 30 minutes is closed as abandoned when the next run starts.
+  - Changing a connection's sign-in host, application host, organisation, username or client ID deletes its stored password. Before this, an administrator could have pointed the sign-in host at their own server and had "Run now" post the password there. simphony-pull also refuses a plain-http host, except the local test hosts.
+  - Deleting a connection deletes its Vault secret.
+  - A dismissed item is not pulled in again.
+  - scripts/prove-simphony-pull.sh now proves:
+    - a signed-out caller is refused;
+    - "Run now" with the demo administrator's own token writes the sales through the MENU guard, recorded as theirs;
+    - the scheduler then brings nothing in twice;
+    - moving the host forgets the password.
+  - The script needs `supabase functions serve` and is not in CI.
+  - Gap: tests/integrations.spec.ts leaves its connections and a 2023 takings day in the local demo database.

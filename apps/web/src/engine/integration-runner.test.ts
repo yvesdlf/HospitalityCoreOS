@@ -119,6 +119,16 @@ describe("runAdapter", () => {
     expect(log.runs[0].status).toBe("PARTIAL");
   });
 
+  it("finishes its run, FAILED and saying why, when the run log itself fails part-way", async () => {
+    const log = new MemoryRunLog();
+    log.record = async () => { throw new Error("connection to the database lost"); };
+    const r = await runAdapter(testAdapter(CHECKS), log, { sleep: noSleep });
+    expect(r.outcome).toBe("FAILED");
+    expect(r.error).toMatch(/connection to the database lost/);
+    expect(log.runs[0].status).toBe("FAILED");
+    await expect(runAdapter(testAdapter(CHECKS), new MemoryRunLog(), { sleep: noSleep })).resolves.toBeTruthy();
+  });
+
   it("refuses to start while a run is still going", async () => {
     const log = new MemoryRunLog();
     await log.start();

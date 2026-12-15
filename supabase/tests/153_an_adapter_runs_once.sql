@@ -103,6 +103,44 @@ select t.expect_refused(format($$select public.resolve_integration_letter(%L, 'R
 select t.expect_refused($$select public.set_integration_secret('b0000000-0000-4000-8000-000000153001', 'mine now')$$,
   'cannot replace the credential', 'only an administrator');
 
+select '── a run that died does not lock the connection (0226) ──────────';
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+reset role;
+insert into integration_runs (id, org_id, connection_id, started_at)
+values ('b0000000-0000-4000-8000-000000153099', :'demo', 'b0000000-0000-4000-8000-000000153001', now() - interval '2 hours');
+set local role authenticated;
+select t.expect_ok($$select public.start_integration_run('b0000000-0000-4000-8000-000000153001')$$,
+  'the next run starts although an old one never finished');
+select t.expect_value($$select status || ' ' || (error like 'abandoned%') from integration_runs where id = 'b0000000-0000-4000-8000-000000153099'$$,
+  'and the old one is closed as abandoned, saying so', 'FAILED true');
+select id as run5 from integration_runs where connection_id = 'b0000000-0000-4000-8000-000000153001' and status = 'RUNNING' \gset
+select public.finish_integration_run(:'run5');
+
+select '── a dismissed item stays dismissed (0226) ───────────────────────';
+select public.start_integration_run('b0000000-0000-4000-8000-000000153001') as run6 \gset
+select public.dead_letter_integration_item(:'run6', 'day-9', '{}', 'refused', 1) as letter9 \gset
+select public.resolve_integration_letter(:'letter9', 'DISMISS', 'the outlet was closed');
+select t.expect_value(format($$select public.integration_item_applied(%L, 'day-9')::text$$, :'run6'),
+  'a key a person let go is not pulled in again', 'true');
+select public.finish_integration_run(:'run6');
+
+select '── the credential cannot be sent somewhere else (0226) ───────────';
+select t.expect_rows($$update integration_connections set settings = settings || '{"host": "https://attacker.example.test"}'
+                        where id = 'b0000000-0000-4000-8000-000000153001'$$,
+  'an administrator changes where the connection signs in', 1);
+select t.expect_value($$select public.integration_has_secret('b0000000-0000-4000-8000-000000153001')::text$$,
+  'and the credential is forgotten, to be typed again', 'false');
+reset role;
+select t.expect_value($$select count(*)::text from vault.secrets where name = 'integration:b0000000-0000-4000-8000-000000153001'$$,
+  'it is gone from the vault, not just unlinked', '0');
+set local role authenticated;
+select public.set_integration_secret('b0000000-0000-4000-8000-000000153001', 's3cret');
+select t.expect_rows($$update integration_connections set name = 'T153 till renamed'
+                        where id = 'b0000000-0000-4000-8000-000000153001'$$,
+  'renaming it', 1);
+select t.expect_value($$select public.integration_has_secret('b0000000-0000-4000-8000-000000153001')::text$$,
+  'keeps the credential', 'true');
+
 select '── the runner ────────────────────────────────────────────────────';
 reset role;
 -- The runner is the service role, with a token that says so.
@@ -117,5 +155,12 @@ select t.expect_value(format($$select public.record_integration_item(%L, 'check-
   'and a key applied by an earlier run is a duplicate to it too', 'false');
 select t.expect_refused(format($$select public.resolve_integration_letter(%L, 'REQUEUE')$$, :'letter'),
   'but a failed item is decided by a person, not the scheduler', 'only an administrator');
+
+select '── deleting a connection deletes its credential (0226) ──────────';
+reset role;
+select secret_id as sid from integration_connections where id = 'b0000000-0000-4000-8000-000000153001' \gset
+delete from integration_connections where id = 'b0000000-0000-4000-8000-000000153001';
+select t.expect_value(format($$select count(*)::text from vault.secrets where id = %L$$, :'sid'),
+  'no secret is left behind with nothing pointing at it', '0');
 
 rollback;

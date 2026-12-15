@@ -124,6 +124,10 @@ export async function runAdapter<T>(adapter: Adapter<T>, log: RunLog, options: R
     }
   }
 
+  // Whatever goes wrong from here (the run log itself failing, most likely),
+  // the run is finished: a run left RUNNING refuses every later run of its
+  // connection (0226 retires one after thirty minutes, as a backstop).
+  try {
   // Letters a person requeued go first, so a fix is tried before new work.
   if (adapter.revive) {
     for (const letter of await log.queued()) {
@@ -172,6 +176,16 @@ export async function runAdapter<T>(adapter: Adapter<T>, log: RunLog, options: R
 
   summary.outcome = await log.finish(runId);
   return summary;
+  } catch (err) {
+    summary.error = `stopped: ${message(err)}`;
+    try {
+      summary.outcome = await log.finish(runId, summary.error);
+    } catch {
+      // The log cannot be reached at all; the database's backstop closes it.
+      summary.outcome = "UNFINISHED";
+    }
+    return summary;
+  }
 }
 
 // ---------------------------------------------------------------------------
