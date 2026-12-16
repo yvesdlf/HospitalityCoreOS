@@ -3029,3 +3029,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved: test 176, 16 checks, falsified three ways (the visibility function as definer, no member check, a health mention filed under Hygiene). Also mentions.test (4) and comments.spec (1).
   - Recipes are read by every member (tenant_read), so their comments are too. That is the existing rule and is not changed here.
   - Data model awaiting yves's sign-off.
+- 2026-12-16 SUP-005 Scorecard: done.
+  - The 0110 scorecard already covered on time, rejection, price moves and invoices in argument. 0255 adds:
+    - fill rate: of the lines on RECEIVED or CLOSED orders, how many came in full. It is counted by line, not quantity, and orders still being delivered are not scored;
+    - price variance: lines booked in at a price other than the order's.
+  - The fill threshold (SCORECARD_FILL_PERCENT, 95%) is seeded through the registry and flags short delivery as a concern.
+  - Proved: test 177, 6 checks. Scoring open orders turned it red. Test 51 now expects six thresholds. Also scorecard.spec.
+  - No new table.

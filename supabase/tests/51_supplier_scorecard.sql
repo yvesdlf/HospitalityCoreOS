@@ -276,7 +276,7 @@ select t.expect_value($$
   select count(*)::text from venue_parameters
    where code like 'SCORECARD_%'
      and org_id = (select id from organizations where name='Demo Kitchen')$$,
-  'and every existing venue already has all five', '5');
+  'and every existing venue already has all six (the fill threshold since 0255)', '6');
 
 select '── who may read it' as "──";
 
