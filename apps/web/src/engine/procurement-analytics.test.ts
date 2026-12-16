@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  spendBreakdown,
   spendBySupplier, invoiceAgeing, matchRate, approvalCycleTime, deliveryPerformance,
   type OrderSummary, type InvoiceSummary,
 } from "./procurement-analytics";
@@ -185,5 +186,30 @@ describe("invoice against contract", () => {
       invoiceTotal: "7000000",
     });
     expect(ex.some((e) => e.kind === "PRICE_ABOVE_CONTRACT")).toBe(false);
+  });
+});
+
+describe("spend by category and product (PUR-009)", () => {
+  const line = (o: Partial<import("./procurement-analytics").SpendLine>) => ({
+    status: "ORDERED", supplierName: "A", productId: null, productName: null, category: null, description: "x", lineTotal: "0", ...o,
+  });
+  const lines = [
+    line({ productId: "p1", productName: "Lemons", category: "Produce", lineTotal: "120.10" }),
+    line({ productId: "p1", productName: "Lemons", category: "Produce", lineTotal: "0.20" }),
+    line({ productId: "p2", productName: "Sea bass", category: "Fish", lineTotal: "176.00" }),
+    line({ description: "Delivery charge", lineTotal: "15.00" }),
+    line({ productId: "p3", productName: "Turbot", category: "Fish", lineTotal: "999", status: "CANCELLED" }),
+  ];
+  it("groups by category, biggest first, in decimal", () => {
+    expect(spendBreakdown(lines, "category").map((g) => [g.label, g.amount, g.lines]))
+      .toEqual([["Fish", "176.00", 1], ["Produce", "120.30", 2], ["Uncategorised", "15.00", 1]]);
+  });
+  it("groups by product, a line without one by its description", () => {
+    expect(spendBreakdown(lines, "product").map((g) => g.label)).toEqual(["Sea bass", "Lemons", "Delivery charge"]);
+  });
+  it("leaves out cancelled orders, and the shares add up to the whole", () => {
+    const g = spendBreakdown(lines, "category");
+    expect(g.some((x) => x.amount === "999.00")).toBe(false);
+    expect(g.reduce((n, x) => n + x.sharePercent, 0)).toBeCloseTo(100, 6);
   });
 });

@@ -8,6 +8,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useMemo, useState } from "react";
+import { spendBreakdown, type SpendLine } from "@/engine/procurement-analytics";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PackageCheck, FileWarning, Wallet, TriangleAlert, Check,
   Receipt, ChartNoAxesCombined, FileSignature, Search,
@@ -34,6 +35,7 @@ import {
 } from "@/engine/invoice-matching";
 import { nextReferenceLocal, unitFromReference } from "@/engine/references";
 import { allocateReference } from "@/data/repository";
+import { fetchSpendLines } from "@/data/purchasing";
 import { MediaUpload } from "@/components/shared/media-upload";
 import { receivingVariance } from "@/engine/receiving";
 import {
@@ -1064,7 +1066,46 @@ export function AnalyticsTab({
           </div>
         </div>
       </div>
+      <SpendBreakdownCard />
     </div>
+  );
+}
+
+/**
+ * PUR-009: committed spend by category or by product, beside the supplier
+ * view above. Lines are ex tax; the supplier view uses order totals, so the
+ * two are not meant to agree to the penny.
+ */
+function SpendBreakdownCard() {
+  const [lines, setLines] = useState<SpendLine[] | null>(null);
+  const [by, setBy] = useState<"category" | "product">("category");
+  useEffect(() => { fetchSpendLines().then(setLines).catch(() => setLines([])); }, []);
+  const groups = useMemo(() => (lines ? spendBreakdown(lines, by) : []), [lines, by]);
+  return (
+    <Card data-testid="spend-breakdown">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+        <CardTitle className="text-sm font-medium">Spend by {by}, ex tax</CardTitle>
+        <div className="flex gap-1" role="group" aria-label="Group spend by">
+          <Button size="sm" variant={by === "category" ? "default" : "outline"} aria-pressed={by === "category"} onClick={() => setBy("category")}>Category</Button>
+          <Button size="sm" variant={by === "product" ? "default" : "outline"} aria-pressed={by === "product"} onClick={() => setBy("product")}>Product</Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {lines === null ? <p className="text-sm text-muted-foreground">Reading order lines…</p>
+          : groups.length === 0 ? <p className="text-sm text-muted-foreground">No committed order lines yet.</p>
+          : (
+            <ol className="space-y-1 text-sm">
+              {groups.slice(0, 15).map((g) => (
+                <li key={g.key} className="flex items-baseline justify-between gap-3" data-testid="spend-group">
+                  <span>{g.label} <span className="text-muted-foreground">({g.lines} line{g.lines === 1 ? "" : "s"})</span></span>
+                  <span className="tabular-nums"><CurrencyDisplay value={g.amount} /> · {g.sharePercent.toFixed(0)}%</span>
+                </li>
+              ))}
+              {groups.length > 15 && <li className="text-muted-foreground">and {groups.length - 15} more</li>}
+            </ol>
+          )}
+      </CardContent>
+    </Card>
   );
 }
 

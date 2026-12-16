@@ -221,3 +221,45 @@ export function deliveryPerformance(
     }))
     .sort((a, b) => a.onTimePercent - b.onTimePercent);
 }
+
+// ── PUR-009: spend by category and by product ───────────────────────────────
+
+export interface SpendLine {
+  status: string;
+  supplierName: string | null;
+  productId: string | null;
+  productName: string | null;
+  category: string | null;
+  description: string;
+  lineTotal: string | number;
+}
+
+export interface SpendGroup { key: string; label: string; lines: number; amount: string; sharePercent: number }
+
+/**
+ * Committed spend grouped by category or product, biggest first. Lines are
+ * ex tax (line_total), on orders past draft and not cancelled or rejected,
+ * which is the same set spendBySupplier counts.
+ *
+ * A line with no product is grouped by its description, and has no
+ * category: "Uncategorised" is said outright instead of being spread
+ * across the others, so the total still adds up.
+ */
+export function spendBreakdown(lines: SpendLine[], by: "category" | "product"): SpendGroup[] {
+  const counted = lines.filter((l) => !["DRAFT", "CANCELLED", "REJECTED"].includes(l.status));
+  const total = counted.reduce((acc, l) => acc.plus(toDecimal(l.lineTotal)), toDecimal(0));
+  const grouped = new Map<string, { label: string; lines: number; amount: ReturnType<typeof toDecimal> }>();
+  for (const l of counted) {
+    const [key, label] = by === "category"
+      ? [l.category ?? "", l.category ?? "Uncategorised"]
+      : [l.productId ?? `text:${l.description.trim().toLowerCase()}`, l.productName ?? l.description];
+    const prior = grouped.get(key);
+    grouped.set(key, { label, lines: (prior?.lines ?? 0) + 1, amount: (prior?.amount ?? toDecimal(0)).plus(toDecimal(l.lineTotal)) });
+  }
+  return [...grouped.entries()]
+    .map(([key, g]) => ({
+      key, label: g.label, lines: g.lines, amount: g.amount.toFixed(2),
+      sharePercent: total.gt(0) ? g.amount.dividedBy(total).times(100).toNumber() : 0,
+    }))
+    .sort((a, b) => toDecimal(b.amount).comparedTo(toDecimal(a.amount)) || a.label.localeCompare(b.label));
+}

@@ -3036,3 +3036,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The fill threshold (SCORECARD_FILL_PERCENT, 95%) is seeded through the registry and flags short delivery as a concern.
   - Proved: test 177, 6 checks. Scoring open orders turned it red. Test 51 now expects six thresholds. Also scorecard.spec.
   - No new table.
+- 2026-12-16 PUR-009 Spend analysis: done.
+  - The Analytics tab already showed spend by supplier. It now also shows committed spend by category or by product, ex tax, from the order lines, in decimal.
+  - It counts the same orders as the supplier view (past draft, not cancelled or rejected).
+  - A line with no product is grouped by its description, under "Uncategorised", so the total still adds up.
+  - Read through purchase_order_lines' own policy (Purchasing). No database change.
+  - Proved: procurement-analytics.test, 3 new tests; removing the status filter turned 2 red. Also spend.spec.
