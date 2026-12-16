@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INC-001 Pre-shift briefings: done`
 
-## [ ] INC-002 Comments and mentions
-- Priority: P2 | Size: M | Status: not started
+## [x] INC-002 Comments and mentions
+- Priority: P2 | Size: M | Status: done (record_comments awaiting yves's sign-off)
 - Depends on: notifications-tasks, identity-rbac
 - Acceptance: On recipes, POs, incidents
 - Tests: unit tests; RLS tests if a table is touched

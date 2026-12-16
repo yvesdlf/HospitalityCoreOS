@@ -3020,3 +3020,12 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - People with Handover write can write one. Every member of the venue reads it, and so does staff signed in to the portal (through My day, for the venue and their own outlet).
   - Proved: test 175, 9 checks, falsified three ways (no venue gate on My day, no outlet filter, no tenant check on the outlet). Also my-day.test (3) and briefings.spec (1).
   - Data model awaiting yves's sign-off.
+- 2026-12-16 INC-002 Comments and mentions: done (0253, 0254).
+  - A comment thread sits on recipes, purchase orders (from the Comments row action) and incidents.
+  - Anybody who can read the record reads the thread and can add to it: the record's own read policy decides, run as the caller.
+  - Comments are append-only.
+  - "@name" mentions a member by the part of their email before the @. A name that matches nobody is refused on screen, and the database refuses a non-member.
+  - Each person mentioned gets a notice. The notice's kind carries the record's section (Recipes, Purchasing, Hygiene, or People for an injury or illness), so it cannot be read by somebody who cannot read the record.
+  - Proved: test 176, 16 checks, falsified three ways (the visibility function as definer, no member check, a health mention filed under Hygiene). Also mentions.test (4) and comments.spec (1).
+  - Recipes are read by every member (tenant_read), so their comments are too. That is the existing rule and is not changed here.
+  - Data model awaiting yves's sign-off.

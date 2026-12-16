@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MediaUpload } from "@/components/shared/media-upload";
+import { CommentsThread } from "@/components/shared/comments-thread";
 import { AttachmentGallery } from "@/components/shared/attachment-gallery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -330,6 +331,7 @@ function IncidentDialog({ incident: i, people, canWrite, nameOf, onClose, onChan
               )}
             </div>
           )}
+          <CommentsThread entityType="INCIDENT" entityId={i.id} />
           {decisions.length > 0 && (
             <div>
               <h3 className="font-medium">Close-out</h3>
