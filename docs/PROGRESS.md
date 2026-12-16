@@ -2777,7 +2777,7 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Gaps:
     - Ingredients do not record saturates or sugars, so they are typed per label from a specification. Recording them on products and cascading them is a data-model change for yves's sign-off.
     - The UAE mandatory list and order follow secondary sources, not the GSO 2233 text itself.
-    - The Arabic names need checking by a native speaker before print.
+    - The Arabic names are generic translations, used as they are on yves's instruction (2026-12-16). A native speaker's review is still worth doing later; it no longer blocks printing.
     - Vitamins and minerals are not on either label.
 - 2026-12-15 INV-007 Valuation report: done.
   - Inventory has a new Valuation tab: stock at the end of any day, in the venue's own time zone, valued at the weighted average cost of what had been received by then. It has a CSV export.
