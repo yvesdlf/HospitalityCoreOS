@@ -61,8 +61,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PUR-007 Tax configuration: done`
 
-## [ ] PUR-008 AP aging and payment proposal
-- Priority: P2 | Size: M | Status: not started
+## [x] PUR-008 AP aging and payment proposal
+- Priority: P2 | Size: M | Status: done
 - Depends on: suppliers, inventory, identity-rbac
 - Acceptance: Aging buckets; weekly proposal
 - Tests: unit tests; RLS tests if a table is touched

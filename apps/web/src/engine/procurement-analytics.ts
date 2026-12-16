@@ -263,3 +263,47 @@ export function spendBreakdown(lines: SpendLine[], by: "category" | "product"): 
     }))
     .sort((a, b) => toDecimal(b.amount).comparedTo(toDecimal(a.amount)) || a.label.localeCompare(b.label));
 }
+
+// ── PUR-008: the weekly payment proposal ────────────────────────────────────
+
+export interface ProposalLine { id: string; supplierName: string; dueDate: string | null; totalAmount: string | number; status: string; reference?: string }
+export interface PaymentProposal {
+  runUntil: string;
+  bySupplier: { supplierName: string; invoices: ProposalLine[]; amount: string }[];
+  total: string;
+  /** Due in the window but not approved: shown so nobody wonders where they went. */
+  held: ProposalLine[];
+}
+
+/**
+ * What to pay in this week's run: invoices approved for payment that fall
+ * due on or before the run's horizon (the Sunday after next, so nothing
+ * falls due between two runs unpaid), overdue ones included. An invoice
+ * with no due date is due now: it cannot be scheduled, so it is not put off.
+ *
+ * Only APPROVED_FOR_PAYMENT is proposed. An invoice in exception, dispute
+ * or still matching is listed as held instead, because paying one is
+ * paying an argument before it is settled.
+ *
+ * A proposal, not a payment: nothing here moves money or changes a status.
+ */
+export function paymentProposal(invoices: ProposalLine[], today: string): PaymentProposal {
+  const d = new Date(`${today}T00:00:00Z`);
+  const toSunday = (7 - d.getUTCDay()) % 7;
+  const until = new Date(d.getTime() + (toSunday + 7) * 86_400_000).toISOString().slice(0, 10);
+  const inWindow = (i: ProposalLine) => !i.dueDate || i.dueDate <= until;
+  const pay = invoices.filter((i) => i.status === "APPROVED_FOR_PAYMENT" && inWindow(i));
+  const held = invoices.filter((i) => ["MATCHING", "EXCEPTION", "DISPUTED"].includes(i.status) && inWindow(i));
+  const groups = new Map<string, ProposalLine[]>();
+  for (const i of pay) groups.set(i.supplierName, [...(groups.get(i.supplierName) ?? []), i]);
+  const sum = (xs: ProposalLine[]) => xs.reduce((a, i) => a.plus(toDecimal(i.totalAmount)), toDecimal(0));
+  const byDue = (a: ProposalLine, b: ProposalLine) => (a.dueDate ?? "").localeCompare(b.dueDate ?? "");
+  return {
+    runUntil: until,
+    bySupplier: [...groups.entries()]
+      .map(([supplierName, xs]) => ({ supplierName, invoices: [...xs].sort(byDue), amount: sum(xs).toFixed(2) }))
+      .sort((a, b) => a.supplierName.localeCompare(b.supplierName)),
+    total: sum(pay).toFixed(2),
+    held: [...held].sort(byDue),
+  };
+}

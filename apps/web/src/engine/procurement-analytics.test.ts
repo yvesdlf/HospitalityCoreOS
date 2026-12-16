@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  spendBreakdown,
+  spendBreakdown, paymentProposal,
   spendBySupplier, invoiceAgeing, matchRate, approvalCycleTime, deliveryPerformance,
   type OrderSummary, type InvoiceSummary,
 } from "./procurement-analytics";
@@ -211,5 +211,35 @@ describe("spend by category and product (PUR-009)", () => {
     const g = spendBreakdown(lines, "category");
     expect(g.some((x) => x.amount === "999.00")).toBe(false);
     expect(g.reduce((n, x) => n + x.sharePercent, 0)).toBeCloseTo(100, 6);
+  });
+});
+
+describe("the weekly payment proposal (PUR-008)", () => {
+  const inv = (id: string, supplierName: string, dueDate: string | null, totalAmount: string, status = "APPROVED_FOR_PAYMENT") =>
+    ({ id, supplierName, dueDate, totalAmount, status });
+  // Wednesday 16 December 2026: the run covers up to Sunday 27 December.
+  const today = "2026-12-16";
+  const list = [
+    inv("a", "Fishmonger", "2026-12-01", "100.10"),
+    inv("b", "Fishmonger", "2026-12-27", "0.20"),
+    inv("c", "Greengrocer", "2026-12-28", "50.00"),
+    inv("d", "Greengrocer", null, "12.00"),
+    inv("e", "Butcher", "2026-12-20", "80.00", "DISPUTED"),
+    inv("f", "Butcher", "2026-12-20", "70.00", "PAID"),
+  ];
+  it("pays what is approved and due by the Sunday after next, overdue included", () => {
+    const p = paymentProposal(list, today);
+    expect(p.runUntil).toBe("2026-12-27");
+    expect(p.bySupplier.map((s) => [s.supplierName, s.amount, s.invoices.map((i) => i.id)]))
+      .toEqual([["Fishmonger", "100.30", ["a", "b"]], ["Greengrocer", "12.00", ["d"]]]);
+    expect(p.total).toBe("112.30");
+  });
+  it("lists a disputed invoice as held, never as proposed", () => {
+    const p = paymentProposal(list, today);
+    expect(p.held.map((i) => i.id)).toEqual(["e"]);
+    expect(p.bySupplier.some((s) => s.supplierName === "Butcher")).toBe(false);
+  });
+  it("on a Sunday still reaches the Sunday after", () => {
+    expect(paymentProposal([], "2026-12-20").runUntil).toBe("2026-12-27");
   });
 });

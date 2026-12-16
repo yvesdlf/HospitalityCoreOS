@@ -3042,3 +3042,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - A line with no product is grouped by its description, under "Uncategorised", so the total still adds up.
   - Read through purchase_order_lines' own policy (Purchasing). No database change.
   - Proved: procurement-analytics.test, 3 new tests; removing the status filter turned 2 red. Also spend.spec.
+- 2026-12-16 PUR-008 AP aging and payment proposal: done.
+  - The aging buckets were already on the Analytics tab. This adds a weekly payment proposal:
+    - invoices approved for payment that fall due by the Sunday after next, overdue ones included, grouped by supplier, in decimal;
+    - an invoice with no due date counts as due now;
+    - invoices in exception, dispute or still matching that fall in the same window are listed as held and never proposed.
+  - It is a proposal only: it moves no money and changes no status. No database change.
+  - Proved: procurement-analytics.test, 3 new tests; proposing everything unpaid turned 2 red. Also payment-proposal.spec.

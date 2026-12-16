@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useMemo, useState } from "react";
-import { spendBreakdown, type SpendLine } from "@/engine/procurement-analytics";
+import { paymentProposal, spendBreakdown, type SpendLine } from "@/engine/procurement-analytics";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PackageCheck, FileWarning, Wallet, TriangleAlert, Check,
   Receipt, ChartNoAxesCombined, FileSignature, Search,
@@ -1066,8 +1066,55 @@ export function AnalyticsTab({
           </div>
         </div>
       </div>
+      <PaymentProposalCard invoices={invoices} />
       <SpendBreakdownCard />
     </div>
+  );
+}
+
+/**
+ * PUR-008: this week's payment run, as a proposal. It moves no money and
+ * changes no status; whoever pays reads it and pays from the bank.
+ */
+function PaymentProposalCard({ invoices }: { invoices: SupplierInvoice[] }) {
+  const today = useToday();
+  const p = useMemo(() => paymentProposal(invoices.map((i) => ({
+    id: i.id, supplierName: i.supplierName ?? "Unknown supplier", dueDate: i.dueDate, totalAmount: i.totalAmount,
+    status: i.status, reference: i.invoiceNumber,
+  })), today), [invoices, today]);
+  const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "no due date");
+  return (
+    <Card data-testid="payment-proposal">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-medium">This week's payment proposal, to {day(p.runUntil)}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {p.bySupplier.length === 0 ? <p className="text-muted-foreground">Nothing approved falls due before then.</p> : (
+          <>
+            <ul className="space-y-2">
+              {p.bySupplier.map((s) => (
+                <li key={s.supplierName} data-testid="proposal-supplier">
+                  <div className="flex justify-between font-medium"><span>{s.supplierName}</span><CurrencyDisplay value={s.amount} /></div>
+                  <ul className="text-xs text-muted-foreground">
+                    {s.invoices.map((i) => <li key={i.id}>{i.reference ?? "Invoice"}, due {day(i.dueDate)}: <CurrencyDisplay value={i.totalAmount} /></li>)}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+            <div className="flex justify-between border-t pt-2 font-semibold"><span>To pay</span><CurrencyDisplay value={p.total} /></div>
+          </>
+        )}
+        {p.held.length > 0 && (
+          <div data-testid="proposal-held">
+            <p className="font-medium">Held, not proposed</p>
+            <ul className="text-xs text-muted-foreground">
+              {p.held.map((i) => <li key={i.id}>{i.supplierName}, {i.reference ?? "invoice"}, due {day(i.dueDate)}: {i.status === "DISPUTED" ? "disputed" : i.status === "EXCEPTION" ? "in exception" : "still matching"}</li>)}
+            </ul>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">A proposal only: nothing here pays an invoice or marks one paid.</p>
+      </CardContent>
+    </Card>
   );
 }
 
