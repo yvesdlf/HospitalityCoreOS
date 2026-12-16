@@ -3049,3 +3049,12 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - invoices in exception, dispute or still matching that fall in the same window are listed as held and never proposed.
   - It is a proposal only: it moves no money and changes no status. No database change.
   - Proved: procurement-analytics.test, 3 new tests; proposing everything unpaid turned 2 red. Also payment-proposal.spec.
+- 2026-12-16 PUR-006 RFQ and comparison grid: done.
+  - Requests, quotes, the comparison and awards were already there (0032). 0256 adds order_rfq_awards:
+    - one draft order per awarded supplier, at the quoted prices, numbered by the database;
+    - the tax rate is the one given, or the venue's default;
+    - it is security invoker, so Purchasing write and every order trigger apply, and the order still goes through approval;
+    - each award records its order. Once ordered, an award cannot be moved, changed or withdrawn.
+  - The comparison dialog has a "Raise draft orders from awards" button.
+  - Proved: test 178, 8 checks, falsified three ways (definer function, no guard trigger, no default rate). Also rfq-orders.spec.
+  - No new table. rfq_awards gains a guard trigger.

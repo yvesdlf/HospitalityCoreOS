@@ -1904,3 +1904,10 @@ export async function fetchSpendLines(): Promise<import("@/engine/procurement-an
     lineTotal: r.line_total ?? 0,
   }));
 }
+
+/** PUR-006: one draft order per awarded supplier, at the quoted prices (0256). */
+export async function orderRfqAwards(rfqId: string): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("order_rfq_awards", { p_rfq: rfqId });
+  if (error) fail("orderRfqAwards", error);
+  return Array.isArray(data) ? data.length : 0;
+}

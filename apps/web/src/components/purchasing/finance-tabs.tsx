@@ -1525,7 +1525,7 @@ function ContractPricesDialog({ contract, products, onClose }: {
 
 import { Gavel, Send as SendIcon } from "lucide-react";
 import {
-  fetchRfqComparison, createRfq, sendRfq, awardQuote,
+  fetchRfqComparison, createRfq, sendRfq, awardQuote, orderRfqAwards,
   type Rfq, type QuoteRow,
 } from "@/data/repository";
 
@@ -1888,6 +1888,22 @@ function CompareDialog({ rfq, onClose, onDone }: {
         )}
 
         <DialogFooter>
+          {rows.some((r) => r.awarded) && (
+            <PermissionGate>
+              <Button disabled={busy} onClick={async () => {
+                setBusy(true);
+                try {
+                  const n = await orderRfqAwards(rfq.id);
+                  toast.success(`${n} draft order${n === 1 ? "" : "s"} raised`, {
+                    description: "At the quoted prices. They go through approval like any other order.",
+                  });
+                  await onDone();
+                } catch (err) {
+                  toast.error("No orders raised", { description: err instanceof Error ? err.message : String(err) });
+                } finally { setBusy(false); }
+              }}>Raise draft orders from awards</Button>
+            </PermissionGate>
+          )}
           <Button variant="outline" onClick={onClose}>Close</Button>
         </DialogFooter>
       </DialogContent>
