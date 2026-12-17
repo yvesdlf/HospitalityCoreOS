@@ -59,8 +59,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `RCP-006 Duplicate and compare: done`
 
-## [ ] RCP-007 What-if scenarios
-- Priority: P2 | Size: M | Status: not started
+## [x] RCP-007 What-if scenarios
+- Priority: P2 | Size: M | Status: done
 - Depends on: products, sub-recipes, cost-engine
 - Acceptance: Price override or substitution without touching live recipe
 - Tests: unit tests; RLS tests if a table is touched
