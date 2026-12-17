@@ -2,9 +2,11 @@
 // PPL-006: the week's timesheets, signed off one person at a time
 // ---------------------------------------------------------------------------
 // Approving locks the week in the database (0257): no punch or correction
-// can then change the hours payroll reads. Revoking needs a reason. Nobody
-// signs or reopens their own; the database refuses it, and the message it
-// gives is shown as written.
+// can then change the hours payroll reads until the week is reopened. No
+// week is locked for good (yves's standing rule): the executive chef, or
+// the head of the person's department, reopens it with a reason, and the
+// reopening is stamped. Nobody signs or reopens their own. The database
+// decides all of this; its message is shown as written.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -48,7 +50,7 @@ export function TimesheetsCard({ weekStart, shifts, attendance, people, refreshK
     if (!orgId) return;
     let reason = "";
     if (what === "revoke") {
-      reason = window.prompt("Why is this week being reopened?")?.trim() ?? "";
+      reason = window.prompt("Why is this week being reopened? Reopening needs the executive chef or the head of the department.")?.trim() ?? "";
       if (!reason) return;
     }
     setBusy(employeeId);

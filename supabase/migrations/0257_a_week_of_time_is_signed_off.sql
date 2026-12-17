@@ -15,10 +15,16 @@
 --                 correction in it is still waiting for a decision.
 --   locked        while approved, a punch in that week cannot be added or
 --                 changed, and a correction cannot be raised or decided.
---   revoking      the standing rule (records editable with permission, and
---                 the change time-stamped): somebody with People write, not
---                 the person themselves, revokes it with a reason. The row
---                 stays, with who and when; a new approval can follow.
+--   reopening     yves's standing rule: no record is locked for good. An
+--                 approved week is reopened with the executive chef's
+--                 permission, read as DECISIONS 2026-12-15 reads it for
+--                 records of other departments: the head (or deputy) of the
+--                 person's department in department_approvers, or the
+--                 kitchen approver (kitchen_approver_ok, ADMIN/OWNER where
+--                 nobody is named) when that department has no head. Never
+--                 the person themselves. A reason is required, and the
+--                 approval row keeps who reopened it and when; once reopened
+--                 the hours can be corrected and the week approved again.
 --
 -- Data model change (timesheet_approvals): awaiting yves's sign-off.
 -- ---------------------------------------------------------------------------
@@ -55,6 +61,33 @@ as $$
        and a.week_start = (date_trunc('week', (p_at at time zone 'UTC')))::date);
 $$;
 revoke all on function public.timesheet_week_approved(uuid, timestamptz) from public, anon;
+
+-- Who may reopen an approved week. The departmental head is the reading of
+-- "executive chef" for staff outside the kitchen (DECISIONS 2026-12-15).
+create or replace function public.timesheet_reopen_ok(p_org uuid, p_employee uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  approver text;
+  deputy text;
+  me text := lower(coalesce(auth.jwt() ->> 'email', ''));
+begin
+  select lower(a.approver_email), lower(a.deputy_email) into approver, deputy
+    from public.employees e
+    join public.department_approvers a on a.department_id = e.department_id and a.org_id = e.org_id
+   where e.id = p_employee and e.org_id = p_org
+   limit 1;
+  if approver is not null then
+    return me <> '' and me in (approver, coalesce(deputy, ''));
+  end if;
+  return public.kitchen_approver_ok(p_org);
+end $$;
+revoke all on function public.timesheet_reopen_ok(uuid, uuid) from public, anon;
+grant execute on function public.timesheet_reopen_ok(uuid, uuid) to authenticated;
 
 create or replace function public.timesheet_approval_rules()
 returns trigger
@@ -109,6 +142,10 @@ begin
   end if;
   if auth.uid() is not null and subject = auth.uid() then
     raise exception 'nobody reopens their own timesheet' using errcode = '42501';
+  end if;
+  if not public.timesheet_reopen_ok(new.org_id, new.employee_id) then
+    raise exception 'reopening an approved week needs the executive chef or the head of that person''s department'
+      using errcode = '42501';
   end if;
   new.revoked_at := now();
   new.revoked_by_email := me;

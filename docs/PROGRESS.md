@@ -3080,10 +3080,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - while a punch in the week is open;
     - while a correction in the week waits for a decision.
   - Once approved, no punch can be added to or changed in that week, and no correction can be raised or decided against it.
-  - Revoking needs a reason and somebody other than the person. It is stamped with who and when, and the week can then be approved again. This follows the standing rule that a record can be edited with permission, time-stamped.
+  - No week is locked for good (yves's standing rule). Reopening needs the executive chef, or the head of the person's department where it has one (department_approvers, approver or deputy). It needs a reason, cannot be done by the person, and is stamped with who and when. The hours can then be corrected and the week approved again.
   - The Attendance tab has a Timesheets card showing rostered against worked hours with the difference, whatever blocks approval, "hours differ" when worked hours have moved since approval, and Approve week / Reopen.
   - Proved:
-    - test 179: 18 checks, falsified three ways (no lock trigger, self-approval allowed, open punches allowed);
+    - test 179: 21 checks, falsified four ways (no lock trigger, self-approval allowed, open punches allowed, reopening by anyone with People write);
     - timesheets.test: 4 tests, which went red when cancelled shifts were counted;
     - timesheets.spec.
   - Data model awaiting yves's sign-off.

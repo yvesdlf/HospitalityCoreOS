@@ -13,7 +13,13 @@ select (date_trunc('week', current_date) - interval '14 days')::date as wk \gset
 select set_config('t.wk', :'wk', false), set_config('t.t5', :'t5', false);
 select set_config('hcos.change_reason', 'T-179', true);
 update member_access set level = 'WRITE'
- where org_id = :'demo' and user_id = 'a0000000-0000-0000-0000-000000000004' and section_code = 'PEOPLE' and business_unit_id is null;
+ where org_id = :'demo' and user_id in ('a0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000003')
+   and section_code = 'PEOPLE' and business_unit_id is null;
+-- chef@ is the executive chef here; T-5 has no department, so the kitchen's approver decides.
+update employees set department_id = null where id = :'t5';
+insert into department_approvers (org_id, department_id, approver_email, deputy_email)
+select :'demo', d.id, 'chef@test.local', null from departments d where d.org_id = :'demo' and d.code = 'KITCHEN'
+on conflict (department_id) do update set approver_email = excluded.approver_email, deputy_email = null;
 
 -- Monday and Tuesday, 09:00 to 17:30 with a 30-minute break: 8 hours each.
 insert into time_entries (id, org_id, employee_id, clock_in_at, clock_out_at, break_minutes, source, note) values
@@ -75,9 +81,12 @@ select t.expect_refused($$update timesheet_approvals set revoked_reason = ' ' wh
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
 select t.expect_refused($$update timesheet_approvals set revoked_reason = 'I worked Wednesday' where employee_id = current_setting('t.t5')::uuid$$,
   'and is not done by the person themselves', 'their own timesheet');
+select t.act_as('a0000000-0000-0000-0000-000000000003', 'nobody@test.local');
+select t.expect_refused($$update timesheet_approvals set revoked_reason = 'Wednesday shift was missed off' where employee_id = current_setting('t.t5')::uuid$$,
+  'People write alone does not reopen it; that needs the executive chef', 'executive chef');
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.expect_rows($$update timesheet_approvals set revoked_reason = 'Wednesday shift was missed off' where employee_id = current_setting('t.t5')::uuid$$,
-  'somebody else revokes it, with a reason', 1);
+  'the executive chef reopens it, with a reason', 1);
 select t.expect_value($$select revoked_by_email || ' ' || (revoked_at is not null) from timesheet_approvals where employee_id = current_setting('t.t5')::uuid$$,
   'stamped with who and when', 'chef@test.local true');
 select t.expect_rows($$insert into time_entries (org_id, employee_id, clock_in_at, clock_out_at, source, note)
@@ -87,7 +96,26 @@ select t.expect_rows($$insert into time_entries (org_id, employee_id, clock_in_a
 select t.expect_refused($$update timesheet_approvals set revoked_reason = 'again' where employee_id = current_setting('t.t5')::uuid$$,
   'a revoked approval stays revoked; the week is approved again instead', 'approve the week again');
 
+select '── outside the kitchen, the department head decides ──────────────';
+reset role;
+-- Fixture only: moving somebody between departments is guarded, and that guard is not under test.
+set local session_replication_role = replica;
+update employees set department_id = (select id from departments where code = 'T-ENG' and org_id = :'demo') where id = :'t5';
+set local session_replication_role = origin;
+set local role authenticated;
+select t.expect_value($$select public.timesheet_reopen_ok((select id from organizations where name = 'Demo Kitchen'), current_setting('t.t5')::uuid)::text$$,
+  'the executive chef does not reopen another department''s week', 'false');
+select t.act_as('a0000000-0000-0000-0000-000000000003', 'boss@test.local');
+select t.expect_value($$select public.timesheet_reopen_ok((select id from organizations where name = 'Demo Kitchen'), current_setting('t.t5')::uuid)::text$$,
+  'that department''s head does', 'true');
+
 select '── who reads it ──────────────────────────────────────────────────';
+reset role;
+set local session_replication_role = replica;
+update member_access set level = 'NONE'
+ where user_id = 'a0000000-0000-0000-0000-000000000003' and section_code = 'PEOPLE';
+set local session_replication_role = origin;
+set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000003', 'nobody@test.local');
 select t.expect_value($$select count(*)::text from timesheet_approvals$$,
   'somebody without People reads none', '0');
