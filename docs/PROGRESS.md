@@ -3097,3 +3097,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - over contracted hours.
   - Skills and certificates are refused in the database rather than warned about: a job role's required_certifications, and rostering somebody on leave (0026, proved in supabase/tests/05_people.sql).
   - Nothing was changed.
+- 2026-12-17 Daily log moved to the editable-with-permission rule (0258), the first record type moved after batch yields.
+  - A submitted log can be reopened with reopen_daily_log(log, reason). It needs:
+    - Daily log write;
+    - the executive chef or deputy (kitchen_approver_ok, ADMIN/OWNER where nobody is named);
+    - a reason.
+  - daily_log_reopenings keeps who, when, why and the version reopened. Nobody can write to it except through the function, and nobody can rewrite it.
+  - The log goes back to DRAFT and is submitted again as before. A direct status change without a reopening on record is still refused.
+  - Addenda stay. Data pulls stay append-only.
+  - The log page has a Reopen button. The submit dialog no longer says "nothing can be changed, including by you".
+  - Proved: test 180, 13 checks, falsified two ways (no ledger check in enforce_daily_log; no approver check). Tests 133–135 and 171 are unchanged and pass. daily-log.spec shows the refusal for a non-approver.
+  - Data model awaiting yves's sign-off.
+  - Next to move over: production batches, stock movements, HACCP records, counts.

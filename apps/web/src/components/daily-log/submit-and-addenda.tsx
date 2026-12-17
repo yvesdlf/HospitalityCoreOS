@@ -5,10 +5,14 @@
 // way to say more is an addendum, signed and timed by the database, shown
 // beneath the log so a reader sees what was written on the night and what
 // was added later, never one rewritten as the other.
+//
+// Nothing is locked for good (yves's standing rule, 0258): the executive chef
+// can reopen a submitted log with a reason. The reopening is kept with who
+// and when, and the log goes back to a draft to be submitted again.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useState } from "react";
-import { Lock, Send } from "lucide-react";
+import { Lock, LockOpen, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -17,8 +21,9 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import {
-  addDailyLogAddendum, fetchDailyLogAddenda, shareDailyLog, submitDailyLog, type DailyLogAddendum,
+  addDailyLogAddendum, fetchDailyLogAddenda, reopenDailyLog, shareDailyLog, submitDailyLog, type DailyLogAddendum,
 } from "@/data/daily-log";
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -47,8 +52,8 @@ export function SubmitLogButton({ logId, onSubmitted }: { logId: string; onSubmi
           <DialogHeader>
             <DialogTitle>Submit the day's log?</DialogTitle>
             <DialogDescription>
-              Once submitted, nothing in it can be changed, including by you. Anything you
-              need to add or correct afterwards goes in an addendum with your name and the time.
+              Once submitted, it is locked. Anything you need to add or correct afterwards goes in an
+              addendum with your name and the time. Only the executive chef can reopen it.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -144,6 +149,52 @@ export function ShareLogButton({ logId }: { logId: string }) {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button onClick={() => void share()} disabled={busy}>Share</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/**
+ * Offered to everyone who can write the log, because whether the caller is
+ * the executive chef is the database's question; a refusal says so.
+ */
+export function ReopenLogButton({ logId, onReopened }: { logId: string; onReopened: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function reopen() {
+    setBusy(true);
+    try {
+      await reopenDailyLog(logId, reason);
+      setOpen(false);
+      setReason("");
+      toast.success("Log reopened", { description: "It is a draft again. Submit it when it is right." });
+      await onReopened();
+    } catch (err) {
+      toast.error("The log was not reopened", { description: errorText(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}><LockOpen className="mr-1 size-4" aria-hidden="true" />Reopen</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reopen the submitted log?</DialogTitle>
+            <DialogDescription>
+              Only the executive chef or their deputy can do this. The reason, your name and the time
+              are kept with the log, and it goes back to a draft to be submitted again.
+            </DialogDescription>
+          </DialogHeader>
+          <Input aria-label="Why it is being reopened" value={reason} onChange={(e) => setReason(e.target.value)}
+            placeholder="For example: the fryer note named the wrong fryer" />
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={() => void reopen()} disabled={busy || !reason.trim()}>Reopen the log</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

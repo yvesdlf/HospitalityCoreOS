@@ -175,6 +175,12 @@ export async function submitDailyLog(id: string): Promise<void> {
   if (error) fail("submitDailyLog", error);
 }
 
+/** Reopen a submitted log (0258). The database decides who may: the executive chef or deputy. */
+export async function reopenDailyLog(id: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("reopen_daily_log", { p_log: id, p_reason: reason });
+  if (error) fail("reopenDailyLog", error);
+}
+
 export interface DailyLogAddendum {
   id: string;
   body: string;

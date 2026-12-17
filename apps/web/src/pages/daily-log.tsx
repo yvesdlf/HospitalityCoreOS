@@ -30,7 +30,7 @@ import {
 } from "@/data/daily-log";
 import { EventsCard } from "@/components/daily-log/events-card";
 import { FiguresCard } from "@/components/daily-log/figures-card";
-import { AddendaCard, ShareLogButton, SubmitLogButton } from "@/components/daily-log/submit-and-addenda";
+import { AddendaCard, ReopenLogButton, ShareLogButton, SubmitLogButton } from "@/components/daily-log/submit-and-addenda";
 import { useCanWrite } from "@/components/shared/permission-gate";
 import { fetchHandovers, type HandoverRow } from "@/data/operations";
 import { fetchBusinessUnits } from "@/data/purchasing";
@@ -156,6 +156,7 @@ export function DailyLogPage() {
                   <StatusChip tone={locked ? "success" : "neutral"}>{locked ? "Submitted" : "Draft"}</StatusChip>
                   {editable && <SubmitLogButton logId={day.log.id} onSubmitted={load} />}
                   {locked && canWrite && <ShareLogButton logId={day.log.id} />}
+                  {locked && canWrite && <ReopenLogButton logId={day.log.id} onReopened={load} />}
                   <Button size="sm" variant="ghost" render={<Link to={`/daily-log/print?date=${onDate}`} />}>
                     <Printer className="mr-1 size-4" aria-hidden="true" />Print or PDF
                   </Button>
