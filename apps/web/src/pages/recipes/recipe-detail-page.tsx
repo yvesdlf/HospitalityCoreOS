@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
+import { RecordDocuments } from "@/components/shared/record-documents";
+import { useCanWriteSection } from "@/stores/access-store";
 import { venue } from "@/lib/venue";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { CommentsThread } from "@/components/shared/comments-thread";
@@ -73,6 +75,7 @@ import type { Collection } from "@ccos/shared";
 
 function RecipeDetailForm() {
   const { id } = useParams();
+  const canWriteRecipeDocs = useCanWriteSection("RECIPES");
   const navigate = useNavigate();
   const getById = useRecipeStore((s) => s.getById);
   const getProduct = useProductStore((s) => s.getById);
@@ -546,6 +549,7 @@ function RecipeDetailForm() {
           <AllergenReviewNotice reviews={allergenReviews} />
           {!isNew && id && <StatusHistory recipeId={id} />}
           {!isNew && id && <CommentsThread entityType="RECIPE" entityId={id} />}
+          {!isNew && id && <RecordDocuments parentType="RECIPE" parentId={id} canWrite={canWriteRecipeDocs} />}
           {!isNew && id && existing && (
             <VersionCompare entity="recipes" entityId={id} extra={(from, to, latest) => (
               <RestoreVersionButton from={from} to={to} latest={latest} onRestore={(v) => {

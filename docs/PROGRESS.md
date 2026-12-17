@@ -3136,3 +3136,20 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - usda-import.test: 6 tests. Writing missing nutrients as zero turned one red.
     - usda-import.spec checks that only the ticked match is written, and with exactly the figures the food had.
   - Data model (four product columns) awaiting yves's sign-off.
+- 2026-12-17 DOC-001 Document storage and links, and DOC-002 Access control by entity: done (0261, 0262).
+  - Documents (certificate, specification, contract, insurance, method, other) are filed on a supplier, a product or a recipe.
+    - Files go in a private "documents" bucket, 25 MB, PDF, images, Word or text. Links are signed per request.
+    - A row needs its file uploaded first, at <org>/<parent type>/<parent id>/.
+    - Nothing is deleted; a renewal is filed beside the old one.
+  - Visibility follows the parent:
+    - the read policy is an EXISTS on the parent table run as the caller, so a document is seen by exactly whoever sees the record;
+    - the file's storage policy asks whether the caller can see the documents row;
+    - filing needs write on the parent's section (Suppliers, or Recipes for products and recipes) at the parent's venue.
+  - Changing a filed document's title, kind or expiry needs the executive chef, per yves's standing rule, and is stamped with who and when.
+  - Expiry alerts: chase_record_document_expiries() runs daily at 06:25. As for asset papers, a document is told at 90, 30 and 7 days unless a later one of the same kind on the same record outlasts it. The notice is filed under Suppliers or Recipes.
+  - A "Filed documents" panel is on the supplier profile, the product's "Barcodes and documents" tab, and the recipe page.
+  - Proved: test 183, 18 checks, falsified three ways (read policy open; storage read open; no approver check on changes). Also record-documents.spec, and supplier-profile.spec still passes.
+  - Gaps:
+    - No virus scan (see DECISIONS).
+    - The supplier's older certificate register (supplier_certificates, no file) still sits beside the new panel. Linking the two is a follow-up.
+  - Data model awaiting yves's sign-off.

@@ -2,16 +2,16 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] DOC-001 Document storage and links
-- Priority: P2 | Size: L | Status: not started
+## [x] DOC-001 Document storage and links
+- Priority: P2 | Size: L | Status: done (documents table awaiting yves's sign-off; no virus scan, see DECISIONS)
 - Depends on: identity-rbac
 - Acceptance: Upload, link, preview, expiry alerts
 - Tests: unit tests; RLS tests if a table is touched
 - Security: state impact in the PR
 - PROGRESS line: `DOC-001 Document storage and links: done`
 
-## [ ] DOC-002 Access control by entity
-- Priority: P2 | Size: M | Status: not started
+## [x] DOC-002 Access control by entity
+- Priority: P2 | Size: M | Status: done
 - Depends on: identity-rbac
 - Acceptance: Visibility follows parent; tests
 - Tests: unit tests; RLS tests if a table is touched
