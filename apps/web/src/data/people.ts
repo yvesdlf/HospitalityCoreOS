@@ -1270,3 +1270,38 @@ export async function fetchLabourCost(
     cost: r.cost === null || r.cost === undefined ? null : String(r.cost),
   }));
 }
+
+// ── PPL-006: timesheet approval (0257) ──────────────────────────────────────
+
+import type { TimesheetApproval } from "@/engine/timesheets";
+
+export async function fetchTimesheetApprovals(weekStart: string): Promise<TimesheetApproval[]> {
+  const { data, error } = await requireSupabase().from("timesheet_approvals")
+    .select("employee_id, week_start, hours, approved_by_email, approved_at, revoked_at").eq("week_start", weekStart);
+  if (error) fail("fetchTimesheetApprovals", error);
+  return ((data ?? []) as any[]).map((r) => ({
+    employeeId: r.employee_id, weekStart: r.week_start, hours: r.hours === null ? null : Number(r.hours),
+    approvedByEmail: r.approved_by_email ?? null, approvedAt: r.approved_at, revokedAt: r.revoked_at ?? null,
+  }));
+}
+
+/** People with a correction still waiting in the week, so the screen can say why a week is not ready. */
+export async function fetchPendingCorrectionPeople(fromIso: string, toIso: string): Promise<Set<string>> {
+  const { data, error } = await requireSupabase().from("time_corrections")
+    .select("status, time_entries!inner(employee_id, clock_in_at)")
+    .eq("status", "REQUESTED").gte("time_entries.clock_in_at", fromIso).lt("time_entries.clock_in_at", toIso);
+  if (error) fail("fetchPendingCorrectionPeople", error);
+  return new Set(((data ?? []) as any[]).map((r) => r.time_entries?.employee_id).filter(Boolean));
+}
+
+export async function approveTimesheet(orgId: string, employeeId: string, weekStart: string): Promise<void> {
+  const { error } = await requireSupabase().from("timesheet_approvals")
+    .insert({ org_id: orgId, employee_id: employeeId, week_start: weekStart });
+  if (error) fail("approveTimesheet", error);
+}
+
+export async function revokeTimesheet(employeeId: string, weekStart: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().from("timesheet_approvals")
+    .update({ revoked_reason: reason }).eq("employee_id", employeeId).eq("week_start", weekStart).is("revoked_at", null);
+  if (error) fail("revokeTimesheet", error);
+}

@@ -13,6 +13,7 @@
 // has no business reaching a colleague's bank account by widening a select.
 // ---------------------------------------------------------------------------
 
+import { TimesheetsCard } from "@/components/people/timesheets-card";
 import { venueToday } from "@/lib/today";
 import { useEffect, useMemo, useState } from "react";
 import { Users, CalendarDays, BadgeCheck, Plus, Check, X, TriangleAlert,
@@ -158,6 +159,13 @@ export function PeoplePage() {
    * shifts for thirty people is tens of thousands of rows and nobody looks at
    * more than one week.
    */
+  // The week's Monday as a date, the way loadWeek works it out.
+  const mondayOf = (when: Date) => {
+    const m = new Date(Date.UTC(when.getUTCFullYear(), when.getUTCMonth(), when.getUTCDate()));
+    m.setUTCDate(m.getUTCDate() - ((m.getUTCDay() + 6) % 7));
+    return m.toISOString().slice(0, 10);
+  };
+
   async function loadWeek(when: Date) {
     if (!isSupabaseConfigured) return;
     const monday = new Date(Date.UTC(when.getUTCFullYear(), when.getUTCMonth(), when.getUTCDate()));
@@ -331,6 +339,10 @@ export function PeoplePage() {
           <AttendanceTab shifts={shifts} attendance={attendance}
             employees={employees} openEntries={openEntries}
             onDone={() => loadWeek(weekOf)} />
+          <div className="mt-4">
+            <TimesheetsCard weekStart={mondayOf(weekOf)} shifts={shifts} attendance={attendance} refreshKey={attendance}
+              people={employees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` }))} />
+          </div>
         </TabsContent>
 
         <TabsContent value="team" className="mt-4">

@@ -3073,3 +3073,17 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The macro bar now splits by energy, not by grams. By grams it drew a buttery sauce as mostly carbohydrate.
   - Proved: nutrition-breakdown.test, 4 tests; a wrong protein factor turned it red. Also nutrition-analysis.spec, and nutrition-label.spec still passes.
   - No database change.
+- 2026-12-17 PPL-006 Timesheet approval: done (0257).
+  - A week (Monday to Sunday, by the UTC date of the clock-in, as payroll reads it) is approved per person. The approval keeps the hours it approved.
+  - Approving needs People write, and is refused:
+    - for the person whose time it is;
+    - while a punch in the week is open;
+    - while a correction in the week waits for a decision.
+  - Once approved, no punch can be added to or changed in that week, and no correction can be raised or decided against it.
+  - Revoking needs a reason and somebody other than the person. It is stamped with who and when, and the week can then be approved again. This follows the standing rule that a record can be edited with permission, time-stamped.
+  - The Attendance tab has a Timesheets card showing rostered against worked hours with the difference, whatever blocks approval, "hours differ" when worked hours have moved since approval, and Approve week / Reopen.
+  - Proved:
+    - test 179: 18 checks, falsified three ways (no lock trigger, self-approval allowed, open punches allowed);
+    - timesheets.test: 4 tests, which went red when cancelled shifts were counted;
+    - timesheets.spec.
+  - Data model awaiting yves's sign-off.
