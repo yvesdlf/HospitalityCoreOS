@@ -11,6 +11,7 @@
 // different order of problem from a missed chemical stock take.
 // ---------------------------------------------------------------------------
 
+import { CorrectRecordButton } from "@/components/hygiene/correct-record-dialog";
 import { ComplianceReport } from "@/components/hygiene/compliance-report";
 import { useEffect, useMemo, useState } from "react";
 import { useAuthStore } from "@/stores/auth-store";
@@ -278,6 +279,7 @@ export function HygienePage() {
                               </Button>
                             </PermissionGate>
                           )}
+                          <PermissionGate><CorrectRecordButton record={r} onDone={load} /></PermissionGate>
                         </TableCell>
                       </TableRow>
                     );

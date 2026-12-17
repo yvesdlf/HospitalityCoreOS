@@ -3109,3 +3109,19 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved: test 180, 13 checks, falsified two ways (no ledger check in enforce_daily_log; no approver check). Tests 133–135 and 171 are unchanged and pass. daily-log.spec shows the refusal for a non-approver.
   - Data model awaiting yves's sign-off.
   - Next to move over: production batches, stock movements, HACCP records, counts.
+- 2026-12-17 Food-safety (HACCP) records moved to the editable-with-permission rule (0259).
+  - correct_haccp_record(record, values, corrective action, reason) needs:
+    - Hygiene write;
+    - the executive chef or deputy;
+    - a reason.
+  - haccp_record_changes keeps:
+    - the old and new readings, and the old corrective action;
+    - whether it was a breach, and who had verified it;
+    - who changed it, when and why.
+    Nobody can write it except through the function.
+  - The record keeps what was checked, when and by whom. It loses its countersignature, and somebody other than the recorder must verify it again.
+  - The breach is decided again from the corrected reading. Requests and notices already raised stay.
+  - A plain edit is refused as before (0184), and recording a new check is still the first answer to a wrong check.
+  - The Records table has a Correct button.
+  - Proved: test 181, 14 checks, falsified two ways (ledger check bypassed; approver check removed). Tests 121 and 168 still pass. haccp-correct.spec checks that a number is sent as a number.
+  - Data model awaiting yves's sign-off.

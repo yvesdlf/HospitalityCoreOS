@@ -432,6 +432,8 @@ export interface HaccpRecord {
   verifiedByEmail: string | null;
   /** Stamped by the database from the sheet when the record is a breach. */
   severity: HaccpSeverity | null;
+  /** The readings as recorded, keyed by the form's field labels. */
+  values: Record<string, unknown>;
 }
 
 export async function fetchHaccpRecords(): Promise<HaccpRecord[]> {
@@ -447,7 +449,21 @@ export async function fetchHaccpRecords(): Promise<HaccpRecord[]> {
     completedByEmail: r.completed_by_email,
     verifiedByEmail: r.verified_by_email ?? null,
     severity: r.severity ?? null,
+    values: (r.values && typeof r.values === "object") ? r.values : {},
   }));
+}
+
+/**
+ * Correct a reading (0259). The database decides who may (the executive chef
+ * or deputy), keeps the old reading in haccp_record_changes, and drops the
+ * countersignature, which was of the old reading.
+ */
+export async function correctHaccpRecord(id: string, values: Record<string, unknown>,
+  correctiveAction: string | null, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("correct_haccp_record", {
+    p_record: id, p_values: values, p_corrective_action: correctiveAction, p_reason: reason,
+  });
+  if (error) fail("correctHaccpRecord", error);
 }
 
 // ── Breach routing (HAC-006, 0189) ──────────────────────────────────────────
