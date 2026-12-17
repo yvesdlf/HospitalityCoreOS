@@ -3087,3 +3087,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - timesheets.test: 4 tests, which went red when cancelled shifts were counted;
     - timesheets.spec.
   - Data model awaiting yves's sign-off.
+- 2026-12-17 PPL-003 Roster rule checks: ticked. It had been built earlier and never ticked.
+  - The rota tab already runs checkSchedule (engine/scheduling.ts, 24 tests) and shows these warnings, with the 2003/88/EC articles named:
+    - overlapping shifts;
+    - short daily rest (11 h);
+    - no break past 6 h;
+    - no 24 h weekly rest;
+    - over 48 h a week;
+    - over contracted hours.
+  - Skills and certificates are refused in the database rather than warned about: a job role's required_certifications, and rostering somebody on leave (0026, proved in supabase/tests/05_people.sql).
+  - Nothing was changed.
