@@ -44,8 +44,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `NUT-005 USDA import: done`
 
-## [ ] NUT-006 Analysis dashboard
-- Priority: P2 | Size: M | Status: not started
+## [x] NUT-006 Analysis dashboard
+- Priority: P2 | Size: M | Status: done
 - Depends on: products, recipes
 - Acceptance: Contribution by ingredient and macro split
 - Tests: unit tests; RLS tests if a table is touched

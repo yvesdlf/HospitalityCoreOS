@@ -111,7 +111,7 @@ export function calculateKcal(
 // what was stored drifted apart silently.
 
 /** Minimal shapes needed to resolve a line — avoids importing the full types. */
-interface NutritionSources {
+export interface NutritionSources {
   getProduct: (id: string) => { nutrition?: NutritionPer100g } | undefined;
   getSubRecipe: (id: string) => { nutritionPer100g?: NutritionPer100g } | undefined;
 }

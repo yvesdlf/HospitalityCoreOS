@@ -1,3 +1,4 @@
+import { nutritionBreakdown } from "@/engine/nutrition-breakdown";
 import { useMemo } from "react";
 import type { IngredientLine } from "@ccos/shared";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -72,11 +73,24 @@ export function NutritionPanel({
     [lines, getProduct, getSubRecipe],
   );
 
-  const totalMacroG = nutrition.fatG + nutrition.carbsG + nutrition.proteinG;
-  const fatPct = totalMacroG > 0 ? (nutrition.fatG / totalMacroG) * 100 : 0;
-  const carbsPct = totalMacroG > 0 ? (nutrition.carbsG / totalMacroG) * 100 : 0;
-  const proteinPct =
-    totalMacroG > 0 ? (nutrition.proteinG / totalMacroG) * 100 : 0;
+  /*
+   * NUT-006: the bar is energy, not grams. It used to split by weight, which
+   * drew a buttery sauce as mostly carbohydrate: a gram of fat carries more
+   * than twice the energy of a gram of either of the others.
+   */
+  const breakdown = useMemo(
+    () => nutritionBreakdown(
+      lines.map((l) => ({
+        ...l,
+        name: (l.productId ? getProduct(l.productId)?.name : l.subRecipeId ? getSubRecipe(l.subRecipeId)?.name : null) ?? "Ingredient",
+      })),
+      { getProduct, getSubRecipe },
+    ),
+    [lines, getProduct, getSubRecipe],
+  );
+  const fatPct = breakdown.split?.fatPercent ?? 0;
+  const carbsPct = breakdown.split?.carbsPercent ?? 0;
+  const proteinPct = breakdown.split?.proteinPercent ?? 0;
 
   return (
     <Card size="sm">
@@ -149,7 +163,30 @@ export function NutritionPanel({
               </div>
             </div>
 
-            <NutritionTable
+{breakdown.split && (
+              <p className="text-xs text-muted-foreground" data-testid="energy-split">
+                Energy from fat {fatPct.toFixed(0)}%, carbohydrate {carbsPct.toFixed(0)}%, protein {proteinPct.toFixed(0)}%
+                {" "}(at 9, 4 and 4 kcal a gram; fibre and alcohol are not recorded).
+              </p>
+            )}
+
+            <details className="text-sm" data-testid="nutrition-by-ingredient">
+              <summary className="cursor-pointer text-xs font-medium">Energy by ingredient</summary>
+              <ol className="mt-1 space-y-0.5 text-xs">
+                {breakdown.ingredients.map((r, k) => (
+                  <li key={k} className="flex justify-between gap-2">
+                    <span>{r.name}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {r.state === "no-data" ? "no nutrition data"
+                        : r.state === "no-weight" ? "no weight to read"
+                        : `${Math.round(r.kcal)} kcal · ${r.sharePercent!.toFixed(0)}%`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+
+                        <NutritionTable
               perPortion={per100g ? null : withSalt(nutrition)}
               per100g={
                 per100g

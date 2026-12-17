@@ -3066,3 +3066,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - It uses the same cost-engine functions as the recipe card, so "now" always equals the card.
   - Proved: recipe-what-if.test, 6 tests; costing a substitute with the original line's trim turned it red. Also recipe-what-if.spec, which checks that no save request is made.
   - No database change.
+- 2026-12-17 NUT-006 Analysis dashboard: done.
+  - The recipe's nutrition panel now shows:
+    - energy by ingredient, biggest share first, from the same per-line derivation as the totals. A line with no nutrition data, or no weight to read, is listed as such with no share;
+    - energy from fat, carbohydrate and protein at 9, 4 and 4 kcal a gram (the 1169/2011 Annex XIV factors).
+  - The macro bar now splits by energy, not by grams. By grams it drew a buttery sauce as mostly carbohydrate.
+  - Proved: nutrition-breakdown.test, 4 tests; a wrong protein factor turned it red. Also nutrition-analysis.spec, and nutrition-label.spec still passes.
+  - No database change.
