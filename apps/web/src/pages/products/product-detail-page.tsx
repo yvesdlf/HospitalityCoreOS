@@ -1026,6 +1026,15 @@ function ProductDetailForm() {
           <Card>
             <CardHeader>
               <CardTitle>Nutrition per 100 g</CardTitle>
+              {existing?.nutritionSource && (
+                <p className="text-xs text-muted-foreground" data-testid="nutrition-source">
+                  {existing.nutritionSource === "USDA"
+                    ? `From USDA FoodData Central, food ${existing.nutritionSourceRef}: a generic food, not this product's label.`
+                    : "Typed in by hand."}
+                  {existing.nutritionSourcedAt && ` ${new Date(existing.nutritionSourcedAt).toLocaleDateString()}.`}
+                  {existing.nutritionSource === "USDA" && " Changing a figure marks it as typed by hand."}
+                </p>
+              )}
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-3">

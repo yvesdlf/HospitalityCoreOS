@@ -36,8 +36,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `NUT-004 Claims validation: done`
 
-## [ ] NUT-005 USDA import
-- Priority: P2 | Size: M | Status: not started
+## [x] NUT-005 USDA import
+- Priority: P2 | Size: M | Status: done (product nutrition source columns awaiting yves's sign-off)
 - Depends on: products, recipes
 - Acceptance: Match and import with source flag
 - Tests: unit tests; RLS tests if a table is touched

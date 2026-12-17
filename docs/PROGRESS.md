@@ -3125,3 +3125,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The Records table has a Correct button.
   - Proved: test 181, 14 checks, falsified two ways (ledger check bypassed; approver check removed). Tests 121 and 168 still pass. haccp-correct.spec checks that a number is sent as a number.
   - Data model awaiting yves's sign-off.
+- 2026-12-17 NUT-005 USDA import: done (0260).
+  - Products, "Nutrition from USDA" reads FoodData Central's JSON in the browser. That covers bulk SR Legacy, Foundation, Survey and Branded downloads, a single food's download, or a search result. Nothing is sent anywhere.
+  - Nutrients are read by FDC nutrient number. Energy falls back from 208 to the Atwater figures, then to kJ / 4.184. Vitamin A RAE is converted from µg to mg.
+  - Each product is matched by name and shown with what would change. A weak match, or one where a number in the name differs ("prep 002" against "prep 001"), is shown and left unticked. Any line can be pointed at another food.
+  - Nutrients the food does not list are left as they are, never zeroed. Allergens are never touched.
+  - Source flag: products.nutrition_source (MANUAL/USDA), with the FDC id, who and when. A trigger decides it whenever a figure changes, so typing a figure by hand turns USDA into MANUAL, and relabelling without changing a figure does nothing. The product's Nutrition tab says where its figures came from.
+  - Proved:
+    - test 182: 16 checks. Keeping a carried USDA flag turned two red.
+    - usda-import.test: 6 tests. Writing missing nutrients as zero turned one red.
+    - usda-import.spec checks that only the ticked match is written, and with exactly the figures the food had.
+  - Data model (four product columns) awaiting yves's sign-off.

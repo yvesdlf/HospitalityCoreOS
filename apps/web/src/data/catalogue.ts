@@ -780,3 +780,33 @@ export async function removeProductSupplier(linkId: string): Promise<void> {
     .from("product_suppliers").delete().eq("id", linkId);
   if (error) fail("removeProductSupplier", error);
 }
+
+// ── NUT-005: nutrition from USDA FoodData Central (0260) ────────────────────
+
+const NUTRIENT_COLUMN: Record<string, string> = {
+  kcal: "kcal", fatG: "fat_g", carbsG: "carbs_g", proteinG: "protein_g", sodiumMg: "sodium_mg",
+  vitAMg: "vit_a_mg", vitCMg: "vit_c_mg", calciumMg: "calcium_mg", ironMg: "iron_mg",
+};
+
+/**
+ * Write each product's USDA figures, only the nutrients the food had, with the
+ * FDC id. The database stamps who and when, and marks the figures MANUAL again
+ * the next time anybody types one (0260). One product failing does not stop
+ * the rest; each failure is returned with its reason.
+ */
+export async function importUsdaNutrition(
+  lines: { productId: string; fdcId: string; values: Record<string, number> }[],
+): Promise<{ written: string[]; failed: { productId: string; reason: string }[] }> {
+  const db = requireSupabase();
+  const written: string[] = [];
+  const failed: { productId: string; reason: string }[] = [];
+  for (const l of lines) {
+    const row: Record<string, unknown> = { nutrition_source: "USDA", nutrition_source_ref: l.fdcId };
+    for (const [k, v] of Object.entries(l.values)) if (NUTRIENT_COLUMN[k]) row[NUTRIENT_COLUMN[k]] = v;
+    const { data, error } = await db.from("products").update(row).eq("id", l.productId).select("id");
+    if (error) failed.push({ productId: l.productId, reason: error.message });
+    else if ((data ?? []).length === 0) failed.push({ productId: l.productId, reason: "not written: no edit access to this product" });
+    else written.push(l.productId);
+  }
+  return { written, failed };
+}

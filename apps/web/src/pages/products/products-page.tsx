@@ -45,6 +45,7 @@ import {
   useTableDensity,
 } from "@/components/shared/table-density";
 import { PriceImportDialog } from "@/components/products/price-import-dialog";
+import { UsdaImportDialog } from "@/components/products/usda-import-dialog";
 import { WorkbookImportDialog } from "@/components/products/workbook-import-dialog";
 import { toCsv, downloadCsv, datedFilename } from "@/lib/csv";
 import { printHtml } from "@/lib/print";
@@ -244,6 +245,7 @@ export function ProductsPage() {
         </Button>
         <PermissionGate fallbackLabel="View only">
           <PriceImportDialog />
+          <UsdaImportDialog />
           <WorkbookImportDialog panelSlot={importSlot} />
           <Button nativeButton={false} render={<Link to="/products/new" />}>
             <Plus className="mr-1 size-4" />
