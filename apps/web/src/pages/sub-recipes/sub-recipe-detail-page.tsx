@@ -95,6 +95,8 @@ function SubRecipeDetailForm() {
   const [batchYieldQty, setBatchYieldQty] = useState(
     existing?.batchYield.qty ?? 1000,
   );
+  // Blank keeps the venue's default (SRF-005).
+  const [shelfLife, setShelfLife] = useState(existing?.shelfLifeDays?.toString() ?? "");
   const [batchYieldUnit, setBatchYieldUnit] = useState(
     existing?.batchYield.unit ?? "g",
   );
@@ -185,6 +187,7 @@ function SubRecipeDetailForm() {
       status,
       ingredientLines: lines,
       batchYield: { qty: batchYieldQty, unit: batchYieldUnit },
+      shelfLifeDays: shelfLife.trim() === "" ? null : Math.max(1, Math.round(Number(shelfLife)) || 1),
       totalCost: totalCost.toFixed(2),
       costPerUnit: costPerUnit.toFixed(5),
       wastePercent,
@@ -349,6 +352,19 @@ function SubRecipeDetailForm() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="shelf-life">Keeps for (days)</Label>
+              <Input
+                id="shelf-life"
+                type="number"
+                min={1}
+                step={1}
+                placeholder="Venue default"
+                value={shelfLife}
+                onChange={(e) => setShelfLife(e.target.value)}
+                className="w-28"
+              />
             </div>
             <div className="space-y-1">
               <Label htmlFor="waste-percent">Waste %</Label>

@@ -581,13 +581,17 @@ export async function createPurchaseOrder(input: {
   requisitionId: string | null;
   businessUnitId: string | null;
   expectedOn: string | null;
-  taxPercent: number;
+  /** Whether the prices below were typed including tax (PUR-007). */
+  pricesIncludeTax: boolean;
   lines: {
     productId: string | null;
     description: string | null;
     quantity: number;
     unit: string;
+    /** As typed: net, or gross when pricesIncludeTax. */
     unitPrice: string;
+    /** Per line: food and cleaning chemicals are not taxed alike. */
+    taxPercent: number;
   }[];
 }): Promise<void> {
   const db = requireSupabase();
@@ -615,9 +619,11 @@ export async function createPurchaseOrder(input: {
       description: l.description,
       quantity: l.quantity,
       unit: l.unit,
-      unit_price: l.unitPrice,
-      tax_percent: input.taxPercent,
-      line_total: Number(l.unitPrice) * l.quantity,
+      // The database derives the net unit price and the line total from
+      // these (0209); a total sent from here was multiplied in floating point.
+      entered_price: l.unitPrice,
+      entered_incl_tax: input.pricesIncludeTax,
+      tax_percent: l.taxPercent,
       line_number: i + 1,
     })),
   );

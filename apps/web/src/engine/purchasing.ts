@@ -284,3 +284,32 @@ export function statusFromReceipts(
   if (anything) return "PARTIALLY_RECEIVED";
   return current === "ORDERED" ? "ORDERED" : current;
 }
+
+// ── Tax on an order line (PUR-007) ──────────────────────────────────────────
+
+/**
+ * What a line costs, net and gross, from a price typed with or without tax.
+ *
+ * The same arithmetic as purchase_order_line_price() in 0209, so the dialog's
+ * preview and the stored order cannot disagree: net unit price rounded to five
+ * places, line total from the net price.
+ */
+export function lineTax(
+  enteredPrice: string | number,
+  quantity: string | number,
+  taxPercent: string | number,
+  inclusive: boolean,
+): { unitNet: string; net: string; tax: string; gross: string } {
+  const rate = toDecimal(taxPercent).dividedBy(100);
+  const unitNet = inclusive
+    ? toDecimal(enteredPrice).dividedBy(rate.plus(1)).toDecimalPlaces(5)
+    : toDecimal(enteredPrice);
+  const net = unitNet.times(quantity).toDecimalPlaces(5);
+  const tax = net.times(rate);
+  return {
+    unitNet: unitNet.toString(),
+    net: net.toFixed(2),
+    tax: tax.toFixed(2),
+    gross: net.plus(tax).toFixed(2),
+  };
+}

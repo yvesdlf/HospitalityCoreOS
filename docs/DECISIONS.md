@@ -242,6 +242,9 @@ Sign in with Apple:
 ## 2026-12-14 PLT-009: no error-tracking provider chosen on yves's behalf
 Crash reports stay in the browser (console and the last five, scrubbed) until yves picks a provider. Sending them to Sentry or a similar service makes that service a processor of venue data under GDPR Art 28, and it costs money, so it is not a choice to make for him. Correlation IDs needed no such choice and are in place.
 
+## 2026-12-14 PUR-005: a minimum order is counted in packs (decided on yves's behalf)
+product_suppliers.minimum_order_qty never said what it was counted in. It is now read as packs, because that is how suppliers usually state it ("minimum two cases"), and the supplier dialog's label says "(packs)". No data moved: the demo sets no minimums.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.

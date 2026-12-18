@@ -37,7 +37,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `PUR-004 Three-way match: done`
 - Evidence (audit 2026-12-07, ported code): engine/invoice-matching.ts used by finance-tabs.tsx; invoice-matching.test.ts (price within abs/pct tolerance, invoiced > ordered, > received, none received, duplicate, header vs lines); matching_tolerances seeded (04 test).
 
-## [ ] PUR-005 Auto-reorder drafts
+## [x] PUR-005 Auto-reorder drafts
 - Priority: P1 | Size: M | Status: not started
 - Depends on: suppliers, inventory, identity-rbac
 - Acceptance: Par and reorder point; MOQ and pack size respected
@@ -53,7 +53,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PUR-006 RFQ and comparison grid: done`
 
-## [ ] PUR-007 Tax configuration
+## [x] PUR-007 Tax configuration
 - Priority: P1 | Size: M | Status: not started
 - Depends on: suppliers, inventory, identity-rbac
 - Acceptance: PPN or VAT per line; inclusive and exclusive entry
