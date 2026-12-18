@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SUP-004 Price comparison view: done`
 
-## [ ] SUP-005 Scorecard
-- Priority: P2 | Size: M | Status: not started
+## [x] SUP-005 Scorecard
+- Priority: P2 | Size: M | Status: done
 - Depends on: products
 - Acceptance: On-time, fill rate, variance, rejection
 - Tests: unit tests; RLS tests if a table is touched

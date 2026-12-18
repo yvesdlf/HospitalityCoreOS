@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  spendBreakdown, paymentProposal,
   spendBySupplier, invoiceAgeing, matchRate, approvalCycleTime, deliveryPerformance,
   type OrderSummary, type InvoiceSummary,
 } from "./procurement-analytics";
@@ -185,5 +186,60 @@ describe("invoice against contract", () => {
       invoiceTotal: "7000000",
     });
     expect(ex.some((e) => e.kind === "PRICE_ABOVE_CONTRACT")).toBe(false);
+  });
+});
+
+describe("spend by category and product (PUR-009)", () => {
+  const line = (o: Partial<import("./procurement-analytics").SpendLine>) => ({
+    status: "ORDERED", supplierName: "A", productId: null, productName: null, category: null, description: "x", lineTotal: "0", ...o,
+  });
+  const lines = [
+    line({ productId: "p1", productName: "Lemons", category: "Produce", lineTotal: "120.10" }),
+    line({ productId: "p1", productName: "Lemons", category: "Produce", lineTotal: "0.20" }),
+    line({ productId: "p2", productName: "Sea bass", category: "Fish", lineTotal: "176.00" }),
+    line({ description: "Delivery charge", lineTotal: "15.00" }),
+    line({ productId: "p3", productName: "Turbot", category: "Fish", lineTotal: "999", status: "CANCELLED" }),
+  ];
+  it("groups by category, biggest first, in decimal", () => {
+    expect(spendBreakdown(lines, "category").map((g) => [g.label, g.amount, g.lines]))
+      .toEqual([["Fish", "176.00", 1], ["Produce", "120.30", 2], ["Uncategorised", "15.00", 1]]);
+  });
+  it("groups by product, a line without one by its description", () => {
+    expect(spendBreakdown(lines, "product").map((g) => g.label)).toEqual(["Sea bass", "Lemons", "Delivery charge"]);
+  });
+  it("leaves out cancelled orders, and the shares add up to the whole", () => {
+    const g = spendBreakdown(lines, "category");
+    expect(g.some((x) => x.amount === "999.00")).toBe(false);
+    expect(g.reduce((n, x) => n + x.sharePercent, 0)).toBeCloseTo(100, 6);
+  });
+});
+
+describe("the weekly payment proposal (PUR-008)", () => {
+  const inv = (id: string, supplierName: string, dueDate: string | null, totalAmount: string, status = "APPROVED_FOR_PAYMENT") =>
+    ({ id, supplierName, dueDate, totalAmount, status });
+  // Wednesday 16 December 2026: the run covers up to Sunday 27 December.
+  const today = "2026-12-16";
+  const list = [
+    inv("a", "Fishmonger", "2026-12-01", "100.10"),
+    inv("b", "Fishmonger", "2026-12-27", "0.20"),
+    inv("c", "Greengrocer", "2026-12-28", "50.00"),
+    inv("d", "Greengrocer", null, "12.00"),
+    inv("e", "Butcher", "2026-12-20", "80.00", "DISPUTED"),
+    inv("f", "Butcher", "2026-12-20", "70.00", "PAID"),
+  ];
+  it("pays what is approved and due by the Sunday after next, overdue included", () => {
+    const p = paymentProposal(list, today);
+    expect(p.runUntil).toBe("2026-12-27");
+    expect(p.bySupplier.map((s) => [s.supplierName, s.amount, s.invoices.map((i) => i.id)]))
+      .toEqual([["Fishmonger", "100.30", ["a", "b"]], ["Greengrocer", "12.00", ["d"]]]);
+    expect(p.total).toBe("112.30");
+  });
+  it("lists a disputed invoice as held, never as proposed", () => {
+    const p = paymentProposal(list, today);
+    expect(p.held.map((i) => i.id)).toEqual(["e"]);
+    expect(p.bySupplier.some((s) => s.supplierName === "Butcher")).toBe(false);
+  });
+  it("on a Sunday still reaches the Sunday after", () => {
+    expect(paymentProposal([], "2026-12-20").runUntil).toBe("2026-12-27");
   });
 });

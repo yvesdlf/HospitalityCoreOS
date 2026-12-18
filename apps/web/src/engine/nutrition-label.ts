@@ -141,7 +141,8 @@ const SPECS: Record<LabelFormat, FormatSpec> = {
   // guide (Annex 3). The mandatory list and its order follow the same seven
   // as the EU, which secondary sources give for GSO 2233; the standard's own
   // text has not been read here (see docs/PROGRESS.md). The Arabic names are
-  // to be checked by a native speaker before anything is printed.
+  // standard generic translations, used as they are on yves's instruction
+  // (2026-12-16) until a native speaker reviews them; see docs/DECISIONS.md.
   UAE_GSO_2233: {
     title: "Nutrition facts / الحقائق التغذوية",
     percentHeading: "% DV*",

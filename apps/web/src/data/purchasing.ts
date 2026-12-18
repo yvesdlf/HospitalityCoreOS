@@ -1884,3 +1884,30 @@ export async function fetchPriceHistory(): Promise<PriceHistoryRow[]> {
     movedPercent: r.moved_percent === null ? null : Number(r.moved_percent),
   }));
 }
+
+// PUR-009: every order line with its product's category, for the spend
+// breakdown. Read as purchase_order_lines is (Purchasing); the engine groups.
+export async function fetchSpendLines(): Promise<import("@/engine/procurement-analytics").SpendLine[]> {
+  const rows = await fetchAllPages<any>(
+    (from, to) => requireSupabase().from("purchase_order_lines")
+      .select("description, line_total, product_id, products(name, category), purchase_orders!inner(status, suppliers(name))")
+      .order("id").range(from, to),
+    "fetchSpendLines",
+  );
+  return rows.map((r) => ({
+    status: r.purchase_orders?.status ?? "DRAFT",
+    supplierName: r.purchase_orders?.suppliers?.name ?? null,
+    productId: r.product_id ?? null,
+    productName: r.products?.name ?? null,
+    category: r.products?.category ?? null,
+    description: r.description ?? "",
+    lineTotal: r.line_total ?? 0,
+  }));
+}
+
+/** PUR-006: one draft order per awarded supplier, at the quoted prices (0256). */
+export async function orderRfqAwards(rfqId: string): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("order_rfq_awards", { p_rfq: rfqId });
+  if (error) fail("orderRfqAwards", error);
+  return Array.isArray(data) ? data.length : 0;
+}

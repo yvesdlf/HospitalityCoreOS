@@ -37,6 +37,13 @@ export interface SupplierScore {
   creditNotes: number | null;
   paperworkFlagged: boolean | null;
 
+  /** 0255: lines of finished orders, and how many came short. */
+  fillLinesScored: number | null;
+  linesShort: number | null;
+  fillPercent: number | null;
+  fillFlagged: boolean | null;
+  linesAtAnotherPrice: number | null;
+
   concerns: number;
   thinEvidence: boolean;
   componentsMeasured: number;
@@ -77,6 +84,11 @@ export async function fetchSupplierScorecard(): Promise<SupplierScore[]> {
     arguedPercent: num(r.argued_percent),
     creditNotes: num(r.credit_notes),
     paperworkFlagged: bool(r.paperwork_flagged),
+    fillLinesScored: num(r.fill_lines_scored),
+    linesShort: num(r.lines_short),
+    fillPercent: num(r.fill_percent),
+    fillFlagged: bool(r.fill_flagged),
+    linesAtAnotherPrice: num(r.lines_at_another_price),
     concerns: Number(r.concerns ?? 0),
     thinEvidence: Boolean(r.thin_evidence),
     componentsMeasured: Number(r.components_measured ?? 0),

@@ -2777,7 +2777,7 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Gaps:
     - Ingredients do not record saturates or sugars, so they are typed per label from a specification. Recording them on products and cascading them is a data-model change for yves's sign-off.
     - The UAE mandatory list and order follow secondary sources, not the GSO 2233 text itself.
-    - The Arabic names need checking by a native speaker before print.
+    - The Arabic names are generic translations, used as they are on yves's instruction (2026-12-16). A native speaker's review is still worth doing later; it no longer blocks printing.
     - Vitamins and minerals are not on either label.
 - 2026-12-15 INV-007 Valuation report: done.
   - Inventory has a new Valuation tab: stock at the end of any day, in the venue's own time zone, valued at the weighted average cost of what had been received by then. It has a CSV export.
@@ -3029,3 +3029,32 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Proved: test 176, 16 checks, falsified three ways (the visibility function as definer, no member check, a health mention filed under Hygiene). Also mentions.test (4) and comments.spec (1).
   - Recipes are read by every member (tenant_read), so their comments are too. That is the existing rule and is not changed here.
   - Data model awaiting yves's sign-off.
+- 2026-12-16 SUP-005 Scorecard: done.
+  - The 0110 scorecard already covered on time, rejection, price moves and invoices in argument. 0255 adds:
+    - fill rate: of the lines on RECEIVED or CLOSED orders, how many came in full. It is counted by line, not quantity, and orders still being delivered are not scored;
+    - price variance: lines booked in at a price other than the order's.
+  - The fill threshold (SCORECARD_FILL_PERCENT, 95%) is seeded through the registry and flags short delivery as a concern.
+  - Proved: test 177, 6 checks. Scoring open orders turned it red. Test 51 now expects six thresholds. Also scorecard.spec.
+  - No new table.
+- 2026-12-16 PUR-009 Spend analysis: done.
+  - The Analytics tab already showed spend by supplier. It now also shows committed spend by category or by product, ex tax, from the order lines, in decimal.
+  - It counts the same orders as the supplier view (past draft, not cancelled or rejected).
+  - A line with no product is grouped by its description, under "Uncategorised", so the total still adds up.
+  - Read through purchase_order_lines' own policy (Purchasing). No database change.
+  - Proved: procurement-analytics.test, 3 new tests; removing the status filter turned 2 red. Also spend.spec.
+- 2026-12-16 PUR-008 AP aging and payment proposal: done.
+  - The aging buckets were already on the Analytics tab. This adds a weekly payment proposal:
+    - invoices approved for payment that fall due by the Sunday after next, overdue ones included, grouped by supplier, in decimal;
+    - an invoice with no due date counts as due now;
+    - invoices in exception, dispute or still matching that fall in the same window are listed as held and never proposed.
+  - It is a proposal only: it moves no money and changes no status. No database change.
+  - Proved: procurement-analytics.test, 3 new tests; proposing everything unpaid turned 2 red. Also payment-proposal.spec.
+- 2026-12-16 PUR-006 RFQ and comparison grid: done.
+  - Requests, quotes, the comparison and awards were already there (0032). 0256 adds order_rfq_awards:
+    - one draft order per awarded supplier, at the quoted prices, numbered by the database;
+    - the tax rate is the one given, or the venue's default;
+    - it is security invoker, so Purchasing write and every order trigger apply, and the order still goes through approval;
+    - each award records its order. Once ordered, an award cannot be moved, changed or withdrawn.
+  - The comparison dialog has a "Raise draft orders from awards" button.
+  - Proved: test 178, 8 checks, falsified three ways (definer function, no guard trigger, no default rate). Also rfq-orders.spec.
+  - No new table. rfq_awards gains a guard trigger.

@@ -95,6 +95,7 @@ export function ScorecardPanel() {
           <TableRow>
             <TableHead>Supplier</TableHead>
             <TableHead>Late</TableHead>
+            <TableHead>Lines short</TableHead>
             <TableHead>Rejected on arrival</TableHead>
             <TableHead>Invoices in argument</TableHead>
             <TableHead>Prices</TableHead>
@@ -127,6 +128,19 @@ export function ScorecardPanel() {
                   <span className="mt-1 block text-sm text-muted-foreground">
                     worst was {r.worstDaysLate} day
                     {r.worstDaysLate === 1 ? "" : "s"} over
+                  </span>
+                )}
+              </TableCell>
+
+              <TableCell>
+                {r.fillLinesScored === null ? (
+                  <span className="text-sm text-muted-foreground">no finished orders</span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <span className="tabular-nums">
+                      {r.linesShort} of {r.fillLinesScored}
+                    </span>
+                    {r.fillFlagged && <StatusChip tone="warning">short</StatusChip>}
                   </span>
                 )}
               </TableCell>
@@ -167,7 +181,12 @@ export function ScorecardPanel() {
               </TableCell>
 
               <TableCell>
-                {r.priceChanges === null || r.priceChanges === 0 ? (
+{r.linesAtAnotherPrice !== null && r.linesAtAnotherPrice > 0 && (
+                  <span className="mb-1 block text-sm" data-testid="price-variance">
+                    {r.linesAtAnotherPrice} line{r.linesAtAnotherPrice === 1 ? "" : "s"} booked at another price
+                  </span>
+                )}
+                                {r.priceChanges === null || r.priceChanges === 0 ? (
                   <span className="text-sm text-muted-foreground">unchanged</span>
                 ) : (
                   <span className="tabular-nums">
