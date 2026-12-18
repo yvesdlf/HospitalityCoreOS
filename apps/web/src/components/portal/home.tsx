@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { RotaNotices } from "@/components/portal/rota-notices";
-import { KioskPinForm } from "@/components/portal/kiosk-pin";
+import { KioskPinNote } from "@/components/portal/kiosk-pin";
 import { leaveBalances, headlineBalance } from "@/engine/leave-balance";
 import { useT, useLocaleStore } from "@/stores/locale-store";
 import type { LeaveType } from "@/engine/people";
@@ -397,7 +397,7 @@ export function PortalHome(p: HomeProps) {
 
           <Card>
             <CardContent className="pt-4">
-              <KioskPinForm employeeId={p.profile.employeeId} />
+              <KioskPinNote />
             </CardContent>
           </Card>
           <Card>

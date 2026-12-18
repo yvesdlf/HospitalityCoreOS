@@ -41,7 +41,7 @@ export function KioskCard({ people }: { people: { id: string; name: string }[] }
       <CardHeader className="pb-2"><CardTitle className="text-base">Clock-in kiosk</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-muted-foreground">
-          Open <a className="underline" href="/kiosk">/kiosk</a> on the tablet, signed in as a manager. Staff punch with their employee number and PIN.
+          Open <a className="underline" href="/kiosk">/kiosk</a> on the tablet, signed in as a manager. Staff punch with their employee number and the PIN HR gives them once onboarding is done; they cannot set their own.
           {" "}{withPin} of {people.length} have a PIN.
         </p>
         {locked.length > 0 && (
