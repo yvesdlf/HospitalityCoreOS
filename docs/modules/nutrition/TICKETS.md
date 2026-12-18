@@ -20,8 +20,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `NUT-002 Panel display and RDA: done`
 
-## [ ] NUT-003 Label formats
-- Priority: P1 | Size: L | Status: not started
+## [x] NUT-003 Label formats
+- Priority: P1 | Size: L | Status: done (EU and UAE; rounding proved per rule; saturates and sugars are typed per label until ingredients record them; UAE mandatory list and Arabic wording to be checked)
 - Depends on: products, recipes
 - Acceptance: UAE and EU first; rounding tests per regulation
 - Tests: unit tests; RLS tests if a table is touched
