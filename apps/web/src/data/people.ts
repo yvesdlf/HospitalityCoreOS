@@ -1305,3 +1305,57 @@ export async function revokeTimesheet(employeeId: string, weekStart: string, rea
     .update({ revoked_reason: reason }).eq("employee_id", employeeId).eq("week_start", weekStart).is("revoked_at", null);
   if (error) fail("revokeTimesheet", error);
 }
+
+// ── Time corrections (0114, 0264) ───────────────────────────────────────────
+
+export interface WeekPunch { id: string; employeeId: string; clockInAt: string; clockOutAt: string | null; breakMinutes: number }
+export interface TimeCorrection {
+  id: string; timeEntryId: string; employeeId: string | null; clockInAt: string | null;
+  correctedClockInAt: string | null; correctedClockOutAt: string | null; correctedBreakMinutes: number | null;
+  reason: string; status: "REQUESTED" | "APPROVED" | "REJECTED";
+  requestedByEmail: string | null; decidedByEmail: string | null; decidedAt: string | null; decisionNote: string | null;
+}
+
+export async function fetchWeekPunches(fromIso: string, toIso: string): Promise<WeekPunch[]> {
+  const { data, error } = await requireSupabase().from("time_entries")
+    .select("id, employee_id, clock_in_at, clock_out_at, break_minutes")
+    .gte("clock_in_at", fromIso).lt("clock_in_at", toIso).order("clock_in_at");
+  if (error) fail("fetchWeekPunches", error);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: r.id, employeeId: r.employee_id, clockInAt: r.clock_in_at, clockOutAt: r.clock_out_at ?? null, breakMinutes: r.break_minutes ?? 0,
+  }));
+}
+
+export async function fetchWeekCorrections(fromIso: string, toIso: string): Promise<TimeCorrection[]> {
+  const { data, error } = await requireSupabase().from("time_corrections")
+    .select("*, time_entries!inner(employee_id, clock_in_at)")
+    .gte("time_entries.clock_in_at", fromIso).lt("time_entries.clock_in_at", toIso)
+    .order("created_at", { ascending: false });
+  if (error) fail("fetchWeekCorrections", error);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: r.id, timeEntryId: r.time_entry_id, employeeId: r.time_entries?.employee_id ?? null, clockInAt: r.time_entries?.clock_in_at ?? null,
+    correctedClockInAt: r.corrected_clock_in_at ?? null, correctedClockOutAt: r.corrected_clock_out_at ?? null,
+    correctedBreakMinutes: r.corrected_break_minutes ?? null, reason: r.reason, status: r.status,
+    requestedByEmail: r.requested_by_email ?? null, decidedByEmail: r.decided_by_email ?? null,
+    decidedAt: r.decided_at ?? null, decisionNote: r.decision_note ?? null,
+  }));
+}
+
+/** Ask for a correction. Who asked is the database's to record (0264). */
+export async function requestTimeCorrection(orgId: string, input: {
+  timeEntryId: string; clockInAt: string | null; clockOutAt: string | null; breakMinutes: number | null; reason: string;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("time_corrections").insert({
+    org_id: orgId, time_entry_id: input.timeEntryId, corrected_clock_in_at: input.clockInAt,
+    corrected_clock_out_at: input.clockOutAt, corrected_break_minutes: input.breakMinutes, reason: input.reason,
+  });
+  if (error) fail("requestTimeCorrection", error);
+}
+
+/** Decide one. The database asks for the executive chef or head of department and stamps who and when. */
+export async function decideTimeCorrection(id: string, status: "APPROVED" | "REJECTED", note: string | null): Promise<void> {
+  const { data, error } = await requireSupabase().from("time_corrections")
+    .update({ status, decision_note: note }).eq("id", id).select("id");
+  if (error) fail("decideTimeCorrection", error);
+  if ((data ?? []).length === 0) throw new Error("Not decided: you cannot see this correction.");
+}

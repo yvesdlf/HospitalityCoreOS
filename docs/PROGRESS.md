@@ -3153,3 +3153,31 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - No virus scan (see DECISIONS).
     - The supplier's older certificate register (supplier_certificates, no file) still sits beside the new panel. Linking the two is a follow-up.
   - Data model awaiting yves's sign-off.
+- 2026-12-18 Stock movements moved to the editable-with-permission rule (0263).
+  - correct_stock_movement(movement, quantity, unit cost, reason) needs:
+    - Inventory write;
+    - the executive chef or deputy;
+    - a reason.
+  - It keeps the movement's direction. Zero means it did not happen.
+  - stock_movement_changes keeps the old and new quantity and cost, who, when and why.
+  - The append-only trigger lets the update through only when that change is on record, and only quantity and cost move. There is still no update grant on stock_movements.
+  - A new movement is still the ordinary correction, and how a count posts.
+  - Inventory > History has a Correct action.
+  - Proved: test 184, 14 checks, falsified two ways (trigger branch opened; approver check removed). Twelve existing stock tests still pass, and movement-correct.spec passes.
+  - Data model awaiting yves's sign-off.
+- 2026-12-18 Time punches: corrections follow the editable-with-permission rule (0264).
+  - Deciding a time correction now needs the executive chef, or the head or deputy of the person's department (timesheet_reopen_ok, as for reopening a week). Before, anybody who could write at the venue could decide one.
+  - Who asked and who decided are taken from the session, not from the row sent. Before, a decision could be filed under any name, the defect 0054 fixed elsewhere. The decision time is the database's.
+  - A decision stays made. A further change is a new correction.
+  - There had been no screen for corrections at all. The Attendance tab now has "Corrections to punches": pick a punch, ask for a corrected clock-in, clock-out or break with a reason, then Approve or Reject.
+  - Proved:
+    - test 185: 10 checks, falsified three ways (no approver check; trusting sent names; a decision changeable);
+    - test 55 now asks and decides in two steps, as two people. Before, one insert claimed both names.
+    - time-corrections.spec.
+- 2026-12-18 Stock counts: an approved count is reopened by the executive chef, and a posted count is final (0265).
+  - Defect found and fixed: the count's status trigger guarded the way into APPROVED and POSTED but not the way out. Anybody with Inventory write could set a POSTED count back to COUNTING, take it through again and post it a second time, writing every difference into stock twice. An APPROVED count could also be set back without a word.
+  - Now POSTED and CANCELLED are final. A posted count's figures are corrected through its stock movements (0263).
+  - APPROVED goes back to COUNTING only through reopen_stocktake. That needs the executive chef and a reason, and writes stocktake_reopenings (who, when, why, who had approved it). The sign-off is cleared, so the count is approved again by two people.
+  - The count screen has Reopen beside Post to stock.
+  - Proved: test 186, 13 checks, falsified two ways (exits unguarded; approver check removed). Tests 33, 34, 37, 38, 39, 104, 155 and 156 still pass, and count-reopen.spec passes.
+  - stocktake_reopenings awaits yves's sign-off.

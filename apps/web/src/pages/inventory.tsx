@@ -72,6 +72,7 @@ import {
 import {
   fetchStockLevels,
   fetchMovements,
+  correctMovement,
   recordMovements,
   fetchSuppliers,
   fetchWasteReasons,
@@ -313,7 +314,7 @@ export function InventoryPage() {
         </TabsContent>
 
         <TabsContent value="history" className="mt-4">
-          <MovementHistory movements={movements} lines={lines} />
+          <MovementHistory movements={movements} lines={lines} onChanged={load} />
         </TabsContent>
 
         <TabsContent value="places" className="mt-4">
@@ -1047,21 +1048,43 @@ function CountSheet({
 function MovementHistory({
   movements,
   lines,
+  onChanged,
 }: {
   movements: StockMovement[];
   lines: StockLine[];
+  onChanged?: () => void | Promise<void>;
 }) {
   const names = useMemo(
     () => new Map(lines.map((l) => [l.product.id, l.product.name])),
     [lines],
   );
 
+  // A prompt rather than a dialog: two figures and a reason. Who may is the
+  // database's question (0263), and its refusal is shown as written.
+  async function correct(m: StockMovement) {
+    const qty = window.prompt(`Correct quantity (${m.unit}). It keeps its direction; 0 means it did not happen. Needs the executive chef.`, String(m.quantity));
+    if (qty === null) return;
+    const n = Number(qty);
+    if (!Number.isFinite(n)) { toast.error("That is not a number"); return; }
+    const cost = window.prompt("Unit cost (leave as it is to keep it)", m.unitCost ?? "");
+    if (cost === null) return;
+    const reason = window.prompt("Why is it being corrected?")?.trim() ?? "";
+    if (!reason) return;
+    try {
+      await correctMovement(m.id, n, cost.trim() || null, reason);
+      toast.success("Movement corrected", { description: "The old figure is kept with your name and the time." });
+      await onChanged?.();
+    } catch (err) {
+      toast.error("Not corrected", { description: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
   if (movements.length === 0) {
     return (
       <EmptyState icon={Warehouse} title="Nothing recorded yet">
-        Movements appear here as stock is received, counted or wasted. Nothing is
-        ever edited — a correction is another movement, which is what keeps “why is
-        this four kilos short” answerable a week later.
+        Movements appear here as stock is received, counted or wasted. A correction
+        is usually another movement. A figure typed wrong can be corrected by the
+        executive chef, and the old figure is kept beside the new one.
       </EmptyState>
     );
   }
@@ -1077,6 +1100,7 @@ function MovementHistory({
             <TableHead className="text-right">Quantity</TableHead>
             <TableHead>Reason</TableHead>
             <TableHead>By</TableHead>
+            <TableHead className="w-0" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -1102,6 +1126,11 @@ function MovementHistory({
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {m.actorEmail ?? "—"}
+              </TableCell>
+              <TableCell>
+                <PermissionGate>
+                  <Button size="sm" variant="ghost" onClick={() => void correct(m)}>Correct</Button>
+                </PermissionGate>
               </TableCell>
             </TableRow>
           ))}

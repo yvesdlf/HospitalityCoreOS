@@ -47,6 +47,13 @@ values ('b0000000-0000-4000-8000-000000550010', :'demo',
         (current_date - 5 + time '13:00') at time zone 'UTC',
         0, 'seed@test.local');
 
+-- chef@ decides the correction below, so chef@ is the kitchen's approver here:
+-- deciding a time correction needs that since 0264.
+insert into department_approvers (org_id, department_id, approver_email, deputy_email)
+select o.id, d.id, 'chef@test.local', null from organizations o join departments d on d.org_id = o.id and d.code = 'KITCHEN'
+ where o.name = 'Demo Kitchen'
+on conflict (department_id) do update set approver_email = excluded.approver_email, deputy_email = null;
+
 set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 
@@ -58,15 +65,18 @@ select t.expect_value($$
      and on_date = current_date - 5$$,
   'four hours on the clock', '4.000');
 
+-- Asked for by one person and decided by another: since 0264 both names
+-- come from the session, so this is two steps rather than one insert.
+select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
+insert into time_corrections (org_id, time_entry_id, corrected_clock_out_at, reason)
+values ((select id from organizations where name='Demo Kitchen'),
+        'b0000000-0000-4000-8000-000000550010',
+        (current_date - 5 + time '17:00') at time zone 'UTC',
+        'forgot to clock out at the end of the shift');
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.expect_rows($$
-  insert into time_corrections
-    (org_id, time_entry_id, corrected_clock_out_at, reason, status,
-     requested_by_email, decided_by_email, decided_at)
-  values ((select id from organizations where name='Demo Kitchen'),
-          'b0000000-0000-4000-8000-000000550010',
-          (current_date - 5 + time '17:00') at time zone 'UTC',
-          'forgot to clock out at the end of the shift', 'APPROVED',
-          'pat@test.local', 'gm@test.local', now())$$,
+  update time_corrections set status = 'APPROVED'
+   where time_entry_id = 'b0000000-0000-4000-8000-000000550010'$$,
   'the clock-out is corrected to five in the afternoon, and approved', 1);
 
 /*

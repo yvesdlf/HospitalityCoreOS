@@ -58,6 +58,18 @@ export async function fetchMovements(productId?: string): Promise<StockMovement[
   }));
 }
 
+/**
+ * Correct a movement's quantity or unit cost (0263). The database decides who
+ * may (the executive chef or deputy), keeps the old figures in
+ * stock_movement_changes, and refuses a change of direction.
+ */
+export async function correctMovement(id: string, quantity: number, unitCost: string | null, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("correct_stock_movement", {
+    p_movement: id, p_quantity: quantity, p_unit_cost: unitCost === null || unitCost === "" ? null : unitCost, p_reason: reason,
+  });
+  if (error) fail("correctMovement", error);
+}
+
 export interface NewMovement {
   productId: string;
   kind: MovementKind;
