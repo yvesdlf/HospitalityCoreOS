@@ -12,22 +12,26 @@ import { countLine, parseCounts, type Count } from "@/engine/dashboard-counts";
 import { fetchDashboardCounts } from "@/data/layouts";
 import { useAuthStore } from "@/stores/auth-store";
 
-let cached: { org: string; at: number; counts: Record<string, Count> } | null = null;
+// Keyed on the person as well as the venue: on a shared office machine the
+// next person to sign in must not see the last one's counts.
+let cached: { key: string; at: number; counts: Record<string, Count> } | null = null;
 
 function useCounts(): Record<string, Count> | null {
   const orgId = useAuthStore((s) => s.activeOrg?.id ?? null);
+  const userId = useAuthStore((s) => s.session?.user.id ?? null);
   const [counts, setCounts] = useState<Record<string, Count> | null>(null);
   useEffect(() => {
-    if (!orgId) return;
-    if (cached && cached.org === orgId && Date.now() - cached.at < 30_000) { setCounts(cached.counts); return; }
+    if (!orgId || !userId) return;
+    const key = `${userId}:${orgId}`;
+    if (cached && cached.key === key && Date.now() - cached.at < 30_000) { setCounts(cached.counts); return; }
     let live = true;
     void fetchDashboardCounts(orgId).then((raw) => {
       const c = parseCounts(raw);
-      cached = { org: orgId, at: Date.now(), counts: c };
+      cached = { key, at: Date.now(), counts: c };
       if (live) setCounts(c);
     }).catch(() => { if (live) setCounts(null); });
     return () => { live = false; };
-  }, [orgId]);
+  }, [orgId, userId]);
   return counts;
 }
 
