@@ -13,7 +13,12 @@ test("a price list's preview lists every dish it re-costs, before and after, wit
   // The catalogue loads after the page: "0 products" is the page before it.
   await expect(page.getByText(/^[1-9]\d* products$/)).toBeVisible({ timeout: 15_000 });
   let wrote = false;
-  page.on("request", (r) => { if (r.method() !== "GET" && /\/rest\/v1\/(rpc\/|products|recipe)/.test(r.url())) wrote = true; });
+  // Two RPCs are reads sent as POST (PostgREST calls every function that way)
+  // and fire whenever the session is checked; they write nothing.
+  const reads = /\/rpc\/(auth_default_org_id|my_mfa_requirement)\b/;
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && /\/rest\/v1\/(rpc\/|products|recipe)/.test(r.url()) && !reads.test(r.url())) wrote = true;
+  });
 
   await page.setInputFiles('input[aria-label="Supplier price list (CSV)"]', {
     name: "supplier-list.csv", mimeType: "text/csv",

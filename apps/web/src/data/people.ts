@@ -139,6 +139,8 @@ import type {
 export interface JobRole {
   id: string; title: string; businessUnitId: string | null;
   level: number; requiredCertifications: string[];
+  /** Whoever holds it on a published shift is told what cannot wait (NOT-001, 0211). */
+  isDutyManager: boolean;
 }
 
 export async function fetchJobRoles(): Promise<JobRole[]> {
@@ -148,7 +150,14 @@ export async function fetchJobRoles(): Promise<JobRole[]> {
   return (data ?? []).map((r: any) => ({
     id: r.id, title: r.title, businessUnitId: r.business_unit_id ?? null,
     level: r.level ?? 1, requiredCertifications: r.required_certifications ?? [],
+    isDutyManager: r.is_duty_manager === true,
   }));
+}
+
+export async function setJobRoleDutyManager(id: string, isDutyManager: boolean): Promise<void> {
+  const { error } = await requireSupabase()
+    .from("job_roles").update({ is_duty_manager: isDutyManager }).eq("id", id).select("id").single();
+  if (error) fail("setJobRoleDutyManager", error);
 }
 
 export async function fetchEmployees(): Promise<Employee[]> {

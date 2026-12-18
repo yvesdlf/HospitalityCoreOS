@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import { useAuthStore } from "@/stores/auth-store";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,11 @@ import { useRecipeStore } from "@/stores/recipe-store";
 import { useNow } from "@/lib/today";
 import { VenueLogo } from "@/components/shared/venue-logo";
 import { useLocaleStore } from "@/stores/locale-store";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { scaleRecipe } from "@/engine/recipe-scaling";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { recipeUrl } from "@/lib/qr";
 
@@ -38,6 +42,27 @@ export function RecipePrintPage() {
   // common one, and a manager's copy left on a bench is the one to avoid.
   const [copy, setCopy] = useState<"kitchen" | "manager">("kitchen");
   const withCosts = copy === "manager" && canSeeCosts;
+
+  /*
+   * RCP-005. The scale lives in the address, as on the preparation sheet, so
+   * a scaled sheet can be printed, bookmarked or sent: ?portions=40,
+   * ?spend=150, or ?fc=28 for a food cost target. The two that are about
+   * money are offered only to someone who can see costs: a budget scaled to
+   * a number of portions would tell the reader what a portion costs.
+   */
+  const [params, setParams] = useSearchParams();
+  const portions = params.get("portions");
+  const spend = canSeeCosts ? params.get("spend") : null;
+  const fc = canSeeCosts ? params.get("fc") : null;
+  const scale = useMemo(() => {
+    if (!recipe) return null;
+    if (portions) return scaleRecipe(recipe, { portions });
+    if (spend) return scaleRecipe(recipe, { spend });
+    if (fc) return scaleRecipe(recipe, { targetFoodCostPercent: fc });
+    return null;
+  }, [recipe, portions, spend, fc]);
+  const setScale = (key: string, value: string) =>
+    setParams(value ? { [key]: value } : {}, { replace: true });
 
   if (!recipe) {
     return (
@@ -90,10 +115,62 @@ export function RecipePrintPage() {
           page is not whose document this is. */}
       <VenueLogo className="mx-auto mb-4 block max-w-3xl h-12" />
 
+      <form
+        className="mx-auto mb-6 flex max-w-3xl flex-wrap items-end gap-3 rounded-lg border p-3 print:hidden"
+        aria-label="Scale this dish"
+        onSubmit={(e) => e.preventDefault()}
+      >
+        <div className="space-y-1">
+          <Label htmlFor="scale-portions">Portions</Label>
+          <Input id="scale-portions" type="number" min={0} className="w-24"
+            placeholder={String(recipe.portion.yieldQty)}
+            value={portions ?? ""} onChange={(e) => setScale("portions", e.target.value)} />
+        </div>
+        {canSeeCosts && (
+          <>
+            <span className="pb-2 text-sm text-muted-foreground">or spend</span>
+            <div className="space-y-1">
+              <Label htmlFor="scale-spend">Budget</Label>
+              <Input id="scale-spend" type="number" min={0} className="w-28"
+                value={spend ?? ""} onChange={(e) => setScale("spend", e.target.value)} />
+            </div>
+            <span className="pb-2 text-sm text-muted-foreground">or aim for</span>
+            <div className="space-y-1">
+              <Label htmlFor="scale-fc">Food cost %</Label>
+              <Input id="scale-fc" type="number" min={0} max={100} className="w-24"
+                value={fc ?? ""} onChange={(e) => setScale("fc", e.target.value)} />
+            </div>
+          </>
+        )}
+        {scale && !scale.ok && (
+          <p role="alert" className="w-full text-sm text-status-danger">
+            {scale.reason} The sheet below is the recipe as written.
+          </p>
+        )}
+        {scale?.ok && (
+          <p className="w-full text-sm" data-testid="scale-summary">
+            {scale.factor.toDecimalPlaces(3).toString()} × the recipe,{" "}
+            {scale.scaled.portion.yieldQty} {recipe.portion.yieldUnit}
+            {canSeeCosts && (
+              <>
+                , <CurrencyDisplay value={scale.costPerPortion} /> a portion
+                {scale.foodCostPercent != null && <>, {scale.foodCostPercent}% food cost</>}
+              </>
+            )}
+            .
+            {scale.priceForTarget && (
+              <>
+                {" "}Or keep the portion and charge <CurrencyDisplay value={scale.priceForTarget} />.
+              </>
+            )}
+          </p>
+        )}
+      </form>
+
       {/* Wrapped so the sheet is its parent's last child: the sheet breaks the
           page after itself unless it is last (for collections), and with the
           footer as its sibling that pushed the footer onto a page of its own. */}
-      <div><RecipeSheet recipe={recipe} withCosts={withCosts} qrUrl={recipeUrl(window.location.origin, recipe.id)} /></div>
+      <div><RecipeSheet recipe={scale?.ok ? scale.scaled : recipe} withCosts={withCosts} qrUrl={recipeUrl(window.location.origin, recipe.id)} /></div>
 
       <footer className="mx-auto mt-8 max-w-3xl border-t pt-3 text-xs text-muted-foreground">
         {/* Printed sheets outlive the prices on them, so the sheet says when it

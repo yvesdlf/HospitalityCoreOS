@@ -10,7 +10,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `MNU-001 Menu builder: done`
 
-## [ ] MNU-002 Menu engineering matrix
+## [x] MNU-002 Menu engineering matrix
 - Priority: P1 | Size: L | Status: not started
 - Depends on: recipes, insights-reporting
 - Acceptance: Four quadrants with drill-down; recompute on cost change

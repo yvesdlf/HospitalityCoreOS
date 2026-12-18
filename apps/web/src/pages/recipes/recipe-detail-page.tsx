@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from "react";
 import { venue } from "@/lib/venue";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Printer } from "lucide-react";
+import { ArrowLeft, Save, Printer, Copy, Columns2 } from "lucide-react";
+import { duplicateRecipe } from "@/engine/recipe-compare";
 import type { IngredientLine, RecipeStatus, Preparation, Recipe } from "@ccos/shared";
 import { EMPTY_PREPARATION } from "@ccos/shared";
 import { useCatalogueLoaded } from "@/hooks/use-catalogue-loaded";
@@ -279,6 +280,42 @@ function RecipeDetailForm() {
             <Printer className="mr-1 size-4" aria-hidden="true" />
             Recipe sheet
           </Button>
+        )}
+        {!isNew && existing && (
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link to={`/recipes/compare?a=${existing.id}`} />}
+          >
+            <Columns2 className="mr-1 size-4" aria-hidden="true" />
+            Compare
+          </Button>
+        )}
+        {!isNew && existing && (
+          <PermissionGate fallbackLabel="">
+            <Button
+              variant="outline"
+              onClick={async () => {
+                // A copy to try a variation on; compared against this one after.
+                try {
+                  const copy = await createRecipe(
+                    duplicateRecipe(existing, useRecipeStore.getState().recipes.map((r) => r.name)),
+                  );
+                  toast.success(`${copy.name} created`, {
+                    description: "A new draft. Change it, then compare it with the original.",
+                  });
+                  navigate(`/recipes/${copy.id}`);
+                } catch (err) {
+                  toast.error("Could not duplicate the dish", {
+                    description: err instanceof Error ? err.message : String(err),
+                  });
+                }
+              }}
+            >
+              <Copy className="mr-1 size-4" aria-hidden="true" />
+              Duplicate
+            </Button>
+          </PermissionGate>
         )}
         <Button variant="outline" nativeButton={false} render={<Link to="/recipes" />}>
           <ArrowLeft className="mr-1 size-4" />

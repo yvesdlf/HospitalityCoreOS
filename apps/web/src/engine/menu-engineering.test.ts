@@ -185,3 +185,21 @@ describe("menu costing summary (MNU-004)", () => {
     expect(engineerMenu([{ recipe: dish("Staff meal", "0", "15"), unitsSold: 40 }]).weightedFoodCostPercent).toBeNull();
   });
 });
+
+describe("a cost change reclassifies (MNU-002)", () => {
+  /*
+   * Nothing is stored: the class is worked out from the dish as it stands,
+   * so a dearer ingredient moves the dish on the next read. Here the star's
+   * cost rises until its margin falls under the menu's average contribution.
+   */
+  const sales = (cog: string) => [
+    { recipe: dish("Sells and pays", "100000", cog), unitsSold: 80 },
+    { recipe: dish("Sells, thin", "40000", "30000"), unitsSold: 80 },
+    { recipe: dish("Pays, ignored", "200000", "60000"), unitsSold: 20 },
+    { recipe: dish("Neither", "30000", "22000"), unitsSold: 20 },
+  ];
+  it("moves a star to plowhorse when its cost rises", () => {
+    expect(find(engineerMenu(sales("30000")), "Sells and pays").classification).toBe("star");
+    expect(find(engineerMenu(sales("90000")), "Sells and pays").classification).toBe("plowhorse");
+  });
+});

@@ -56,7 +56,7 @@ import {
   fetchVenueParameters, saveVenueParameter, fetchParameterChanges,
   fetchBusinessUnits, createBusinessUnit, updateBusinessUnit,
   fetchDepartmentApprovers, saveDepartmentApprover,
-  fetchHiringRequests, decideHiringRequest, fetchJobRoles, createHiringRequest,
+  fetchHiringRequests, decideHiringRequest, fetchJobRoles, createHiringRequest, setJobRoleDutyManager,
   inviteToOrg, fetchInvitations, revokeInvitation,
   fetchGeofences, saveGeofence, type Geofence,
   type AppSection, type AccessRow, type AccessLevel, type VenueParameter,
@@ -663,6 +663,43 @@ export function AdministrationPage() {
 
         {/* ── Hiring ───────────────────────────────────────────────────────── */}
         <TabsContent value="hiring" className="space-y-4 pt-4">
+          {/*
+           * NOT-001. The roles whose holder, on a published shift, is the
+           * duty manager: told by name what cannot wait, such as a critical
+           * HACCP breach. With nobody on duty every manager is told instead.
+           */}
+          <div className="rounded-lg border p-4" data-testid="duty-manager-roles">
+            <h3 className="font-medium">Duty manager</h3>
+            <p className="mb-2 text-sm text-muted-foreground">
+              Whoever is on shift in one of these roles is told first about anything urgent.
+              With nobody on shift, every manager is told.
+            </p>
+            <ul className="grid gap-1 sm:grid-cols-2">
+              {jobRoles.map((j) => (
+                <li key={j.id}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={j.isDutyManager}
+                      disabled={!canWritePeople}
+                      onChange={async (e) => {
+                        const on = e.target.checked;
+                        try {
+                          await setJobRoleDutyManager(j.id, on);
+                          setJobRoles((rs) => rs.map((r) => (r.id === j.id ? { ...r, isDutyManager: on } : r)));
+                        } catch (err) {
+                          toast.error("Could not change the role", {
+                            description: err instanceof Error ? err.message : String(err),
+                          });
+                        }
+                      }}
+                    />
+                    {j.title}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm">Who approves a hire</CardTitle>
