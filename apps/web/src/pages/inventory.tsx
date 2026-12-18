@@ -74,14 +74,21 @@ import {
   fetchMovements,
   recordMovements,
   fetchSuppliers,
+  fetchWasteReasons,
+  fetchParRules,
   createLot,
+  uploadAttachments,
   type NewMovement,
+  type StagedMedia,
   type Supplier,
 } from "@/data/repository";
+import { MediaUpload } from "@/components/shared/media-upload";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { venueToday } from "@/lib/today";
 import { StockByPlace } from "@/components/inventory/stock-by-place";
 import { UnitConversionsPanel } from "@/components/inventory/unit-conversions-panel";
+import { ParRulesPanel } from "@/components/inventory/par-rules-panel";
+import { isoWeekday, withParFor, type ParRule } from "@/engine/par-levels";
 
 const STATUS: Record<ParStatus, { label: string; tone: StatusTone }> = {
   out: { label: "Out of stock", tone: "danger" },
@@ -91,16 +98,11 @@ const STATUS: Record<ParStatus, { label: string; tone: StatusTone }> = {
   unmanaged: { label: "Not tracked", tone: "neutral" },
 };
 
-/** Waste reasons the kitchen actually gives — SRS INV-FUNC-003 AC2. */
-const WASTE_REASONS = [
-  "Spoiled",
-  "Expired",
-  "Prep trim",
-  "Cooking error",
-  "Dropped",
-  "Customer return",
-  "Staff meal",
-];
+/*
+ * Waste reasons come from the database (waste_reasons, 0213), which refuses
+ * any other. This is only what the form shows until the list arrives.
+ */
+const WASTE_REASONS_FALLBACK = ["Spoiled"];
 
 function stockUnitOf(line: StockLine) {
   return line.product.stockUnit ?? line.product.packing.totalUnit;
@@ -113,6 +115,10 @@ export function InventoryPage() {
   >(new Map());
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [parRules, setParRules] = useState<ParRule[]>([]);
+  // The weekday is read once per visit; a page left open past midnight keeps
+  // yesterday's par until it is reloaded, like everything else on it.
+  const [weekday] = useState(() => isoWeekday(venueToday()));
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
 
@@ -123,12 +129,14 @@ export function InventoryPage() {
     }
     setLoading(true);
     try {
-      const [lv, mv, sup] = await Promise.all([
+      const [lv, mv, sup, pr] = await Promise.all([
         fetchStockLevels(),
         fetchMovements(),
         fetchSuppliers(),
+        fetchParRules(),
       ]);
       setLevels(lv);
+      setParRules(pr);
       setMovements(mv);
       setSuppliers(sup);
     } catch (err) {
@@ -147,8 +155,13 @@ export function InventoryPage() {
   }, []);
 
   const lines = useMemo(
-    () => buildStockLines(products.filter((p) => p.status === "ACTIVE"), levels),
-    [products, levels],
+    () =>
+      buildStockLines(
+        // Today's par, venue-wide: a Saturday rule applies on Saturdays (INV-004).
+        withParFor(products.filter((p) => p.status === "ACTIVE"), parRules, { locationId: null, weekday }),
+        levels,
+      ),
+    [products, levels, parRules, weekday],
   );
 
   /*
@@ -178,16 +191,35 @@ export function InventoryPage() {
     [tracked],
   );
 
-  async function write(items: NewMovement[], message: string) {
+  async function write(items: NewMovement[], message: string, media: StagedMedia[] = []) {
+    let ids: string[];
     try {
-      await recordMovements(items);
-      toast.success(message);
-      await load();
+      ids = await recordMovements(items, { returnIds: media.length > 0 });
     } catch (err) {
       toast.error("Could not record that", {
         description: err instanceof Error ? err.message : String(err),
       });
+      return;
     }
+    /*
+     * The movement is written before the photograph goes up, and a failed
+     * upload does not undo it: the ledger cannot be undone, and trying again
+     * from the form would record the waste twice. So it says which half
+     * happened.
+     */
+    if (media.length > 0 && ids[0]) {
+      try {
+        await uploadAttachments("STOCK_MOVEMENT", ids[0], media);
+      } catch (err) {
+        toast.error(`${message}. The photograph did not attach.`, {
+          description: err instanceof Error ? err.message : String(err),
+        });
+        await load();
+        return;
+      }
+    }
+    toast.success(message);
+    await load();
   }
 
   return (
@@ -240,6 +272,7 @@ export function InventoryPage() {
               sidebar the UI review already calls too flat. */}
           <TabsTrigger value="places">By place</TabsTrigger>
           <TabsTrigger value="units">Units</TabsTrigger>
+          <TabsTrigger value="par">Par levels</TabsTrigger>
         </TabsList>
 
         <TabsContent value="stock" className="mt-4 space-y-4">
@@ -285,6 +318,10 @@ export function InventoryPage() {
 
         <TabsContent value="units" className="mt-4">
           <UnitConversionsPanel />
+        </TabsContent>
+
+        <TabsContent value="par" className="mt-4">
+          <ParRulesPanel onChanged={() => void fetchParRules().then(setParRules).catch(() => {})} />
         </TabsContent>
       </Tabs>
     </div>
@@ -442,11 +479,19 @@ function MovementDialog({
   kind: MovementKind;
   suppliers: Supplier[];
   onClose: () => void;
-  onWrite: (items: NewMovement[], message: string) => Promise<void>;
+  onWrite: (items: NewMovement[], message: string, media?: StagedMedia[]) => Promise<void>;
 }) {
   const receipt = kind === "RECEIPT";
   const [qty, setQty] = useState("");
-  const [reason, setReason] = useState(WASTE_REASONS[0]);
+  const [reasons, setReasons] = useState<string[]>(WASTE_REASONS_FALLBACK);
+  const [reason, setReason] = useState(WASTE_REASONS_FALLBACK[0]);
+  const [media, setMedia] = useState<StagedMedia[]>([]);
+  useEffect(() => {
+    if (receipt || !isSupabaseConfigured) return;
+    fetchWasteReasons()
+      .then((r) => { if (r.length > 0) { setReasons(r); setReason(r[0]); } })
+      .catch(() => {});
+  }, [receipt]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -518,6 +563,7 @@ function MovementDialog({
       receipt
         ? `Received ${amount} ${unit} of ${line.product.name}, lot ${lotCode.trim()}`
         : `Recorded ${amount} ${unit} of ${line.product.name} as waste`,
+      receipt ? [] : media,
     );
     setBusy(false);
     onClose();
@@ -643,7 +689,7 @@ function MovementDialog({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               >
-                {WASTE_REASONS.map((r) => (
+                {reasons.map((r) => (
                   <option key={r} value={r}>
                     {r}
                   </option>
@@ -662,6 +708,17 @@ function MovementDialog({
               placeholder={receipt ? "Delivery note number" : "What happened"}
             />
           </div>
+
+          {!receipt && (
+            <MediaUpload
+              id="waste-media"
+              label="Photograph (optional)"
+              value={media}
+              onChange={setMedia}
+              disabled={busy}
+              hint="What was thrown away. Only people who can see inventory can see it."
+            />
+          )}
         </div>
 
         <DialogFooter>

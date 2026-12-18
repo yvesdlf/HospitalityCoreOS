@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { parseCsv } from "@/lib/csv";
+import { readFirstSheetRows } from "@/lib/xlsx-grid";
 import { useCanSeeCosts } from "@/components/shared/hidden-cost";
 import { formatPercent } from "@/lib/format";
 import { planPriceImport, type ImportPlan } from "@/engine/price-import";
@@ -59,9 +60,22 @@ export function PriceImportDialog() {
   );
 
   async function handleFile(file: File) {
-    const text = await file.text();
     setFilename(file.name);
-    setPlan(planPriceImport(parseCsv(text), products));
+    // An Excel workbook is read as its first sheet, cell by cell, and goes
+    // through the same planner as a CSV: one preview, one set of rules
+    // (SUP-003). Anything else is read as CSV text.
+    if (/\.xlsx$/i.test(file.name)) {
+      try {
+        setPlan(planPriceImport(await readFirstSheetRows(await file.arrayBuffer()), products));
+      } catch (err) {
+        setPlan({
+          changes: [], unchanged: 0, matchedOn: null,
+          problems: [{ line: 1, name: "", reason: `Could not read the workbook: ${err instanceof Error ? err.message : String(err)}` }],
+        });
+      }
+      return;
+    }
+    setPlan(planPriceImport(parseCsv(await file.text()), products));
   }
 
   function reset() {
@@ -104,9 +118,9 @@ export function PriceImportDialog() {
       <input
         ref={fileInput}
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="sr-only"
-        aria-label="Supplier price list (CSV)"
+        aria-label="Supplier price list (CSV or Excel)"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) void handleFile(f);

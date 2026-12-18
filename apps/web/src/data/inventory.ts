@@ -16,6 +16,7 @@ import type { StockLot } from "@/engine/traceability";
 // ── Inventory ───────────────────────────────────────────────────────────────
 
 import type { StockMovement, MovementKind } from "@/engine/inventory";
+import type { ParRule } from "@/engine/par-levels";
 
 /** Current level per product, summed by the database rather than the browser. */
 export async function fetchStockLevels(): Promise<
@@ -77,12 +78,14 @@ export interface NewMovement {
  * worse than none, because the books then disagree with both the shelf and
  * the sheet somebody signed.
  */
-export async function recordMovements(movements: NewMovement[]): Promise<void> {
-  if (movements.length === 0) return;
+export async function recordMovements(
+  movements: NewMovement[],
+  opts: { returnIds?: boolean } = {},
+): Promise<string[]> {
+  if (movements.length === 0) return [];
   const db = requireSupabase();
   const { data: auth } = await db.auth.getUser();
-  const { error } = await db.from("stock_movements").insert(
-    movements.map((m) => ({
+  const rows = movements.map((m) => ({
       product_id: m.productId,
       kind: m.kind,
       quantity: m.quantity,
@@ -93,9 +96,28 @@ export async function recordMovements(movements: NewMovement[]): Promise<void> {
       lot_id: m.lotId ?? null,
       actor_id: auth.user?.id ?? null,
       actor_email: auth.user?.email ?? null,
-    })),
-  );
+    }));
+  /*
+   * Ids only when asked. Reading the rows back needs INVENTORY read, and a
+   * purchaser receiving a delivery may not have it: asking for them there
+   * would refuse the whole receipt for want of a read the receipt never needed.
+   */
+  if (!opts.returnIds) {
+    const { error } = await db.from("stock_movements").insert(rows);
+    if (error) fail("recordMovements", error);
+    return [];
+  }
+  const { data, error } = await db.from("stock_movements").insert(rows).select("id");
   if (error) fail("recordMovements", error);
+  return (data ?? []).map((r: any) => r.id as string);
+}
+
+/** The reasons waste may be logged under (0213). The ledger refuses others. */
+export async function fetchWasteReasons(): Promise<string[]> {
+  const { data, error } = await requireSupabase()
+    .from("waste_reasons").select("reason").order("sort_order");
+  if (error) fail("fetchWasteReasons", error);
+  return (data ?? []).map((r: any) => r.reason as string);
 }
 
 // ── Sales periods ───────────────────────────────────────────────────────────
@@ -453,4 +475,44 @@ export async function removeUnitConversion(id: string): Promise<void> {
     .delete()
     .eq("id", id);
   if (error) fail("removeUnitConversion", error);
+}
+
+// ── Par by place and day (INV-004, 0214) ────────────────────────────────────
+
+const parRuleFromRow = (r: any): ParRule => ({
+  id: r.id,
+  productId: r.product_id,
+  locationId: r.location_id ?? null,
+  weekday: r.weekday ?? null,
+  parLevel: Number(r.par_level),
+  reorderPoint: r.reorder_point === null ? null : Number(r.reorder_point),
+});
+
+export async function fetchParRules(): Promise<ParRule[]> {
+  const rows = await fetchAllPages<any>(
+    (from, to) => requireSupabase().from("product_par_levels").select("*").range(from, to),
+    "fetchParRules",
+  );
+  return rows.map(parRuleFromRow);
+}
+
+export async function addParRule(rule: Omit<ParRule, "id">): Promise<ParRule> {
+  const { data, error } = await requireSupabase()
+    .from("product_par_levels")
+    .insert({
+      product_id: rule.productId,
+      location_id: rule.locationId,
+      weekday: rule.weekday,
+      par_level: rule.parLevel,
+      reorder_point: rule.reorderPoint,
+    })
+    .select("*")
+    .single();
+  if (error) fail("addParRule", error);
+  return parRuleFromRow(data);
+}
+
+export async function deleteParRule(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("product_par_levels").delete().eq("id", id);
+  if (error) fail("deleteParRule", error);
 }

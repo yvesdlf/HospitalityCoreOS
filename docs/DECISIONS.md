@@ -248,6 +248,15 @@ product_suppliers.minimum_order_qty never said what it was counted in. It is now
 ## 2026-12-14 NOT-001: the duty manager is the rota's, and nobody on duty means every manager (decided on yves's behalf)
 "Duty manager" is a job role flag (job_roles.is_duty_manager), set by the venue under Administration > Hiring. Whoever holds such a role on a published shift at that moment is told by name. A critical HACCP breach now goes to them, not to every ADMIN. If nobody is on duty, it goes to every ADMIN as before (0189), because an alert told to nobody is the failure that matters.
 
+## 2026-12-14 PLT-009: crashes are kept in the system itself (yves)
+yves: "if the errors can be saved on own system leave the build with that feature". Crash reports go to the venue's own database (client_errors, 0212), read by administrators, kept 30 days. No outside error-tracking service, so no venue data leaves for that purpose. This replaces the earlier note that the provider was theirs to choose.
+
+## 2026-12-14 INV-003: one list of waste reasons for every venue (decided on yves's behalf)
+Nine reasons: Spoiled, Expired, Overproduction, Quality issue, Prep trim, Cooking error, Dropped, Customer return, Staff meal. The spec's five plus the ones the kitchen form already offered. A venue cannot edit the list yet; if one needs to, the table gains an org_id and a seeder. Waste is valued at today's price from product_costs by the database, not by the browser.
+
+## 2026-12-14 INS-003: modifiers sold are counted per sales line (decided on yves's behalf; data model awaiting sign-off)
+A sales line records how many times each modifier went with it (sales_line_modifiers.times_applied), not one row per dish sold. A till reports totals, and a count per line is what a period's consumption needs. A modifier with no product or preparation ("large", "no onion") moves no stock.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.

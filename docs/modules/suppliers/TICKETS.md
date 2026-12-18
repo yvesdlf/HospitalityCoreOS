@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SUP-002 Supplier-product links and prices: done`
 
-## [ ] SUP-003 Catalog import
-- Priority: P1 | Size: L | Status: not started
+## [x] SUP-003 Catalog import
+- Priority: P1 | Size: L | Status: done
 - Depends on: products
 - Acceptance: Excel and CSV with match and preview
 - Tests: unit tests; RLS tests if a table is touched

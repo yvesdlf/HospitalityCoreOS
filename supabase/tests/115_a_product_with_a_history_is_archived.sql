@@ -35,7 +35,8 @@ select '── every table that would lose a product''s history is checked ─�
 
 -- A table added later that refers to products by cascade or set-null loses
 -- history on delete unless it is in the list. Tables that are the product's
--- own attributes (its prices, aliases, barcodes, suppliers, conversions) go
+-- own attributes (its prices, aliases, barcodes, suppliers, conversions, par
+-- rules) go
 -- with it, which is right.
 select t.expect_value($$
   select coalesce(string_agg(c.conrelid::regclass::text, ', ' order by 1), '')
@@ -43,7 +44,8 @@ select t.expect_value($$
    where c.confrelid = 'public.products'::regclass and c.contype = 'f'
      and c.conrelid::regclass::text <> all (public.product_history_tables())
      and c.conrelid::regclass::text not in
-       ('product_costs', 'product_aliases', 'product_barcodes', 'product_suppliers', 'product_unit_conversions')
+       ('product_costs', 'product_aliases', 'product_barcodes', 'product_suppliers', 'product_unit_conversions',
+        'product_par_levels')
 $$, 'no table referring to products is missing from the history list', '');
 
 rollback;

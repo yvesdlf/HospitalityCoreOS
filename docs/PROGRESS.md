@@ -2551,3 +2551,40 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Critical HACCP breaches now use this (0211, test 142, tests/duty-manager.spec.ts).
   - Gap noted, not fixed: a member who can read a section also sees that section's notifications addressed to employees (employee_id), as before 0211.
 - 2026-12-14 MNU-002 Menu engineering matrix: done. Each quadrant is a toggle that narrows the dish table to its dishes, and each dish links to its recipe. Classes are not stored: they are worked out from the dishes as they stand, so a cost change moves a dish on the next read. A unit test moves a star to plowhorse by raising its cost (tests/menu-quadrants.spec.ts).
+- 2026-12-14 PLT-009 Observability: done.
+  - Error tracking stays in the venue's own system, by yves's choice, as the design. No outside service is used.
+  - Crash reports are scrubbed in the browser and written to client_errors (0212).
+  - The table is append-only and written only as yourself. Only administrators can read it (Administration > Crashes).
+  - It accepts 30 reports per person per ten minutes and keeps them 30 days; a nightly sweep removes older ones.
+  - Each report carries the id of the last failed request.
+  - Tests: test 143, lib/error-sinks.test.ts and tests/crash-list.spec.ts.
+- 2026-12-14 Gap (PLT-009): crashes from portal accounts (staff and supplier portals) are not recorded. They have a session but no venue membership, so the insert into client_errors is refused and the sink drops it quietly. Recording them needs a door keyed to auth_employee_id()/auth_supplier_id(); not done.
+- 2026-12-14 INV-003 Waste logging: done.
+  - 0213 refuses waste without a reason from waste_reasons: the spec's five plus the kitchen's own, nine in all, the same for every venue for now.
+  - It values waste at the product's current price from product_costs, whatever the browser sent. With no price on file the cost is left blank.
+  - The waste form takes a photograph, attached to the movement (kept 730 days by the existing retention row).
+  - Proved by test 144 and tests/waste-photo.spec.ts.
+  - Not built: waste trends, waste as a share of purchases, and waste alerts (spec AC3–AC5). The ticket's acceptance did not ask for them.
+- 2026-12-14 INV-004 Par levels by place and weekday: done.
+  - 0214 adds product_par_levels, which holds the exceptions to a product's own par. A rule can be for one place, one ISO weekday, or both.
+  - The database keeps one rule per product, place and day, and refuses a rule that names neither a place nor a day.
+  - par_for() picks the most specific rule, and engine/par-levels.ts mirrors it with the same cases.
+  - The stock list and the "add what needs ordering" button use today's venue-wide par. Inventory has a new "Par levels" tab.
+  - Proved by test 145, the par-levels unit tests and tests/par-by-day.spec.ts.
+  - Gaps:
+    - The per-place par is not shown on the "By place" tab yet. A place's own par only matters once stock is counted per place.
+    - The purchasing wiring is covered by unit tests only.
+- 2026-12-14 INS-003 Theoretical consumption posting: done. The data model is awaiting yves's sign-off.
+  - 0215 adds sales_line_modifiers, which records how many times a menu-item modifier went with a sales line.
+  - sales_usage_theoretical now includes the modifier rows, expanded through preparations the same way dishes are. post_sales_consumption picks them up unchanged.
+  - Rules:
+    - a modifier is refused on more dishes than were sold;
+    - another venue's modifier is refused;
+    - nothing can be added, changed or removed once the period is posted.
+  - Proved by test 146.
+  - Gap: nothing in the app records modifiers against sales yet. The CSV sales import has no modifier column. It arrives with a till adapter (INT-001) or a column in the import.
+- 2026-12-14 SUP-003 Catalog import: done.
+  - The supplier price list import now takes an Excel workbook (.xlsx) as well as CSV. The workbook's first sheet goes through the same planner, so matching by name, the line-numbered problems and the cascade preview are the same as for a CSV.
+  - A workbook number such as 1.234 is kept as a decimal, not read as a thousand.
+  - Proved by lib/xlsx-grid.test.ts and tests/price-import-excel.spec.ts.
+  - Gap: matching is by product name only. Supplier item codes and aliases are not used.

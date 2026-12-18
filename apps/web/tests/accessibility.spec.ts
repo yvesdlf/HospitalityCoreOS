@@ -190,7 +190,7 @@ test("price import preview has no WCAG AA violations", async ({ page }) => {
   await ready(page, "Products");
 
   await page.setInputFiles(
-    'input[aria-label="Supplier price list (CSV)"]',
+    'input[aria-label="Supplier price list (CSV or Excel)"]',
     {
       name: "supplier-list.csv",
       mimeType: "text/csv",

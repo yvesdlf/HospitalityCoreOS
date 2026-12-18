@@ -26,6 +26,7 @@ import {
   Eye, PencilLine, Check, X, TriangleAlert, History, Users, Mail, MapPin, Building2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { CrashList } from "@/components/admin/crash-list";
 import { askChangeReason } from "@/lib/change-reason";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -320,6 +321,11 @@ export function AdministrationPage() {
           <TabsTrigger value="changes">
             <History aria-hidden="true" /> Changes
           </TabsTrigger>
+          {canAdminister && (
+            <TabsTrigger value="crashes">
+              <TriangleAlert aria-hidden="true" /> Crashes
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {/* ── Access ───────────────────────────────────────────────────────── */}
@@ -825,6 +831,12 @@ export function AdministrationPage() {
         </TabsContent>
 
         {/* ── Changes ──────────────────────────────────────────────────────── */}
+        {canAdminister && (
+          <TabsContent value="crashes" className="pt-4">
+            <CrashList />
+          </TabsContent>
+        )}
+
         <TabsContent value="changes" className="pt-4">
           <VenueChangesPanel />
         </TabsContent>
