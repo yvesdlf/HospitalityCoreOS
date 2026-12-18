@@ -53,7 +53,8 @@ export async function mfaState(orgId: string | null): Promise<MfaState> {
   const { data: aal, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error) throw new Error(error.message);
   const first = decideMfaState(aal.currentLevel, aal.nextLevel, null);
-  if (first !== "ok" || !orgId || aal.currentLevel === "aal2") return first;
+  // An aal2 session is asked too: its code may be past the thirty-day cycle.
+  if (first !== "ok" || !orgId) return first;
   const { data, error: e2 } = await db.rpc("my_mfa_requirement", { p_org: orgId });
   if (e2) fail("mfaState", e2);
   const row = Array.isArray(data) ? data[0] : data;
