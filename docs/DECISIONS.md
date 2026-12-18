@@ -417,3 +417,11 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Disposals: the asset's code, name and category are kept on the request; on approval the cost, residual, life, method, rate, commissioning date and proceeds are frozen; an asset with a disposal on record cannot be deleted; a venue-wide history (every status) with CSV sits on the Lifecycle tab. Money in it needs Costs.
 - Per the standing edit rule, a disposal's frozen figures are corrected by the executive chef or deputy (ADMIN/OWNER where nobody is named) with Costs write and a reason; old and new figures, who, when and why go in asset_disposal_value_changes, which nobody edits or deletes.
 - Data model (useful_life_months, asset_depreciation_defaults, asset_disposal_values, asset_disposal_value_changes, asset_disposal_history): awaiting yves's sign-off.
+
+## 2026-12-18 INS-007 alerts start from the critical controls (yves; thresholds decided on yves's behalf)
+- yves, on PR 99: "base the alert metrics on the critical control of the HACCP as default which can be adjusted by the user".
+- Three metrics over the HACCP forms marked is_ccp: critical limit breaches, critical checks missed (only once their time has passed), critical checks done % (no checks due is no figure, not 100 %). Behind Hygiene, not Pay.
+- Every venue starts with three venue rules: breaches above 0, missed above 0, done below 95 %. A venue rule has no author; anybody with Hygiene write changes its threshold, pauses or removes it (field-audited); its notice (CCP_ALERT) goes to everybody who reads Hygiene.
+- The critical limits themselves stay the HACCP forms' own min/max, so changing a limit changes what counts as a breach at once.
+- Known trade-off: the field audit on metric_alert_rules is read under Hygiene, so a personal Pay rule's threshold change is visible there to Hygiene readers. Thresholds only, no pay figures.
+- Data model (created_by nullable, three metrics, CCP_ALERT): awaiting yves's sign-off.

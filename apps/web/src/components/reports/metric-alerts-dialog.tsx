@@ -5,6 +5,12 @@
 // set them, and a crossing arrives as a notice to that person (0245). A day
 // with no figure raises nothing, and the dialog says so, so silence is not
 // read as "all fine".
+//
+// Every venue also starts with three alerts on its critical control points
+// (0275): any breach, any missed critical check, and fewer than 95 % done.
+// They are the venue's, not one person's: anybody with Hygiene write can
+// change the threshold, pause or remove them, and their notice goes to
+// everybody who reads Hygiene.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useState } from "react";
@@ -15,11 +21,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  ALERT_METRICS, addMetricAlertRule, deleteMetricAlertRule, fetchMetricAlertRules, setMetricAlertEnabled,
+  ALERT_METRICS, addMetricAlertRule, deleteMetricAlertRule, fetchMetricAlertRules, setMetricAlertEnabled, setMetricAlertThreshold,
   type AlertMetric, type MetricAlertRule,
 } from "@/data/metric-alerts";
 import { fetchBusinessUnits, type BusinessUnit } from "@/data/purchasing";
 import { useAuthStore } from "@/stores/auth-store";
+import { useCanWriteSection } from "@/stores/access-store";
 
 const SELECT = "h-9 rounded-md border bg-transparent px-2 text-sm";
 
@@ -45,6 +52,7 @@ function MetricAlertsDialog({ onClose }: { onClose: () => void }) {
   const [threshold, setThreshold] = useState("");
   const [unit, setUnit] = useState("");
   const [busy, setBusy] = useState(false);
+  const canHygiene = useCanWriteSection("HYGIENE");
 
   const load = useCallback(async () => {
     try { setRules(await fetchMetricAlertRules()); } catch (e) { toast.error((e as Error).message); }
@@ -108,12 +116,13 @@ function MetricAlertsDialog({ onClose }: { onClose: () => void }) {
                     {ALERT_METRICS[r.metric]} for {unitName(r.businessUnitId)} {r.comparator === "ABOVE" ? "above" : "below"} {Number(r.threshold)}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    Set by {r.createdByEmail}
+                    {r.createdBy === null ? "Venue alert on a critical control point, sent to everybody in Hygiene" : `Set by ${r.createdByEmail}`}
                     {r.lastRaised ? `; last raised for ${r.lastRaised.onDate} at ${Number(r.lastRaised.value)}` : "; not raised yet"}
                   </div>
                 </div>
-                {r.createdBy === me && (
+                {(r.createdBy === me || (r.createdBy === null && canHygiene)) && (
                   <div className="flex gap-1">
+                    {r.createdBy === null && <ThresholdEdit rule={r} busy={busy} onSave={(v) => void act(() => setMetricAlertThreshold(r.id, v), "Threshold saved")} />}
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => setMetricAlertEnabled(r.id, !r.enabled), r.enabled ? "Paused" : "Resumed")}>
                       {r.enabled ? "Pause" : "Resume"}
                     </Button>
@@ -128,5 +137,16 @@ function MetricAlertsDialog({ onClose }: { onClose: () => void }) {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ThresholdEdit({ rule, busy, onSave }: { rule: MetricAlertRule; busy: boolean; onSave: (v: string) => void }) {
+  const [v, setV] = useState(String(Number(rule.threshold)));
+  const changed = v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) !== Number(rule.threshold);
+  return (
+    <>
+      <Input aria-label={`Threshold for ${ALERT_METRICS[rule.metric]}`} className="h-8 w-20" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} />
+      <Button size="sm" variant="outline" disabled={busy || !changed} onClick={() => onSave(v.trim())}>Save</Button>
+    </>
   );
 }
