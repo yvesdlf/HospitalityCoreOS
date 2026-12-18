@@ -5,10 +5,16 @@
 begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 
--- The session token's claims with the assurance level Supabase Auth sets.
-create or replace function pg_temp.act_with(p_user uuid, p_email text, p_aal text) returns void language sql as $$
+-- The session token's claims as Supabase Auth sets them: the assurance
+-- level, and in amr each method used with when. An aal2 session's code was
+-- entered p_code_age ago (an hour unless said).
+create or replace function pg_temp.act_with(p_user uuid, p_email text, p_aal text, p_code_age interval default interval '1 hour') returns void language sql as $$
   select set_config('request.jwt.claims',
-    json_build_object('sub', p_user, 'email', p_email, 'role', 'authenticated', 'aal', p_aal)::text, true);
+    json_build_object('sub', p_user, 'email', p_email, 'role', 'authenticated', 'aal', p_aal,
+      'amr', case when p_aal = 'aal2'
+        then json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now() - p_code_age - interval '1 minute')::bigint),
+                              json_build_object('method', 'totp', 'timestamp', extract(epoch from now() - p_code_age)::bigint))
+        else json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)) end)::text, true);
 $$;
 
 select '── before the venue''s deadline nothing changes ────────────────';
@@ -19,9 +25,9 @@ select t.expect_value($$select public.auth_can_write((select id from organizatio
   'an owner with a password alone still writes while the venue''s deadline is ahead', 'true');
 reset role;
 insert into organizations (name, slug) values ('T-137 new venue', 't-137-new-venue');
-select t.expect_value($$select (mfa_required_from between now() + interval '13 days' and now() + interval '15 days')::text
+select t.expect_value($$select (mfa_required_from between now() + interval '29 days' and now() + interval '31 days')::text
                          from organizations where slug = 't-137-new-venue'$$,
-  'a new venue is given fourteen days to set it up', 'true');
+  'a new venue is given thirty days to set it up', 'true');
 set local role authenticated;
 
 select t.expect_refused($$update organizations set mfa_required_from = mfa_required_from + interval '1 year'
@@ -104,6 +110,26 @@ select t.expect_rows($$update verifier_settings set threshold = 90
 select t.expect_rows($$update organizations set mfa_required_from = mfa_required_from - interval '1 day'
                          where name = 'Demo Kitchen'$$,
   'an owner may bring the deadline forward', 1);
+
+select '── every thirty days the device asks for the code again ────────';
+
+reset role;
+select pg_temp.act_with('a0000000-0000-0000-0000-000000000001', 'owner@test.local', 'aal2', interval '29 days');
+set local role authenticated;
+select t.expect_value($$select public.auth_can_write((select id from organizations where name = 'Demo Kitchen'))::text$$,
+  'a code entered 29 days ago on this device still counts', 'true');
+reset role;
+select pg_temp.act_with('a0000000-0000-0000-0000-000000000001', 'owner@test.local', 'aal2', interval '31 days');
+set local role authenticated;
+select t.expect_value($$select public.auth_can_write((select id from organizations where name = 'Demo Kitchen'))::text
+                         || ':' || (select pending::text from public.my_mfa_requirement((select id from organizations where name = 'Demo Kitchen')))$$,
+  'one entered 31 days ago does not, and the screen is told to ask again', 'false:true');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', 'a0000000-0000-0000-0000-000000000001', 'email', 'owner@test.local',
+  'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select t.expect_value($$select public.auth_can_write((select id from organizations where name = 'Demo Kitchen'))::text$$,
+  'an aal2 token that does not say when the code was entered is not taken on trust', 'false');
 
 select '── cooks and chefs are not asked ──────────────────────────────';
 

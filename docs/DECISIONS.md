@@ -217,14 +217,14 @@ Correction, same day: the count checks read stocktake lines, not COUNT stock mov
 What is enforced (0204), and where:
 - **Who:** owners and admins of a venue must confirm their sign-in with an authenticator app (TOTP, through Supabase Auth). Chefs, cooks and viewers may add one and are never made to.
 - **What happens without it:** past the venue's deadline, an owner or admin signed in with a password alone can still open the app and read what their sections allow, so they can set the second step up. They cannot change the venue. Every section is at most READ. auth_can_write, auth_is_owner and auth_is_admin say no. Membership, invitations and a new report schedule refuse by trigger. What they can still do: change their own preferences, mark notices read, switch venue, and accept an invitation. The database holds this rule, not the screen. The screen sends them to a set-up page first.
-- **Grace:** each venue gets fourteen days, `organizations.mfa_required_from`. That counts from creation for a new venue, and from this migration for existing ones, so a deploy locks nobody out. An owner may bring the date forward, never put it back. Otherwise the person the rule is for could switch it off the day before.
+- **Grace:** each venue gets thirty days (yves, 2026-12-18, was fourteen), `organizations.mfa_required_from`. That counts from creation for a new venue, and from this migration for existing ones, so a deploy locks nobody out. An owner may bring the date forward, never put it back. Otherwise the person the rule is for could switch it off the day before.
 - **Read-only lists:** three lists only owners and admins read (privacy actions, report schedules, the permission log) stay hidden until the second step. Their read policies ask the same question as the writes. I accepted that rather than split the function.
 
 Open, and awaiting sign-off:
 - **A sole owner who loses their only device.** Nobody in the venue can remove the factor. The prompt says to contact support, and support would remove it through the Supabase dashboard after checking identity. The settings card tells people to add a second device. There are no recovery codes yet, because Supabase Auth has none for TOTP and building our own is its own ticket.
 - **The first set-up is trust on first use.** An owner who has not yet added an app and whose password is stolen can be beaten to it: the attacker adds their own device, and the owner is then asked for codes they cannot produce. Supabase refuses a second app from a password-only session once one exists (the browser test proves that), but nothing stops the first. Closing this needs an emailed confirmation before the first app is accepted.
 - **Reads without the second step include pay and HR cases.** Past the deadline, an owner signed in with a password alone can no longer change anything, but can still read what owners read. That includes pay, and HR cases (`can_see_case`), which are GDPR Art 9 health data where a sick note is attached. I kept reads open so nobody is locked out of their own venue. Narrowing what they can read is a choice for yves.
-- **Hosted setup:** the hosted project needs TOTP switched on under Authentication > Multi-factor before this ships, or every owner hits a set-up screen that cannot work after fourteen days.
+- **Hosted setup:** the hosted project needs TOTP switched on under Authentication > Multi-factor before this ships, or every owner hits a set-up screen that cannot work after thirty days.
 
 Sign in with Apple:
 - **Prepared, not live.** The button shows only when `VITE_AUTH_APPLE=on`, and the provider is commented out in `supabase/config.toml`. Apple's team id, Services ID and key belong in the hosted project's settings, never in the repository.
@@ -323,3 +323,7 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Anyone with Inventory write may approve, except the person who asked. The amount can change until the transfer is sent; a change sends it back for approval and is dated.
 - When less arrives than was sent, the difference is the loss and the receiver must say why. More than was sent is refused: the extra is a separate delivery.
 - 0096's one-step transfer stays for moves within one site.
+
+## 2026-12-18 IAM-009 thirty-day cycle (yves)
+- yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
+- Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.
