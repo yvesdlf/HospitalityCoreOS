@@ -1,6 +1,6 @@
 -- ---------------------------------------------------------------------------
--- Optional demo: a week of food-safety records and a daily log, for trying
--- the kitchen screens by hand. Not part of seed_local_demo.sh, because the
+-- Optional demo: a week of food-safety records, a daily log, kiosk PINs and
+-- lapsing certificates, for trying the screens by hand. Not part of seed_local_demo.sh, because the
 -- visual baselines are taken from that database.
 --
 --   psql "$DB" -f supabase/seed_kitchen_demo.sql
@@ -48,4 +48,24 @@ select o.id, current_date - 1,
        'demo@culinarycore.local'
   from organizations o where o.name = 'Demo Kitchen'
 on conflict do nothing;
+
+-- Staff for the kiosk and the certificate chaser. The PINs are demo values
+-- written straight to the hash, as set_kiosk_pin would (HR gives them).
+insert into kiosk_pins (employee_id, org_id, pin_hash, set_by_email)
+select e.id, e.org_id, extensions.crypt(p.pin, extensions.gen_salt('bf')), 'demo@culinarycore.local'
+  from employees e
+  join (values ('E-001', '1111'), ('E-002', '2222'), ('E-003', '3333')) p(num, pin) on p.num = e.employee_number
+on conflict (employee_id) do nothing;
+
+-- A new starter whose offer is not yet taken up: no PIN can be given yet.
+insert into employees (org_id, employee_number, first_name, last_name, employment_status)
+select o.id, 'E-NEW', 'New', 'Starter', 'OFFER' from organizations o where o.name = 'Demo Kitchen'
+on conflict do nothing;
+
+-- Certificates lapsing in 5, 25 and 80 days (the chaser warns at 90, 30, 7).
+insert into employee_certifications (org_id, employee_id, kind, reference, expires_on)
+select e.org_id, e.id, c.kind, 'DEMO-' || e.employee_number, current_date + c.days
+  from employees e
+  join (values ('E-004', 'FOOD_HYGIENE_L2', 5), ('E-005', 'FIRST_AID', 25), ('E-006', 'FIRE_WARDEN', 80)) c(num, kind, days)
+    on c.num = e.employee_number;
 commit;
