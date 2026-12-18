@@ -3256,3 +3256,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Moving a feed's coordinates clears the forecasts it held.
   - weather_days and the two known_events columns await yves's sign-off.
   - Also in this batch: Linux and macOS visual baselines for the products list and recipe editor had been stale since batches 19-20 (USDA import button, recipe what-if, nutrition analysis) and were retaken.
+
+## 2026-12-18 Asset depreciation defaults and disposal history (0273, gaps/batch-25)
+- Life in months; per-category defaults with field audit; disposals frozen on approval and kept for audit; history with CSV.
+- Test 194 (20 checks), falsified for: freeze removed, FK back to cascade, defaults missing (each turned its checks red).
+- Bug found on the way: tests/asset-lifecycle.spec.ts pinned a commissioning date the seed derives from today, so it went red three days after it was written. Now matches any date.
+
+## 2026-12-18 Critical-control alerts (0274/0275, gaps/batch-25)
+- Venue rules on CCP breaches, missed critical checks and compliance; adjustable under Hygiene write; notices to Hygiene.
+- Test 195 (14 checks), falsified: CCP filter removed, seeding removed, write gate opened (each red).
+- Not yet run: the full suite and e2e after this commit, because the local database was emptied for yves's from-scratch sandbox. Run seed_local_demo.sh and run.sh once yves has finished testing.

@@ -409,3 +409,24 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 ## 2026-12-18 PPL-004 kiosk PINs are given by HR (yves)
 - yves, on PR 107: "these will be added by HR Manager once onboarding is done".
 - set_kiosk_pin is People write only (the person can no longer set their own), and only for somebody in probation, active or notice: not an applicant, an offer not yet taken up, or a leaver. The portal now says HR gives the PIN.
+
+## 2026-12-18 AST-007/008/010 default depreciation and disposal history (yves; values decided on yves's behalf)
+- yves, on PR 98: "By default use the best arguments for depreciation (years and months) add them as default - for disposals or write off of assets keep them in a history file that can be viewed for audit purpose".
+- Useful life is held in months (0273), entered as years and months. A life that is not whole years ends on a short last year carrying its months' share.
+- Starting defaults per asset category, decided on yves's behalf as house values (not taken from a published standard), all straight line with 0 % residual: cooking 8 y, refrigeration 10 y, ventilation 15 y, HVAC 15 y, electrical 10 y, fire safety 10 y, plumbing 15 y, anything else 5 y. Residual 0 because an auditor expects it unless the resale value is known, and because a blank residual keeps meaning 0. Each venue can change them under Costs; the field audit keeps who and when.
+- Disposals: the asset's code, name and category are kept on the request; on approval the cost, residual, life, method, rate, commissioning date and proceeds are frozen; an asset with a disposal on record cannot be deleted; a venue-wide history (every status) with CSV sits on the Lifecycle tab. Money in it needs Costs.
+- Per the standing edit rule, a disposal's frozen figures are corrected by the executive chef or deputy (ADMIN/OWNER where nobody is named) with Costs write and a reason; old and new figures, who, when and why go in asset_disposal_value_changes, which nobody edits or deletes.
+- Data model (useful_life_months, asset_depreciation_defaults, asset_disposal_values, asset_disposal_value_changes, asset_disposal_history): awaiting yves's sign-off.
+
+## 2026-12-18 INS-007 alerts start from the critical controls (yves; thresholds decided on yves's behalf)
+- yves, on PR 99: "base the alert metrics on the critical control of the HACCP as default which can be adjusted by the user".
+- Three metrics over the HACCP forms marked is_ccp: critical limit breaches, critical checks missed (only once their time has passed), critical checks done % (no checks due is no figure, not 100 %). Behind Hygiene, not Pay.
+- Every venue starts with three venue rules: breaches above 0, missed above 0, done below 95 %. A venue rule has no author; anybody with Hygiene write changes its threshold, pauses or removes it (field-audited); its notice (CCP_ALERT) goes to everybody who reads Hygiene.
+- The critical limits themselves stay the HACCP forms' own min/max, so changing a limit changes what counts as a breach at once.
+- Known trade-off: the field audit on metric_alert_rules is read under Hygiene, so a personal Pay rule's threshold change is visible there to Hygiene readers. Thresholds only, no pay figures.
+- Data model (created_by nullable, three metrics, CCP_ALERT): awaiting yves's sign-off.
+
+## 2026-12-18 Data-model sign-offs (yves)
+- yves, on the open-PR list: "everything marked as needed please add as needed", and on PR 101 "add as needed".
+- Read as sign-off of every data-model and auth item that was marked "awaiting yves's sign-off" in PRs 50, 52, 53, 75, 82, 84, 85, 89, 91, 92, 93, 94, 95, 96, 98, 99, 101, 104, 105, 106, 107, built as described in each PR, with yves's later changes applied: kiosk PINs given by HR (PR 107), 30-day two-step cycle (PR 84), default payroll rules kept (PR 106), and PR 109's depreciation defaults, disposal history and critical-control alerts.
+- Still open on PR 84, because they are not design choices this code can make: how a sole owner recovers after losing their phone, and turning on TOTP in the hosted Supabase project.
