@@ -54,6 +54,11 @@ export interface Product {
   status: ProductStatus;
 
   nutrition: NutritionPer100g;
+  /** Where the figures came from, decided by the database (0260): MANUAL or USDA. Absent until recorded. */
+  nutritionSource?: "MANUAL" | "USDA" | null;
+  /** For USDA, the FoodData Central id. */
+  nutritionSourceRef?: string | null;
+  nutritionSourcedAt?: string | null;
 
   /** Contains (1169/2011 Annex II). Codes from the registry, or a venue's own. */
   allergens: string[];

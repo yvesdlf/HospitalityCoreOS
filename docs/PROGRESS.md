@@ -3087,3 +3087,69 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - timesheets.test: 4 tests, which went red when cancelled shifts were counted;
     - timesheets.spec.
   - Data model awaiting yves's sign-off.
+- 2026-12-17 PPL-003 Roster rule checks: ticked. It had been built earlier and never ticked.
+  - The rota tab already runs checkSchedule (engine/scheduling.ts, 24 tests) and shows these warnings, with the 2003/88/EC articles named:
+    - overlapping shifts;
+    - short daily rest (11 h);
+    - no break past 6 h;
+    - no 24 h weekly rest;
+    - over 48 h a week;
+    - over contracted hours.
+  - Skills and certificates are refused in the database rather than warned about: a job role's required_certifications, and rostering somebody on leave (0026, proved in supabase/tests/05_people.sql).
+  - Nothing was changed.
+- 2026-12-17 Daily log moved to the editable-with-permission rule (0258), the first record type moved after batch yields.
+  - A submitted log can be reopened with reopen_daily_log(log, reason). It needs:
+    - Daily log write;
+    - the executive chef or deputy (kitchen_approver_ok, ADMIN/OWNER where nobody is named);
+    - a reason.
+  - daily_log_reopenings keeps who, when, why and the version reopened. Nobody can write to it except through the function, and nobody can rewrite it.
+  - The log goes back to DRAFT and is submitted again as before. A direct status change without a reopening on record is still refused.
+  - Addenda stay. Data pulls stay append-only.
+  - The log page has a Reopen button. The submit dialog no longer says "nothing can be changed, including by you".
+  - Proved: test 180, 13 checks, falsified two ways (no ledger check in enforce_daily_log; no approver check). Tests 133–135 and 171 are unchanged and pass. daily-log.spec shows the refusal for a non-approver.
+  - Data model awaiting yves's sign-off.
+  - Next to move over: production batches, stock movements, HACCP records, counts.
+- 2026-12-17 Food-safety (HACCP) records moved to the editable-with-permission rule (0259).
+  - correct_haccp_record(record, values, corrective action, reason) needs:
+    - Hygiene write;
+    - the executive chef or deputy;
+    - a reason.
+  - haccp_record_changes keeps:
+    - the old and new readings, and the old corrective action;
+    - whether it was a breach, and who had verified it;
+    - who changed it, when and why.
+    Nobody can write it except through the function.
+  - The record keeps what was checked, when and by whom. It loses its countersignature, and somebody other than the recorder must verify it again.
+  - The breach is decided again from the corrected reading. Requests and notices already raised stay.
+  - A plain edit is refused as before (0184), and recording a new check is still the first answer to a wrong check.
+  - The Records table has a Correct button.
+  - Proved: test 181, 14 checks, falsified two ways (ledger check bypassed; approver check removed). Tests 121 and 168 still pass. haccp-correct.spec checks that a number is sent as a number.
+  - Data model awaiting yves's sign-off.
+- 2026-12-17 NUT-005 USDA import: done (0260).
+  - Products, "Nutrition from USDA" reads FoodData Central's JSON in the browser. That covers bulk SR Legacy, Foundation, Survey and Branded downloads, a single food's download, or a search result. Nothing is sent anywhere.
+  - Nutrients are read by FDC nutrient number. Energy falls back from 208 to the Atwater figures, then to kJ / 4.184. Vitamin A RAE is converted from µg to mg.
+  - Each product is matched by name and shown with what would change. A weak match, or one where a number in the name differs ("prep 002" against "prep 001"), is shown and left unticked. Any line can be pointed at another food.
+  - Nutrients the food does not list are left as they are, never zeroed. Allergens are never touched.
+  - Source flag: products.nutrition_source (MANUAL/USDA), with the FDC id, who and when. A trigger decides it whenever a figure changes, so typing a figure by hand turns USDA into MANUAL, and relabelling without changing a figure does nothing. The product's Nutrition tab says where its figures came from.
+  - Proved:
+    - test 182: 16 checks. Keeping a carried USDA flag turned two red.
+    - usda-import.test: 6 tests. Writing missing nutrients as zero turned one red.
+    - usda-import.spec checks that only the ticked match is written, and with exactly the figures the food had.
+  - Data model (four product columns) awaiting yves's sign-off.
+- 2026-12-17 DOC-001 Document storage and links, and DOC-002 Access control by entity: done (0261, 0262).
+  - Documents (certificate, specification, contract, insurance, method, other) are filed on a supplier, a product or a recipe.
+    - Files go in a private "documents" bucket, 25 MB, PDF, images, Word or text. Links are signed per request.
+    - A row needs its file uploaded first, at <org>/<parent type>/<parent id>/.
+    - Nothing is deleted; a renewal is filed beside the old one.
+  - Visibility follows the parent:
+    - the read policy is an EXISTS on the parent table run as the caller, so a document is seen by exactly whoever sees the record;
+    - the file's storage policy asks whether the caller can see the documents row;
+    - filing needs write on the parent's section (Suppliers, or Recipes for products and recipes) at the parent's venue.
+  - Changing a filed document's title, kind or expiry needs the executive chef, per yves's standing rule, and is stamped with who and when.
+  - Expiry alerts: chase_record_document_expiries() runs daily at 06:25. As for asset papers, a document is told at 90, 30 and 7 days unless a later one of the same kind on the same record outlasts it. The notice is filed under Suppliers or Recipes.
+  - A "Filed documents" panel is on the supplier profile, the product's "Barcodes and documents" tab, and the recipe page.
+  - Proved: test 183, 18 checks, falsified three ways (read policy open; storage read open; no approver check on changes). Also record-documents.spec, and supplier-profile.spec still passes.
+  - Gaps:
+    - No virus scan (see DECISIONS).
+    - The supplier's older certificate register (supplier_certificates, no file) still sits beside the new panel. Linking the two is a follow-up.
+  - Data model awaiting yves's sign-off.

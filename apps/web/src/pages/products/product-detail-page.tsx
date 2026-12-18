@@ -2,6 +2,7 @@
 // Product detail / create page
 // ---------------------------------------------------------------------------
 
+import { RecordDocuments } from "@/components/shared/record-documents";
 import { productStatusOptions } from "@/engine/product-status";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -138,6 +139,7 @@ function ProductDetailForm() {
   const canAddAllergen = canSeeHistory;
   const loaded = useCatalogueLoaded();
   const existing = id ? store.getById(id) : undefined;
+  const canWriteDocs = canSeeHistory;
 
   // Redirect if editing a non-existent product
   useEffect(() => {
@@ -463,7 +465,7 @@ function ProductDetailForm() {
           <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
           {/* A barcode is a fact about the product, like its pack size, so it
               lives here rather than on a screen of its own. */}
-          <TabsTrigger value="barcodes">Barcodes</TabsTrigger>
+          <TabsTrigger value="barcodes">Barcodes and documents</TabsTrigger>
           {/* Only for somebody who can write the catalogue, and only once the
               product exists. `field_changes` is gated on RECIPES write in the
               database (0126), so a reader would be offered a tab that is
@@ -1026,6 +1028,15 @@ function ProductDetailForm() {
           <Card>
             <CardHeader>
               <CardTitle>Nutrition per 100 g</CardTitle>
+              {existing?.nutritionSource && (
+                <p className="text-xs text-muted-foreground" data-testid="nutrition-source">
+                  {existing.nutritionSource === "USDA"
+                    ? `From USDA FoodData Central, food ${existing.nutritionSourceRef}: a generic food, not this product's label.`
+                    : "Typed in by hand."}
+                  {existing.nutritionSourcedAt && ` ${new Date(existing.nutritionSourcedAt).toLocaleDateString()}.`}
+                  {existing.nutritionSource === "USDA" && " Changing a figure marks it as typed by hand."}
+                </p>
+              )}
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -1151,7 +1162,10 @@ function ProductDetailForm() {
           {/* Only once the product exists. A barcode is a row pointing at a
               product, and there is nothing yet for it to point at. */}
           {existing ? (
-            <BarcodePanel productId={existing.id} />
+            <div className="space-y-4">
+              <BarcodePanel productId={existing.id} />
+              <RecordDocuments parentType="PRODUCT" parentId={existing.id} canWrite={canWriteDocs} />
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">
               Save the product first, then its barcodes can be recorded

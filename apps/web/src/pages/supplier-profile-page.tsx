@@ -8,6 +8,7 @@
 // still holds today.
 // ---------------------------------------------------------------------------
 
+import { RecordDocuments } from "@/components/shared/record-documents";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Star, Trash2 } from "lucide-react";
@@ -248,6 +249,8 @@ export function SupplierProfilePage() {
           )}
         </CardContent>
       </Card>
+
+      <RecordDocuments parentType="SUPPLIER" parentId={supplier.id} canWrite={canWrite} />
     </div>
   );
 }

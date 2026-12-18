@@ -176,6 +176,15 @@ test("submitting locks the log on screen and in the database, and what follows i
     const addenda = page.getByRole("list", { name: "Addenda" });
     await expect(addenda).toContainText("The fryer was the thermostat");
     await expect(addenda).toContainText(EMAIL);
+
+    // Reopening (0258) is the executive chef's. The demo venue names
+    // somebody else as the kitchen's approver, so the database refuses
+    // the demo user, and the screen says why. Test 180 proves the rest.
+    await page.getByRole("button", { name: "Reopen" }).click();
+    await page.getByLabel("Why it is being reopened").fill("Wrong fryer");
+    await page.getByRole("button", { name: "Reopen the log" }).click();
+    await expect(page.getByText("The log was not reopened")).toBeVisible();
+    await expect(page.getByText(/executive chef/).first()).toBeVisible();
   }
 });
 
