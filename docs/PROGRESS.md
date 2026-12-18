@@ -2879,3 +2879,43 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 163: 9 checks, falsified by sending a draft, by dropping the reader check, and by leaving the flash out of the runner;
     - morning-flash.spec.
   - Note: 0238 restates run_due_report_schedules from its live definition, changed in three marked places. Test 94 and test 163 both run it.
+- 2026-12-15 AST-007 Whole-life cost view: done.
+  - A Lifecycle tab under Maintenance shows each asset's:
+    - purchase cost;
+    - repair parts (the requisition lines of its work orders, with cancelled jobs left out);
+    - metered energy (consumption × the meter's price);
+    - labour hours;
+    - total and book value today.
+  - It gives a replace signal: past its useful life, or repairs in the last 12 months at half its cost new or more. It says "cannot judge" when there is no purchase cost.
+  - Money is shown only with Costs, and repairs only with Costs and Purchasing. Hidden figures are blank, never 0.
+- 2026-12-15 AST-008 Depreciation schedule export: done.
+  - Straight line, and declining balance (default 2 / life) that switches to straight line when that charges more. Both end exactly on the residual value.
+  - Years run from the commissioning date.
+  - The CSV is for the accountant. Assets that cannot be scheduled are listed in it with the reason.
+  - Data-model change awaiting yves's sign-off: four depreciation columns on asset_costs, behind Costs and field-audited.
+  - Proved:
+    - asset-lifecycle.test: 12 tests, falsified five ways;
+    - test 164: 8 checks, falsified by showing hidden money as 0, counting cancelled jobs, dropping the residual check, and un-auditing the new columns;
+    - asset-lifecycle.spec.
+  - Not included: labour cost, since there is no hourly rate for maintenance labour yet. Hours are shown.
+- 2026-12-15 AST-010 Disposal and write-off: done.
+  - A disposal is requested on the asset page with a method and a reason.
+  - Somebody else with Costs write approves it, stating what it fetched, or turns it down with a reason. Nobody approves their own. The requester can withdraw it before it is decided.
+  - Disposed is no longer reachable by a plain update. A disposed asset cannot be reinstated, and an asset cannot be registered as already disposed.
+  - The proceeds and the date go on asset_costs, behind Costs and the field audit.
+  - Proved:
+    - test 165: 17 checks, falsified by allowing self-approval, dropping the status guard, dropping the Costs gate and allowing reinstatement;
+    - test 114 now asserts that a direct disposal is refused;
+    - asset-disposal.spec.
+  - Data-model change awaiting yves's sign-off.
+- 2026-12-15 AST-011 Annual asset audit: done.
+  - An Audit tab under Maintenance copies the register onto a sheet, one open audit per venue.
+  - Each asset is marked found, found elsewhere (which must say where) or missing. Finds that are not on the register are recorded.
+  - Closing moves what was found elsewhere on the register, through the field audit. It disposes of nothing; the report says to request disposal as lost.
+  - "Not checked" stays not checked, and the found share is of what was checked.
+  - There is a variance CSV, and a closed audit cannot change.
+  - Proved:
+    - test 166: 16 checks, falsified by leaving a closed audit editable, by closing that marks unchecked lines missing, by not applying moves, and by allowing "elsewhere" to be the same place;
+    - asset-audit.test: 5 tests, falsified three ways;
+    - asset-audit.spec.
+  - Data-model change awaiting yves's sign-off.

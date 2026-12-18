@@ -64,8 +64,15 @@ select t.expect_refused($$delete from assets where id = 'b0000000-0000-4000-8000
   'deleting an asset with work orders is refused', 'Set it to Disposed instead');
 select t.expect_value($$select count(*)::text from work_orders where asset_id = 'b0000000-0000-4000-8000-000000114001'$$,
   'and its work orders still name it', '1');
+-- Since 0240 a disposal is requested and approved by somebody else (test
+-- 165). Here it is made as the approval makes it, as the database owner, so
+-- the rest of this file still tests what disposal does to the reports.
+select t.expect_refused($$update assets set status = 'DISPOSED' where id = 'b0000000-0000-4000-8000-000000114001'$$,
+  'disposing of it is the way, but not by a plain update', 'request and approval');
+reset role;
 select t.expect_rows($$update assets set status = 'DISPOSED' where id = 'b0000000-0000-4000-8000-000000114001'$$,
-  'disposing of it is the way, and is allowed', 1);
+  'disposing of it, as the approval does', 1);
+set local role authenticated;
 select t.expect_value($$select count(*)::text from asset_health where asset_id = 'b0000000-0000-4000-8000-000000114001'$$,
   'a disposed asset leaves the health report', '0');
 select t.expect_rows($$delete from assets where id = 'b0000000-0000-4000-8000-000000114002'$$,

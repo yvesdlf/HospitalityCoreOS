@@ -330,6 +330,13 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - AUD-006: the "owner" of a recipe is whoever created it, according to the field audit. Recipes with no audited creator, such as seeded ones, notify nobody. A status change alone, or a change one trigger makes to another, is not an edit.
 - PRO-005: only the event contract is built (engine/kds-events.ts). The ticket says there is no screen until a POS feed exists.
 
+## 2026-12-15 Asset lifecycle (AST-007, AST-008), decided on yves's behalf
+- The replace signal uses two rules a manager can check by hand: past the useful life, or repair parts in the last 12 months at least half the purchase cost (the facilities "50 % rule").
+- Declining balance defaults to double declining (2 / life) and switches to straight line, so it ends on the residual value. Years run from commissioning, not the financial year. The CSV gives each year's dates so an accountant can re-cut them.
+- Depreciation inputs live on asset_costs, so the Costs section guards every figure about an asset's worth. Awaiting yves's sign-off.
+- AST-010: disposal follows the segregation-of-duties rule. Whoever approves needs Costs write, because a write-off is a cost. The proceeds are entered by the approver, so the request holds no money and all of Maintenance can see it. Reinstating a disposed asset is refused: an asset disposed of in error is registered again, and the record stays. Decided on yves's behalf.
+- AST-011: an audit may close with lines unchecked, and they are reported as "not checked", never as missing. Closing applies moves to the register but disposes of nothing, because a loss goes through AST-010's approval. Decided on yves's behalf.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.
