@@ -23,11 +23,18 @@
 -- Cooks, chefs and viewers are not asked. Jobs with no signed-in person
 -- (no auth.uid()) are untouched, as every guard here already is.
 --
--- The deadline is per venue, `organizations.mfa_required_from`: fourteen
--- days after a venue is created, and fourteen days from this migration for
--- venues that already exist, so nobody is locked out by a deploy. Both are
--- decisions taken on yves's behalf and recorded in DECISIONS, awaiting
--- sign-off, as is what happens to a sole owner who loses their phone.
+-- The deadline is per venue, `organizations.mfa_required_from`: thirty days
+-- after a venue is created, and thirty days from this migration for venues
+-- that already exist, so nobody is locked out by a deploy (yves, 2026-12-18:
+-- "make this 30 day cycle"; it was fourteen).
+--
+-- The cycle: a second step lasts thirty days on a device. Supabase Auth
+-- records each method used to sign in, with when, in the token's `amr`
+-- claim, and a refreshed session keeps the original entries. So a session
+-- whose authenticator code is more than thirty days old is treated as not
+-- having taken the second step, and the app asks for the code again; the
+-- password session itself carries on. What happens to a sole owner who loses
+-- their phone is still awaiting yves's sign-off.
 --
 -- The three functions below are rewritten in full because there is no
 -- registry to add a line to; each keeps the body it had, from the live
@@ -38,17 +45,17 @@ alter table public.organizations
   add column if not exists mfa_required_from timestamptz;
 
 update public.organizations
-   set mfa_required_from = now() + interval '14 days'
+   set mfa_required_from = now() + interval '30 days'
  where mfa_required_from is null;
 
 alter table public.organizations
-  alter column mfa_required_from set default (now() + interval '14 days'),
+  alter column mfa_required_from set default (now() + interval '30 days'),
   alter column mfa_required_from set not null;
 
 /*
  * True when the signed-in person is an owner or admin of this venue, the
  * venue's deadline has passed, and this session did not take the second
- * step. The one question every gate below asks.
+ * step within the last thirty days. The one question every gate below asks.
  */
 create or replace function public.auth_mfa_pending(p_org uuid)
 returns boolean
@@ -58,7 +65,13 @@ security definer
 set search_path = ''
 as $$
   select auth.uid() is not null
-     and coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
+     and (coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
+          or not exists (
+            select 1 from jsonb_array_elements(
+                     case when jsonb_typeof(auth.jwt() -> 'amr') = 'array' then auth.jwt() -> 'amr' else '[]'::jsonb end) a
+             where a ->> 'method' in ('totp', 'phone', 'webauthn', 'mfa/totp', 'mfa/phone', 'mfa/webauthn')
+               and (a ->> 'timestamp') ~ '^[0-9]+$'
+               and to_timestamp((a ->> 'timestamp')::bigint) > now() - interval '30 days'))
      and exists (
        select 1 from public.organization_members m
          join public.organizations o on o.id = m.organization_id
