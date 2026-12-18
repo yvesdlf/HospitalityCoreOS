@@ -3195,3 +3195,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - payroll-split.spec and pay-read.spec pass.
   - Bug caught in the draft: `create or replace view` dropped security_invoker on payroll_export_lines, which let any member read every pay line. Test 107 went red, and the migration now restates the option.
   - Data model (payroll_hour_rules, 4 columns on payroll_lines) awaits yves's sign-off.
+- PPL-005 Leave and holidays: done (2026-12-18).
+  - Balances and approval (nobody approves their own) were already built.
+  - The missing part was public holidays. The table had been there since 0053 with no screen, and nothing read it.
+  - People > Leave now has a Public holidays card: add a day, mark it closed or trading, remove it, or import a CSV with a preview. Lines that will not import are reported by number and reason.
+  - No calendar is built in. Days move with the moon and with the place, so the venue imports its authority's list.
+  - A leave request no longer counts a day the venue is closed for a holiday. A trading holiday still counts, and the dialog says which is which.
+  - The day count is still the requester's figure, checked by the approver. The database does not recompute it, because half days are a policy not yet set.
+  - Proved:
+    - test 188, 6 checks. Dropping the section guard turned 3 red. It pins a guard that had no check of its own.
+    - public-holidays unit test, 6 tests;
+    - public-holidays.spec.
+  - Bug caught: a month of 13 made toISOString throw, and the whole import silently showed nothing. It is now reported against its line.

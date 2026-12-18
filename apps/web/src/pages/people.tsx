@@ -13,6 +13,8 @@
 // has no business reaching a colleague's bank account by widening a select.
 // ---------------------------------------------------------------------------
 
+import { PublicHolidaysCard } from "@/components/people/public-holidays-card";
+import { leaveDaysBetween } from "@/engine/public-holidays";
 import { TimesheetsCard } from "@/components/people/timesheets-card";
 import { CorrectionsCard } from "@/components/people/corrections-card";
 import { venueToday } from "@/lib/today";
@@ -59,6 +61,7 @@ import {
 import {
   fetchEmployees, fetchBusinessUnits, fetchJobRoles, fetchCertifications,
   fetchLeaveTypes, fetchLeaveRequests, upsertEmployee, requestLeave, decideLeave,
+  fetchPublicHolidays, type PublicHoliday,
   type BusinessUnit, type JobRole,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -534,6 +537,7 @@ export function PeoplePage() {
               </Table>
             </div>
           )}
+          <PublicHolidaysCard />
         </TabsContent>
 
         <TabsContent value="certifications" className="mt-4 space-y-4">
@@ -801,14 +805,14 @@ function RequestLeaveDialog({
   const employee = employees.find((e) => e.id === employeeId) ?? null;
   const type = leaveTypes.find((t) => t.id === leaveTypeId) ?? null;
 
-  // Whole days inclusive of both ends. Half days and public holidays are a
-  // policy decision this does not pretend to make.
-  const days = useMemo(() => {
-    if (!startsOn || !endsOn || endsOn < startsOn) return 0;
-    return Math.round(
-      (Date.parse(`${endsOn}T00:00:00Z`) - Date.parse(`${startsOn}T00:00:00Z`)) / 86_400_000,
-    ) + 1;
-  }, [startsOn, endsOn]);
+  // Whole days inclusive of both ends, less any day the venue is closed for
+  // a public holiday (PPL-005, DECISIONS 2026-12-18). A holiday it trades
+  // through is a day the person would have worked, so it counts. Half days
+  // are still a policy this does not pretend to make.
+  const [holidays, setHolidays] = useState<PublicHoliday[]>([]);
+  useEffect(() => { void fetchPublicHolidays().then(setHolidays).catch(() => setHolidays([])); }, []);
+  const span = useMemo(() => leaveDaysBetween(startsOn, endsOn, holidays), [startsOn, endsOn, holidays]);
+  const days = span.days;
 
   const balance = employee && type
     ? leaveBalance(employee, type, leave, yearStart, yearEnd) : null;
@@ -880,6 +884,13 @@ function RequestLeaveDialog({
                 ))}
               </ul>
             </div>
+          )}
+
+          {(span.closedHolidays.length > 0 || span.tradingHolidays.length > 0) && (
+            <p className="text-xs text-muted-foreground" data-testid="leave-holidays">
+              {span.closedHolidays.length > 0 && `Not counted, the venue is closed: ${span.closedHolidays.map((d) => holidays.find((h) => h.holidayOn === d)?.name ?? d).join(", ")}. `}
+              {span.tradingHolidays.length > 0 && `Counted, the venue trades: ${span.tradingHolidays.map((d) => holidays.find((h) => h.holidayOn === d)?.name ?? d).join(", ")}.`}
+            </p>
           )}
 
           <Field label="Note" id="lv-note">

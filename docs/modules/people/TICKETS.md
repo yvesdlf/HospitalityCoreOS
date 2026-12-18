@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PPL-004 Clock-in kiosk and mobile: done`
 
-## [ ] PPL-005 Leave and holidays
-- Priority: P2 | Size: L | Status: not started
+## [x] PPL-005 Leave and holidays
+- Priority: P2 | Size: L | Status: done
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: Balances, approval, Bali public holidays
 - Tests: unit tests; RLS tests if a table is touched

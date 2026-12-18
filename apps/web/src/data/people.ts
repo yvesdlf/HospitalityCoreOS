@@ -985,6 +985,23 @@ export async function fetchPublicHolidays(): Promise<PublicHoliday[]> {
   }));
 }
 
+export async function addPublicHolidays(orgId: string, rows: { holidayOn: string; name: string; closed: boolean }[]): Promise<void> {
+  if (rows.length === 0) return;
+  const { error } = await requireSupabase().from("public_holidays")
+    .insert(rows.map((r) => ({ org_id: orgId, holiday_on: r.holidayOn, name: r.name, closed: r.closed })));
+  if (error) fail("addPublicHolidays", error);
+}
+
+export async function setPublicHolidayClosed(id: string, closed: boolean): Promise<void> {
+  const { error } = await requireSupabase().from("public_holidays").update({ closed }).eq("id", id);
+  if (error) fail("setPublicHolidayClosed", error);
+}
+
+export async function deletePublicHoliday(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("public_holidays").delete().eq("id", id);
+  if (error) fail("deletePublicHoliday", error);
+}
+
 export type StaffRequestKind =
   | "SHIFT_CHANGE" | "LOAN" | "FINAL_EXIT" | "DOCUMENT_LETTER"
   | "EXPENSE_CLAIM" | "OTHER";
