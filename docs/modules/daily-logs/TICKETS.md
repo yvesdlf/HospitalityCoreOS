@@ -66,8 +66,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `LOG-008 History and compare: done`
 
-## [ ] LOG-009 Flash report feed
-- Priority: P2 | Size: S | Status: not started
+## [x] LOG-009 Flash report feed
+- Priority: P2 | Size: S | Status: done
 - Depends on: insights-reporting, notifications-tasks, integrations-hub
 - Acceptance: Yesterday log appears in daily flash
 - Tests: unit tests; RLS tests if a table is touched

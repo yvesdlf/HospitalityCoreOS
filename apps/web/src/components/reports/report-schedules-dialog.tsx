@@ -99,7 +99,12 @@ function ReportSchedulesDialog({ onClose }: { onClose: () => void }) {
             <div className="space-y-1">
               <Label htmlFor="sch-report">Report</Label>
               <select id="sch-report" className={SELECT} value={reportKey}
-                onChange={(e) => setReportKey(e.target.value as ScheduledReport)}>
+                onChange={(e) => {
+                  const key = e.target.value as ScheduledReport;
+                  setReportKey(key);
+                  // A flash is yesterday's figures; weekly would skip six days.
+                  if (key === "flash") setCadence("DAILY");
+                }}>
                 {Object.entries(SCHEDULED_REPORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>

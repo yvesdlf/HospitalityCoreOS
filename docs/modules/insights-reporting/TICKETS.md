@@ -35,8 +35,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INS-004 Role dashboards: done`
 
-## [ ] INS-005 Daily flash report
-- Priority: P2 | Size: M | Status: not started
+## [x] INS-005 Daily flash report
+- Priority: P2 | Size: M | Status: done
 - Depends on: cost-engine, inventory
 - Acceptance: Emailed each morning with sales, covers, labour, waste
 - Tests: unit tests; RLS tests if a table is touched

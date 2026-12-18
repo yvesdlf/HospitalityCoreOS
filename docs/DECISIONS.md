@@ -324,6 +324,12 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - When less arrives than was sent, the difference is the loss and the receiver must say why. More than was sent is refused: the extra is a separate delivery.
 - 0096's one-step transfer stays for moves within one site.
 
+## 2026-12-15 The morning flash (INS-005, LOG-009), decided on yves's behalf
+- The flash is a scheduled report like profit and labour, not a separate mailer. It is rendered as the person who scheduled it, so a manager without Pay sees no labour figures, and somebody who cannot read the daily log gets the figures without it.
+- Only a submitted log goes in. A draft is still being written, and sending it would put words in the duty manager's mouth.
+- AUD-006: the "owner" of a recipe is whoever created it, according to the field audit. Recipes with no audited creator, such as seeded ones, notify nobody. A status change alone, or a change one trigger makes to another, is not an edit.
+- PRO-005: only the event contract is built (engine/kds-events.ts). The ticket says there is no screen until a POS feed exists.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.
