@@ -71,6 +71,10 @@ for (const screen of SCREENS) {
       await page.goto(screen.path);
       await ready(page, screen.heading);
       await setTheme(page, theme);
+      // Whether a workbook was ever imported is left behind by
+      // workbook-import.spec and changes the page's height, which a mask
+      // cannot absorb; that spec checks the panel's layout itself.
+      await page.addStyleTag({ content: "[data-testid=import-history] { display: none !important; }" });
       await expect(page).toHaveScreenshot(`${screen.name}-${theme}.png`, {
         fullPage: true,
         mask: drifting(page),

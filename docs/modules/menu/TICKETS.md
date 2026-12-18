@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] MNU-001 Menu builder
-- Priority: P1 | Size: L | Status: not started
+## [x] MNU-001 Menu builder
+- Priority: P1 | Size: L | Status: done (data model awaiting yves's sign-off)
 - Depends on: recipes, insights-reporting
 - Acceptance: Sections, items, dates, location overrides
 - Tests: unit tests; RLS tests if a table is touched

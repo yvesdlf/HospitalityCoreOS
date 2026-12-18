@@ -257,6 +257,20 @@ Nine reasons: Spoiled, Expired, Overproduction, Quality issue, Prep trim, Cookin
 ## 2026-12-14 INS-003: modifiers sold are counted per sales line (decided on yves's behalf; data model awaiting sign-off)
 A sales line records how many times each modifier went with it (sales_line_modifiers.times_applied), not one row per dish sold. A till reports totals, and a count per line is what a period's consumption needs. A modifier with no product or preparation ("large", "no onion") moves no stock.
 
+## 2026-12-14: camera barcode scanning uses a bundled WebAssembly decoder (PRD-006), decided on yves's behalf
+Safari on iOS ships no working BarcodeDetector, so "camera barcode on iOS" needs a decoder of our own. We use `barcode-detector` (MIT), whose ponyfill is ZXing compiled to WebAssembly (`zxing-wasm`, MIT). The .wasm (about 1 MB) is bundled and loaded only when someone opens the scanner. Loading it from the library's default CDN was rejected: it would put a third party on every scan and fail without signal. Native-only scanning was rejected because it would leave out every iPhone.
+
+## 2026-12-14: menu sections and outlet overrides (MNU-001), decided on yves's behalf, data model awaiting sign-off
+- Sections are rows (menu_sections) with an explicit order. They are not the free-text category, which stays because sales imports and reports group by it.
+- An outlet's difference is a sparse override (menu_item_overrides: price and/or availability per dish and business unit), not a copy of the menu per outlet. Copies drift apart; an override shows exactly what differs.
+- Both are guarded by the MENU section, like menus themselves.
+
+## 2026-12-14: muting quiets the count, not the inbox (NOT-002), decided on yves's behalf
+A muted kind still appears in the person's inbox; it only stops counting towards the unread badge. Hiding records because a person found them noisy would make "I was never told" true in a way nobody could check. Kinds the venue marks always_deliver cannot be muted, and the screen shows them as such rather than offering a switch that does nothing.
+
+## 2026-12-14: PLT-006 keeps the in-house translation layer, not react-i18next, decided on yves's behalf
+The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolation, per-language plurals and an English fallback in about a hundred lines, and its header records why a 40 kB library was rejected for tablets on hotel wifi. Switching would change every call site for no new behaviour. The part the ticket really asks for is that hard-coded text cannot creep back. That is now a lint rule (hcos/no-literal-ui-text), scoped to the staff portal, which is the translated surface by an earlier decision.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.

@@ -24,6 +24,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
+import noLiteralUiText from "./eslint-rules/no-literal-ui-text.js";
 
 export default tseslint.config(
   {
@@ -111,5 +112,20 @@ export default tseslint.config(
     // Tests say `any` freely and construct deliberately malformed input.
     files: ["**/*.test.ts", "**/*.test.tsx", "tests/**"],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
+  /*
+   * PLT-006. The translated surface is the staff portal; the management app is
+   * English by decision (lib/i18n/coverage.test.ts says why). Keep this list
+   * and that test's list the same: a file added to one and not the other is
+   * either untranslated and unchecked, or checked and untested.
+   */
+  {
+    files: [
+      "src/pages/portal.tsx",
+      "src/components/portal/home.tsx",
+      "src/components/shared/language-picker.tsx",
+    ],
+    plugins: { hcos: { rules: { "no-literal-ui-text": noLiteralUiText } } },
+    rules: { "hcos/no-literal-ui-text": "error" },
   },
 );

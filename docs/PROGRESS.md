@@ -2625,3 +2625,60 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The prep and pull lists were already built from the plan, and the pull list already nets off stock on hand.
   - Proved by engine/menu-mix.test.ts and tests/prep-from-forecast.spec.ts.
   - Gap: prepared items already on the shelf (a sauce made yesterday) are not netted off the prep list. Prepared stock is not tracked as stock.
+- 2026-12-14 PRD-006 Search and barcode lookup: done.
+  - Product search tolerates typos. It runs over the products already loaded, so it works offline; five thousand products take well under 100 ms (unit test).
+  - A full barcode, typed or scanned, finds exactly the product that carries it, or says no product does. It never finds a product one digit away.
+  - Camera scanning uses the barcode-detector ponyfill (ZXing in WebAssembly), because Safari on iOS has no working BarcodeDetector. The WebAssembly is bundled and served from our own origin, never a CDN.
+  - A handheld scanner works too: it types into the search box.
+  - Proved by engine/product-search.test.ts and tests/product-search.spec.ts. The browser test films a hand-drawn EAN-13 through a fake camera and checks that no CDN is called.
+  - Gap: not tried on a physical iPhone. Headless Chromium stands in for the camera.
+- 2026-12-14 MNU-001 Menu builder: done. The data model is awaiting yves's sign-off.
+  - Menus page > "Build the card" edits:
+    - dates;
+    - ordered sections, with each dish placed in one;
+    - per-outlet changes: a different price, not sold there, or both.
+  - 0220 adds menu_sections and menu_items.section_id.
+    - A dish can only go in a section of its own menu.
+  - 0220 adds menu_item_overrides, one per dish and outlet.
+    - Each must change something.
+    - The outlet must be the venue's own.
+    - Org is taken from the dish.
+  - The view menu_item_place_pricing gives the price and food cost at each outlet, and says whether the outlet or the menu set the price.
+  - Proved by test 150, engine/menu-sections.test.ts and tests/menu-builder.spec.ts.
+  - Gap: sales imports and theoretical usage still read the menu's own price, not an outlet's override.
+- 2026-12-14 NOT-002 Inbox, push, email, digest: done for the inbox and quiet hours. No push and no digest.
+  - The unread count now shows in the navigation, as a badge on Messages and a dot on the Today rail.
+    - It refreshes on every page change and every minute.
+    - It comes from my_unread_notifications() (0221): unread rows the person can see, less kinds they muted in the app.
+    - Kinds the venue marks always_deliver count whatever the person chose.
+  - Messages has "Mark all read".
+  - Messages has a "What reaches me" tab: per-kind mutes, and the person's own quiet hours.
+    - The quiet-hours table (0105) had no screen until now.
+  - Venue quiet hours were already applied to the outbox (0070, test 17).
+  - Proved by test 151 and tests/unread-and-mutes.spec.ts.
+  - Gaps:
+    - Push is not built. It needs VAPID keys and a sender.
+    - No digest.
+    - Personal quiet hours govern nothing external yet, because notifications addressed to one person are not sent to shared channels (0211).
+    - read_at is per notification, not per person: one chef reading a kitchen notice reads it for every chef. This was existing behaviour.
+- 2026-12-14 NOT-005 Checklist builder: done.
+  - Operations > Checklists:
+    - build a form with yes/no, temperature, number, text, choice, photograph and signature questions;
+    - fill one in;
+    - read past runs with their score.
+  - A photograph or signature answer must now be an image attached to that run (0223). Before, typing anything passed.
+    - A signature is drawn on screen and kept as a PNG attachment.
+  - 0222 adds the CHECKLIST_RUN attachment parent: guarded by HYGIENE, kept 1825 days.
+  - The database checks a form's items when it is saved: known types, unique keys, at least two options for a choice, and a range the right way round.
+  - Proved by test 152, engine/checklist-items.test.ts and tests/checklist-builder.spec.ts.
+  - Gap: the past-runs list does not yet open a run's answers and pictures.
+- 2026-12-14 PLT-006 i18n layer: done, using the existing layer instead of react-i18next (DECISIONS).
+  - The en and id catalogues already existed (lib/i18n), with per-language plurals and an English fallback.
+  - New lint rule hcos/no-literal-ui-text (eslint-rules/). On the translated files it refuses:
+    - JSX text with letters;
+    - string literals written into a JSX child expression;
+    - literals in placeholder, title, alt, aria-label and label.
+  - The rule runs on the same file list as lib/i18n/coverage.test.ts: the staff portal.
+  - On its first run it found 82 untranslated phrases on screens that were described as translated. The coverage test only checked keys that were used, not text that never became a key. All 82 are now in both dictionaries, plurals included.
+  - Proved by the rule's own unit tests (7 refused, 7 allowed) and the existing coverage tests.
+  - Gap: toast messages in the portal are English. They are strings passed to a function, which the rule does not see.

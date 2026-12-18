@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
+import { MenuBuilderPanel } from "@/components/menus/menu-builder-panel";
 import { StatusChip } from "@/components/shared/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -299,6 +300,11 @@ export function MenusPage() {
                   )}
                 </CardContent>
               </Card>
+              {current && (
+                <div className="lg:col-start-2">
+                  <MenuBuilderPanel menu={current} items={items} canWrite={canWrite} onDatesSaved={load} />
+                </div>
+              )}
             </div>
           )}
         </TabsContent>

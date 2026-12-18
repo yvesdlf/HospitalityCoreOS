@@ -41,11 +41,12 @@ function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** The dictionary key for the time of day, so the greeting is translated too. */
 function greeting(now: Date): string {
   const h = now.getHours();
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
+  if (h < 12) return "portal.greeting.morning";
+  if (h < 18) return "portal.greeting.afternoon";
+  return "portal.greeting.evening";
 }
 
 /** Days until a date this year, wrapping to next year once it has passed. */
@@ -155,12 +156,11 @@ export function PortalHome(p: HomeProps) {
       {/* ── Greeting ─────────────────────────────────────────────────────── */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          {greeting(now)}, {p.profile.firstName}
+          {t(greeting(now))}, {p.profile.firstName}
         </h1>
         <p className="text-sm text-muted-foreground">
-          It&apos;s{" "}
-          {now.toLocaleDateString(undefined, {
-            weekday: "long", day: "numeric", month: "long",
+          {t("portal.home.today", {
+            date: now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }),
           })}
           {p.profile.jobTitle && ` · ${p.profile.jobTitle}`}
         </p>
@@ -177,16 +177,16 @@ export function PortalHome(p: HomeProps) {
           {p.punching
             ? <Loader2 aria-hidden="true" className="animate-spin" />
             : <Clock aria-hidden="true" />}
-          {p.openPunch ? "Clock out" : "Clock in"}
+          {p.openPunch ? t("portal.clock.out") : t("portal.clock.in")}
         </Button>
         <Button size="lg" variant="outline" onClick={p.onRequestLeave}>
-          <CalendarDays aria-hidden="true" /> Request time off
+          <CalendarDays aria-hidden="true" /> {t("portal.home.timeOff")}
         </Button>
         <Button size="lg" variant="outline" onClick={p.onNewRequest}>
-          <FileText aria-hidden="true" /> Other request
+          <FileText aria-hidden="true" /> {t("portal.home.otherRequest")}
         </Button>
         <Button size="lg" variant="outline" onClick={() => p.onOpenTab("board")}>
-          <Store aria-hidden="true" /> Staff board
+          <Store aria-hidden="true" /> {t("portal.home.board")}
         </Button>
       </div>
 
@@ -196,11 +196,11 @@ export function PortalHome(p: HomeProps) {
         {p.openPunch ? (
           <>
             <CircleCheck aria-hidden="true" className="size-4 text-status-success" />
-            <span className="font-medium">You are clocked in</span>
+            <span className="font-medium">{t("portal.clock.youAreIn")}</span>
             <span className="text-muted-foreground">
-              since {new Date(p.openPunch.clockInAt).toLocaleTimeString([], {
+              {t("portal.clock.sinceTime", { time: new Date(p.openPunch.clockInAt).toLocaleTimeString([], {
                 hour: "2-digit", minute: "2-digit",
-              })}
+              }) })}
             </span>
           </>
         ) : (
@@ -208,10 +208,10 @@ export function PortalHome(p: HomeProps) {
             <Clock aria-hidden="true" className="size-4 text-muted-foreground" />
             <span className="text-muted-foreground">
               {nextShift
-                ? `Not clocked in. Next shift ${new Date(nextShift.startsAt).toLocaleString([], {
+                ? t("portal.clock.notInNext", { when: new Date(nextShift.startsAt).toLocaleString([], {
                     weekday: "short", hour: "2-digit", minute: "2-digit",
-                  })}.`
-                : "Not clocked in. Nothing on your rota yet."}
+                  }) })
+                : t("portal.clock.notInNone")}
             </span>
           </>
         )}
@@ -223,18 +223,20 @@ export function PortalHome(p: HomeProps) {
           <Card>
             <CardContent className="pt-4">
               <div className="mb-3 flex gap-1 border-b border-border">
-                {(["announcements", "tasks"] as const).map((t) => (
+                {(["announcements", "tasks"] as const).map((tab) => (
                   <button
-                    key={t}
+                    key={tab}
                     type="button"
-                    onClick={() => setAnnouncementsTab(t)}
+                    onClick={() => setAnnouncementsTab(tab)}
                     className={`-mb-px border-b-2 px-3 py-2 text-sm capitalize ${
-                      announcementsTab === t
+                      announcementsTab === tab
                         ? "border-primary font-medium"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {t === "tasks" ? `Tasks (${tasks.length})` : `Announcements (${p.documents.length})`}
+                    {tab === "tasks"
+                      ? t("portal.home.tasksTab", { count: tasks.length })
+                      : t("portal.home.announcementsTab", { count: p.documents.length })}
                   </button>
                 ))}
               </div>
@@ -242,7 +244,7 @@ export function PortalHome(p: HomeProps) {
               {announcementsTab === "announcements" ? (
                 p.documents.length === 0 ? (
                   <p className="py-6 text-sm text-muted-foreground">
-                    Nothing has been sent to you yet.
+                    {t("portal.home.noAnnouncements")}
                   </p>
                 ) : (
                   <ul className="space-y-1">
@@ -271,7 +273,7 @@ export function PortalHome(p: HomeProps) {
                 )
               ) : tasks.length === 0 ? (
                 <p className="py-6 text-sm text-muted-foreground">
-                  Nothing needs you right now.
+                  {t("portal.home.noTasks")}
                 </p>
               ) : (
                 <ul className="space-y-1">
@@ -312,7 +314,7 @@ export function PortalHome(p: HomeProps) {
                 <x.icon aria-hidden="true" className="size-5 text-muted-foreground" />
                 <span className="text-sm font-medium">{x.label}</span>
                 {x.count > 0 && (
-                  <span className="text-xs text-status-warning">{x.count} waiting</span>
+                  <span className="text-xs text-status-warning">{t("portal.home.waiting", { count: x.count })}</span>
                 )}
               </button>
             ))}
@@ -320,10 +322,7 @@ export function PortalHome(p: HomeProps) {
 
           {myPendingPosts.length > 0 && (
             <p className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-              {myPendingPosts.length} of your board{" "}
-              {myPendingPosts.length === 1 ? "post is" : "posts are"} waiting for
-              your manager to approve before anybody else can see{" "}
-              {myPendingPosts.length === 1 ? "it" : "them"}.
+              {t("portal.home.postsPending", { count: myPendingPosts.length })}
             </p>
           )}
         </div>
@@ -387,7 +386,7 @@ export function PortalHome(p: HomeProps) {
                   className="mt-2 px-0"
                   onClick={() => p.onOpenTab("leave")}
                 >
-                  See all leave
+                  {t("portal.leave.seeAll")}
                 </Button>
               </CardContent>
             </Card>
@@ -396,10 +395,10 @@ export function PortalHome(p: HomeProps) {
           <Card>
             <CardContent className="pt-4">
               <p className="flex items-center gap-1.5 text-sm font-medium">
-                <Users aria-hidden="true" className="size-4" /> Who&apos;s off today
+                <Users aria-hidden="true" className="size-4" /> {t("portal.home.offToday")}
               </p>
               {offToday.length === 0 ? (
-                <p className="mt-2 text-sm text-muted-foreground">Everybody is in.</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t("portal.home.everybodyIn")}</p>
               ) : (
                 <ul className="mt-2 space-y-1 text-sm">
                   {offToday.map((c, i) => (
@@ -415,10 +414,10 @@ export function PortalHome(p: HomeProps) {
 
           <Card>
             <CardContent className="pt-4">
-              <p className="text-sm font-medium">Coming up</p>
+              <p className="text-sm font-medium">{t("portal.home.comingUp")}</p>
               {upcoming.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Nothing in the next six weeks.
+                  {t("portal.home.nothingComing")}
                 </p>
               ) : (
                 <ul className="mt-2 space-y-1.5 text-sm">
@@ -432,7 +431,9 @@ export function PortalHome(p: HomeProps) {
                       <span className="flex-1">
                         <span className="block">{c.title}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {c.away === 0 ? "today" : c.away === 1 ? "tomorrow" : `in ${c.away} days`}
+                          {c.away === 0
+                            ? t("portal.when.today")
+                            : c.away === 1 ? t("portal.when.tomorrow") : t("portal.when.inDays", { count: c.away })}
                           {c.detail && ` · ${c.detail}`}
                         </span>
                       </span>

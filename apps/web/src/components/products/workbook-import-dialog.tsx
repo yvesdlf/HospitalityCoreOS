@@ -8,6 +8,7 @@
 // and row, with the reason. Nothing already in the catalogue is touched.
 // ---------------------------------------------------------------------------
 import { useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,7 +29,13 @@ import { ImportHistory } from "./import-history";
 
 const PREVIEW_ROWS = 12;
 
-export function WorkbookImportDialog() {
+/*
+ * The button sits in the page header's row of actions; the import history and
+ * the preview are full-width panels and do not. Rendered in that row, the
+ * history pushed "New Product" off the right edge of the screen for any venue
+ * that had ever imported a workbook. `panelSlot` is where the page wants them.
+ */
+export function WorkbookImportDialog({ panelSlot }: { panelSlot?: HTMLElement | null } = {}) {
   const products = useProductStore((s) => s.products);
   const subRecipes = useSubRecipeStore((s) => s.subRecipes);
   const recipes = useRecipeStore((s) => s.recipes);
@@ -97,23 +104,8 @@ export function WorkbookImportDialog() {
 
   const count = writes ? writes.products.length + writes.subRecipes.length + writes.recipes.length : 0;
 
-  return (
-    <div>
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        className="sr-only"
-        aria-label="Costing workbook (xlsx)"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void handleFile(f);
-        }}
-      />
-      <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={reading}>
-        <FileSpreadsheet className="mr-1 size-4" aria-hidden="true" />
-        {reading ? "Reading…" : "Import workbook"}
-      </Button>
+  const panels = (
+    <>
       {isSupabaseConfigured && !plan && <ImportHistory refreshKey={saves} />}
 
       {plan && writes && (
@@ -193,6 +185,27 @@ export function WorkbookImportDialog() {
           )}
         </div>
       )}
-    </div>
+    </>
+  );
+
+  return (
+    <>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        className="sr-only"
+        aria-label="Costing workbook (xlsx)"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleFile(f);
+        }}
+      />
+      <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={reading}>
+        <FileSpreadsheet className="mr-1 size-4" aria-hidden="true" />
+        {reading ? "Reading…" : "Import workbook"}
+      </Button>
+      {panelSlot ? createPortal(panels, panelSlot) : panels}
+    </>
   );
 }

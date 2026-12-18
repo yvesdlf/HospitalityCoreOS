@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Receipt,
@@ -17,7 +18,7 @@ import {
   ShoppingCart,
   Users,
   ShieldCheck,
-  SprayCan,
+  SprayCan, ListChecks,
   Wrench,
   BedDouble,
   Factory,
@@ -35,6 +36,7 @@ import {
 import { Sidebar, SidebarRail } from "@/components/ui/sidebar";
 import { HcosMark } from "@/components/brand/hcos-mark";
 import { cn } from "@/lib/utils";
+import { useUnreadStore } from "@/stores/unread-store";
 
 /*
  * Grouped by what somebody is doing, not by when the section was built.
@@ -118,6 +120,7 @@ const navGroups: NavGroup[] = [
       { title: "Daily log", to: "/daily-log", icon: BookOpenText },
       { title: "Production", to: "/production", icon: Factory },
       { title: "Hygiene", to: "/hygiene", icon: SprayCan },
+      { title: "Checklists", to: "/checklists", icon: ListChecks },
       { title: "Verifier", to: "/verifier", icon: ScanSearch },
       { title: "Maintenance", to: "/maintenance", icon: Wrench },
       { title: "Housekeeping", to: "/housekeeping", icon: BedDouble },
@@ -164,6 +167,15 @@ function groupOf(pathname: string): NavGroup {
 export function AppSidebar() {
   const location = useLocation();
   const current = groupOf(location.pathname);
+  const unread = useUnreadStore((s) => s.count);
+  const refreshUnread = useUnreadStore((s) => s.refresh);
+  // On every navigation as well as on a timer: opening a page is the moment
+  // somebody looks at the badge.
+  useEffect(() => { void refreshUnread(); }, [refreshUnread, location.pathname]);
+  useEffect(() => {
+    const t = setInterval(() => void refreshUnread(), 60_000);
+    return () => clearInterval(t);
+  }, [refreshUnread]);
 
   function isActive(to: string) {
     if (to === "/") return location.pathname === "/";
@@ -184,7 +196,7 @@ export function AppSidebar() {
               <NavLink
                 key={g.label}
                 to={g.items[0].to}
-                aria-label={g.label}
+                aria-label={g.items.some((i) => i.to === "/messages") && unread > 0 ? `${g.label}, ${unread} unread` : g.label}
                 title={g.label}
                 aria-current={on ? "true" : undefined}
                 className={cn(
@@ -192,9 +204,13 @@ export function AppSidebar() {
                   "hover:bg-sidebar-accent hover:text-sidebar-foreground",
                   "focus-visible:outline-2 focus-visible:outline-sidebar-ring",
                   on && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground",
+                  "relative",
                 )}
               >
                 <g.icon className="size-5" aria-hidden />
+                {g.items.some((i) => i.to === "/messages") && unread > 0 && (
+                  <span aria-hidden className="absolute right-1.5 top-1.5 size-2 rounded-full bg-status-danger" />
+                )}
               </NavLink>
             );
           })}
@@ -218,6 +234,13 @@ export function AppSidebar() {
                 >
                   <item.icon className="size-4 shrink-0" aria-hidden />
                   <span className="truncate">{item.title}</span>
+                  {item.to === "/messages" && unread > 0 && (
+                    <span data-testid="unread-badge"
+                      aria-label={`${unread} unread`}
+                      className="ml-auto rounded-full bg-primary px-1.5 text-xs font-medium tabular-nums text-primary-foreground">
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

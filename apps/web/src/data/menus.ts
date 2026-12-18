@@ -181,3 +181,105 @@ export async function updateMenuItem(
     .eq("id", id);
   if (error) fail("updateMenuItem", error);
 }
+
+// ── Builder: dates, sections, place overrides (MNU-001, 0220) ───────────────
+
+export async function updateMenuDates(id: string, activeFrom: string | null, activeTo: string | null): Promise<void> {
+  const { error } = await requireSupabase().from("menus")
+    .update({ active_from: activeFrom, active_to: activeTo }).eq("id", id);
+  if (error) fail("updateMenuDates", error);
+}
+
+export interface MenuSection { id: string; name: string; sortOrder: number }
+
+export async function fetchMenuSections(menuId: string): Promise<{
+  sections: MenuSection[];
+  itemSection: Record<string, string | null>;
+}> {
+  const db = requireSupabase();
+  const [{ data: s, error: e1 }, { data: i, error: e2 }] = await Promise.all([
+    db.from("menu_sections").select("id, name, sort_order").eq("menu_id", menuId).order("sort_order").order("name"),
+    db.from("menu_items").select("id, section_id").eq("menu_id", menuId),
+  ]);
+  if (e1) fail("fetchMenuSections", e1);
+  if (e2) fail("fetchMenuSections(items)", e2);
+  return {
+    sections: (s ?? []).map((r: any) => ({ id: r.id, name: r.name, sortOrder: r.sort_order })),
+    itemSection: Object.fromEntries((i ?? []).map((r: any) => [r.id, r.section_id ?? null])),
+  };
+}
+
+export async function addMenuSection(menuId: string, name: string, sortOrder: number): Promise<void> {
+  const { error } = await requireSupabase().from("menu_sections")
+    .insert({ menu_id: menuId, name: name.trim(), sort_order: sortOrder });
+  if (error) fail("addMenuSection", error);
+}
+
+/** Writes every section's position, so two sections can never share one. */
+export async function reorderMenuSections(order: string[]): Promise<void> {
+  const db = requireSupabase();
+  for (const [i, id] of order.entries()) {
+    const { error } = await db.from("menu_sections").update({ sort_order: i + 1 }).eq("id", id);
+    if (error) fail("reorderMenuSections", error);
+  }
+}
+
+export async function deleteMenuSection(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("menu_sections").delete().eq("id", id);
+  if (error) fail("deleteMenuSection", error);
+}
+
+export async function setItemSection(menuItemId: string, sectionId: string | null): Promise<void> {
+  const { error } = await requireSupabase().from("menu_items")
+    .update({ section_id: sectionId }).eq("id", menuItemId);
+  if (error) fail("setItemSection", error);
+}
+
+export interface PlaceOverride {
+  overrideId: string;
+  menuItemId: string;
+  itemName: string | null;
+  businessUnitId: string;
+  placeName: string;
+  price: number | null;
+  /** "place" where the outlet sets its own price; otherwise the menu's source. */
+  pricedBy: string;
+  isAvailable: boolean;
+  foodCostPercent: number | null;
+}
+
+export async function fetchPlaceOverrides(menuId: string): Promise<PlaceOverride[]> {
+  const { data, error } = await requireSupabase().from("menu_item_place_pricing")
+    .select("*").eq("menu_id", menuId).order("place_name");
+  if (error) fail("fetchPlaceOverrides", error);
+  const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  return (data ?? []).map((r: any) => ({
+    overrideId: r.override_id,
+    menuItemId: r.menu_item_id,
+    itemName: r.item_name,
+    businessUnitId: r.business_unit_id,
+    placeName: r.place_name,
+    price: n(r.price),
+    pricedBy: r.priced_by,
+    isAvailable: Boolean(r.is_available),
+    foodCostPercent: n(r.food_cost_percent),
+  }));
+}
+
+/** One row per dish and place; saving again replaces it. */
+export async function savePlaceOverride(input: {
+  menuItemId: string; businessUnitId: string; price: number | null; isAvailable: boolean | null;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("menu_item_overrides").upsert({
+    menu_item_id: input.menuItemId,
+    business_unit_id: input.businessUnitId,
+    price: input.price,
+    is_available: input.isAvailable,
+  }, { onConflict: "menu_item_id,business_unit_id" });
+  if (error) fail("savePlaceOverride", error);
+}
+
+export async function deletePlaceOverride(id: string): Promise<void> {
+  const { error } = await requireSupabase().from("menu_item_overrides").delete().eq("id", id);
+  if (error) fail("deletePlaceOverride", error);
+}

@@ -141,3 +141,18 @@ export async function recordLabelPrint(l: {
   });
   if (error) fail("recordLabelPrint", error);
 }
+
+/**
+ * Every barcode at the venue, keyed by the number (PRD-006). Small, a row per
+ * barcode, and read once so a scan or a pasted code resolves without a round
+ * trip. One barcode is one product within a venue (0113's unique index), so
+ * the map cannot hold two answers for one code.
+ */
+export async function fetchBarcodeIndex(): Promise<Map<string, string>> {
+  const { data, error } = await requireSupabase()
+    .from("product_barcodes")
+    .select("barcode, product_id")
+    .limit(20000);
+  if (error) fail("fetchBarcodeIndex", error);
+  return new Map((data ?? []).map((r: any) => [String(r.barcode).trim(), r.product_id as string]));
+}
