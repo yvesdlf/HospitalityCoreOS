@@ -425,3 +425,8 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - The critical limits themselves stay the HACCP forms' own min/max, so changing a limit changes what counts as a breach at once.
 - Known trade-off: the field audit on metric_alert_rules is read under Hygiene, so a personal Pay rule's threshold change is visible there to Hygiene readers. Thresholds only, no pay figures.
 - Data model (created_by nullable, three metrics, CCP_ALERT): awaiting yves's sign-off.
+
+## 2026-12-18 Data-model sign-offs (yves)
+- yves, on the open-PR list: "everything marked as needed please add as needed", and on PR 101 "add as needed".
+- Read as sign-off of every data-model and auth item that was marked "awaiting yves's sign-off" in PRs 50, 52, 53, 75, 82, 84, 85, 89, 91, 92, 93, 94, 95, 96, 98, 99, 101, 104, 105, 106, 107, built as described in each PR, with yves's later changes applied: kiosk PINs given by HR (PR 107), 30-day two-step cycle (PR 84), default payroll rules kept (PR 106), and PR 109's depreciation defaults, disposal history and critical-control alerts.
+- Still open on PR 84, because they are not design choices this code can make: how a sole owner recovers after losing their phone, and turning on TOTP in the hosted Supabase project.
