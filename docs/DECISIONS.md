@@ -319,6 +319,11 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
   - existing write-once records are moved over one at a time, each with its own test. Candidates: production batches, stock movements, HACCP records, time punches, counts.
   - Until a record type is moved over, its correction is still a new record that names the old one. That also keeps the old value and a date.
 
+### 2026-12-15 — Transfers between places (INV-005), decided on yves's behalf
+- Anyone with Inventory write may approve, except the person who asked. The amount can change until the transfer is sent; a change sends it back for approval and is dated.
+- When less arrives than was sent, the difference is the loss and the receiver must say why. More than was sent is refused: the extra is a separate delivery.
+- 0096's one-step transfer stays for moves within one site.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.

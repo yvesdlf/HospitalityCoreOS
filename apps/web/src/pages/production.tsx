@@ -54,6 +54,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WeekAhead } from "@/components/production/week-ahead";
 import { useProductStore } from "@/stores/product-store";
 import { useRecipeStore } from "@/stores/recipe-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
@@ -490,6 +491,7 @@ export function ProductionPage() {
                 <ClipboardCheck className="size-4" />
                 Made today ({records.length})
               </TabsTrigger>
+              <TabsTrigger value="week">Week ahead</TabsTrigger>
               <TabsTrigger value="variance">
                 <Scale className="size-4" />
                 Variance
@@ -542,6 +544,10 @@ export function ProductionPage() {
                   }
                 }}
               />
+            </TabsContent>
+
+            <TabsContent value="week" className="mt-4">
+              <WeekAhead covers={planned.map((p) => ({ recipeId: p.recipeId, covers: p.covers }))} />
             </TabsContent>
 
             <TabsContent value="variance" className="mt-4">

@@ -89,6 +89,7 @@ import { StockByPlace } from "@/components/inventory/stock-by-place";
 import { UnitConversionsPanel } from "@/components/inventory/unit-conversions-panel";
 import { ParRulesPanel } from "@/components/inventory/par-rules-panel";
 import { StockValuation } from "@/components/inventory/stock-valuation";
+import { StockTransfers } from "@/components/inventory/stock-transfers";
 import { isoWeekday, withParFor, type ParRule } from "@/engine/par-levels";
 
 const STATUS: Record<ParStatus, { label: string; tone: StatusTone }> = {
@@ -274,6 +275,7 @@ export function InventoryPage() {
           <TabsTrigger value="places">By place</TabsTrigger>
           <TabsTrigger value="units">Units</TabsTrigger>
           <TabsTrigger value="par">Par levels</TabsTrigger>
+          <TabsTrigger value="transfers">Transfers</TabsTrigger>
           <TabsTrigger value="valuation">Valuation</TabsTrigger>
         </TabsList>
 
@@ -320,6 +322,10 @@ export function InventoryPage() {
 
         <TabsContent value="units" className="mt-4">
           <UnitConversionsPanel />
+        </TabsContent>
+
+        <TabsContent value="transfers" className="mt-4">
+          <StockTransfers />
         </TabsContent>
 
         <TabsContent value="valuation" className="mt-4">

@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INV-004 Par levels and reorder points: done`
 
-## [ ] INV-005 Transfers
-- Priority: P2 | Size: M | Status: not started
+## [x] INV-005 Transfers
+- Priority: P2 | Size: M | Status: done (stock_transfers data model decided on yves's behalf)
 - Depends on: products, recipes, purchasing
 - Acceptance: Request, approve, in-transit state
 - Tests: unit tests; RLS tests if a table is touched
