@@ -395,6 +395,6 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 ## 2026-12-18 INT-008 weather and events (decided on yves's behalf)
 - Weather provider: MET Norway Locationforecast. Its terms (api.met.no/doc/TermsOfService, revised 2026-11-05, read 2026-12-18) allow commercial use under CC BY 4.0. Open-Meteo was not chosen: its free API is non-commercial only, and commercial use needs a paid plan, which is yves's call.
 - Their terms are kept in code: credit shown wherever the data is, an identifying User-Agent with a contact (WEATHER_USER_AGENT, set per deployment, never a person's address in the repo), coordinates cut to four decimals, If-Modified-Since, a fixed HTTPS host, no requests on the hour.
-- Events: no paid events API chosen. A venue names any public .ics calendar; the server fetches only public https addresses, no redirects, at most 1 MB.
+- Events: no paid events API chosen. A venue names any public .ics calendar; the server fetches only https addresses that are not plainly a machine or an IP, follows no redirects, and reads at most 1 MB of the stream. A public name that resolves to a private address is not caught (residual risk). Events with no SEQUENCE or LAST-MODIFIED are re-applied once a day, so a same-day flip-flop corrects itself on the next pull.
 - The venue's coordinates are sent to MET Norway. That is the only data that leaves.
 - Data model awaiting yves's sign-off: weather_days; known_events.source_connection_id and external_uid.

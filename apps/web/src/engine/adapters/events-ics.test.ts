@@ -46,14 +46,44 @@ describe("the calendar run", () => {
   it("applies each event once, and a rename again", async () => {
     const log = new MemoryRunLog();
     const applied: FeedEvent[] = [];
-    const run = (text: string) => runAdapter(icsAdapter({ url: "https://events.example.org/c.ics", timeZone: "UTC", userAgent: "App/1 x.test", fetch: feed(text), record: async (e) => { applied.push(e); } }), log);
+    const run = (text: string, today = "1999-03-01") => runAdapter(icsAdapter({ url: "https://events.example.org/c.ics", timeZone: "UTC", userAgent: "App/1 x.test", today, fetch: feed(text), record: async (e) => { applied.push(e); } }), log);
     expect((await run(CAL)).applied).toBe(7);
     expect((await run(CAL)).applied).toBe(0);
     expect((await run(CAL.replace("Food fair", "Food festival"))).applied).toBe(3);
   });
+
+  it("goes back to an earlier state: a versioned event by its version, an unversioned one on the next day's pull", async () => {
+    const log = new MemoryRunLog();
+    const applied: FeedEvent[] = [];
+    const ev = (status: string, seq: number) => ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:v-1", "DTSTART;VALUE=DATE:19990310",
+      `SEQUENCE:${seq}`, `STATUS:${status}`, "SUMMARY:Parade", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const run = (text: string, today: string) => runAdapter(icsAdapter({ url: "https://events.example.org/c.ics", timeZone: "UTC", userAgent: "App/1 x.test", today, fetch: feed(text), record: async (e) => { applied.push(e); } }), log);
+    await run(ev("CONFIRMED", 0), "1999-03-01");
+    await run(ev("CANCELLED", 1), "1999-03-01");
+    expect((await run(ev("CONFIRMED", 2), "1999-03-01")).applied).toBe(1);
+    expect(applied.map((e) => e.cancelled)).toEqual([false, true, false]);
+
+    const plain = (name: string) => CAL.replace("City marathon\\, 10th edition", name);
+    await run(plain("A"), "1999-03-01");
+    await run(plain("B"), "1999-03-01");
+    expect((await run(plain("A"), "1999-03-01")).applied).toBe(0);
+    expect((await run(plain("A"), "1999-03-02")).applied).toBeGreaterThan(0);
+  });
+
+  it("tells the caller every identifier the calendar had, for removing what it no longer has", async () => {
+    let seen: string[] = [];
+    await runAdapter(icsAdapter({ url: "https://events.example.org/c.ics", timeZone: "UTC", userAgent: "App/1 x.test", today: "1999-03-01", fetch: feed(CAL), record: async () => {}, onParsed: (u) => { seen = u; } }), new MemoryRunLog());
+    expect(seen).toContain("f-2@1999-03-13");
+    expect(seen).toContain("m-1");
+  });
+
+  it("will not fetch without an identifying User-Agent", async () => {
+    const r = await runAdapter(icsAdapter({ url: "https://events.example.org/c.ics", timeZone: "UTC", userAgent: "", today: "1999-03-01", fetch: feed(CAL), record: async () => {} }), new MemoryRunLog());
+    expect(r.error).toMatch(/User-Agent/);
+  });
   it("a page that is not a calendar fails the run and writes nothing", async () => {
     const applied: FeedEvent[] = [];
-    const r = await runAdapter(icsAdapter({ url: "https://events.example.org/c.ics", timeZone: "UTC", userAgent: "App/1 x.test", fetch: feed("<html>login</html>"), record: async (e) => { applied.push(e); } }), new MemoryRunLog());
+    const r = await runAdapter(icsAdapter({ url: "https://events.example.org/c.ics", timeZone: "UTC", userAgent: "App/1 x.test", today: "1999-03-01", fetch: feed("<html>login</html>"), record: async (e) => { applied.push(e); } }), new MemoryRunLog());
     expect([r.outcome, applied.length]).toEqual(["FAILED", 0]);
     expect(r.error).toMatch(/did not return a calendar/);
   });

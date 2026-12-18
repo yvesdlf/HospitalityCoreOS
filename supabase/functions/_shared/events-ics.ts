@@ -14,10 +14,24 @@
 // A recurring event (RRULE) is not expanded: it is taken as its first date
 // and the run says how many it skipped, rather than guessing at a rule.
 //
-// The feed is fetched over https only, without following redirects, and at
-// most a megabyte is read; the address is an administrator's, but the
-// fetching is done by the server, so it is kept from reaching anything a
-// browser could not.
+// Keys and going back. integration_items applies a key once, forever, so a
+// key must only ever move forward: if a feed went A → B → A, a key made of
+// the content alone would skip the second A as a duplicate, and an event
+// cancelled then reinstated would stay cancelled. Where the feed versions
+// its events (SEQUENCE, LAST-MODIFIED, RFC 5545 3.8.7) the key is that
+// version. Where it does not, the key carries the day of the pull, so the
+// worst case is a same-day flip-flop that corrects itself on the next day's
+// pull; record_feed_event is itself idempotent, so re-applying costs nothing.
+//
+// What the feed no longer has is removed afterwards by reconcile_feed_events
+// (0272), from the list of identifiers this pull saw (onParsed).
+//
+// The feed is fetched over https only, without following redirects, and the
+// caller's fetch reads at most a megabyte (feeds-pull caps the stream; this
+// file refuses anything longer it is handed). The address is an
+// administrator's, but the fetching is done by the server, so names that are
+// plainly a machine or an IP are refused. A public name that resolves to a
+// private address is not caught here; that is the residual risk.
 //
 // No imports beyond types, for the scheduled function's copy.
 // ---------------------------------------------------------------------------
@@ -26,6 +40,8 @@ import type { Adapter } from "./integration-runner.ts";
 
 export interface FeedEvent {
   key: string;
+  /** SEQUENCE and LAST-MODIFIED where the feed gives them. */
+  version: string | null;
   uid: string;
   date: string;
   name: string;
@@ -97,6 +113,7 @@ export function parseCalendar(text: string, timeZone: string): ParsedCalendar {
     const cancelled = (ev.STATUS?.value.trim().toUpperCase() ?? "") === "CANCELLED";
     const name = ev.SUMMARY ? unescapeText(ev.SUMMARY.value) : "";
     if (!name && !cancelled) { skipped.push({ uid, reason: "no name" }); return; }
+    const version = [ev.SEQUENCE?.value.trim(), ev["LAST-MODIFIED"]?.value.trim()].filter(Boolean).join("/") || null;
     if (ev.RRULE) skipped.push({ uid, reason: "repeats (RRULE): only its first date was taken" });
 
     // DTEND of an all-day event is exclusive (RFC 5545 3.6.1).
@@ -116,7 +133,8 @@ export function parseCalendar(text: string, timeZone: string): ParsedCalendar {
     for (let i = 0; i < days; i++) {
       const date = addDays(start, i);
       const dayUid = days === 1 ? uid : `${uid}@${date}`;
-      events.push({ key: `event:${dayUid}:${cancelled ? "cancelled" : name}:${date}`, uid: dayUid, date, name, cancelled });
+      const content = `${cancelled ? "cancelled" : name}:${date}`;
+      events.push({ key: version ? `event:${dayUid}:v${version}:${content}` : `event:${dayUid}:${content}`, version, uid: dayUid, date, name, cancelled });
     }
   }
 }
@@ -147,16 +165,21 @@ export interface IcsOptions {
   url: string;
   timeZone: string;
   userAgent: string;
+  /** The day of this pull (YYYY-MM-DD), for the key of an event with no version. */
+  today: string;
   fetch: Fetch;
   record(ev: FeedEvent): Promise<void>;
   /** Told what was skipped, so the run can say so. */
   onSkipped?(skipped: ParsedCalendar["skipped"]): void;
+  /** Every identifier the calendar had, for reconcile_feed_events. */
+  onParsed?(uids: string[]): void;
 }
 
 export function icsAdapter(o: IcsOptions): Adapter<FeedEvent> {
   return {
     provider: "EVENTS_ICS",
     async pull() {
+      if (!o.userAgent.trim()) throw new Error("the calendar feed needs an identifying User-Agent (set WEATHER_USER_AGENT)");
       const url = checkFeedUrl(o.url);
       const res = await o.fetch(url.toString(), { headers: { "User-Agent": o.userAgent, Accept: "text/calendar" }, redirect: "error" });
       if (res.status === 429 || res.status >= 500) throw new FeedTransient(`the calendar is busy or down (HTTP ${res.status})`);
@@ -166,7 +189,8 @@ export function icsAdapter(o: IcsOptions): Adapter<FeedEvent> {
       if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error("that address did not return a calendar (.ics)");
       const parsed = parseCalendar(text, o.timeZone);
       if (parsed.skipped.length) o.onSkipped?.(parsed.skipped);
-      return parsed.events;
+      o.onParsed?.([...new Set(parsed.events.map((e) => e.uid))]);
+      return parsed.events.map((e) => (e.version ? e : { ...e, key: `${e.key}@${o.today}` }));
     },
     // A rename or a cancellation is a new key, so it is applied; the same
     // event pulled twice unchanged is not.

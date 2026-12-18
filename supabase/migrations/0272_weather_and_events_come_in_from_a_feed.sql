@@ -77,6 +77,7 @@ create trigger integration_connections_feed_settings
   for each row execute function public.check_feed_settings();
 
 -- ── Weather ─────────────────────────────────────────────────────────────────
+-- (the forget-on-move trigger follows the table)
 
 create table public.weather_days (
   id uuid primary key default gen_random_uuid(),
@@ -94,6 +95,10 @@ create table public.weather_days (
   source_last_modified text,
   provider text not null,
   attribution text not null,
+  -- Copied from the connection so the daily log can prefer a venue-wide
+  -- feed without reading integration_connections, which only
+  -- Administration may (0224). Found by running the pull as a duty manager.
+  venue_wide boolean not null default true,
   unique (connection_id, on_date),
   check (temp_min_c is null or temp_max_c is null or temp_min_c <= temp_max_c),
   check (precipitation_mm is null or precipitation_mm >= 0)
@@ -115,7 +120,7 @@ declare
   c record;
   prior timestamptz;
 begin
-  select id, org_id, provider, active into c from public.integration_connections where id = p_connection;
+  select id, org_id, provider, active, business_unit_id into c from public.integration_connections where id = p_connection;
   if c is null or not public.integration_may_drive(c.org_id) then
     raise exception 'only an administrator of this venue may run this connection' using errcode = '42501';
   end if;
@@ -132,18 +137,38 @@ begin
   end if;
 
   insert into public.weather_days as w (org_id, connection_id, on_date, temp_min_c, temp_max_c,
-      precipitation_mm, symbol_code, issued_at, source_last_modified, provider, attribution)
+      precipitation_mm, symbol_code, issued_at, source_last_modified, provider, attribution, venue_wide)
   values (c.org_id, p_connection, p_on_date, p_temp_min, p_temp_max, p_precipitation, p_symbol,
       p_issued_at, p_last_modified, 'MET Norway',
-      'Weather forecast from MET Norway (api.met.no), CC BY 4.0')
+      'Weather forecast from MET Norway (api.met.no), CC BY 4.0', c.business_unit_id is null)
   on conflict (connection_id, on_date) do update
      set temp_min_c = excluded.temp_min_c, temp_max_c = excluded.temp_max_c,
          precipitation_mm = excluded.precipitation_mm, symbol_code = excluded.symbol_code,
          issued_at = excluded.issued_at, fetched_at = now(),
-         source_last_modified = excluded.source_last_modified;
+         source_last_modified = excluded.source_last_modified, venue_wide = excluded.venue_wide;
   return case when prior is null then 'ADDED' else 'UPDATED' end;
 end $$;
 revoke all on function public.record_weather_day(uuid, date, numeric, numeric, numeric, text, timestamptz, text) from public, anon;
+
+/*
+ * A feed moved to other coordinates forgets the forecasts it held. Otherwise
+ * the old place's forecast would stand, and its Last-Modified would be sent
+ * as If-Modified-Since for the new place, which could answer 304 and keep it.
+ */
+create or replace function public.forget_weather_on_move()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.provider is distinct from old.provider
+     or new.settings->'lat' is distinct from old.settings->'lat'
+     or new.settings->'lon' is distinct from old.settings->'lon' then
+    delete from public.weather_days where connection_id = new.id;
+  end if;
+  return new;
+end $$;
+revoke all on function public.forget_weather_on_move() from public, anon, authenticated;
+create trigger integration_connections_forget_weather
+  after update of provider, settings on public.integration_connections
+  for each row execute function public.forget_weather_on_move();
 grant execute on function public.record_weather_day(uuid, date, numeric, numeric, numeric, text, timestamptz, text) to authenticated, service_role;
 
 -- ── Events ──────────────────────────────────────────────────────────────────
@@ -196,12 +221,65 @@ begin
     values (c.org_id, c.business_unit_id, p_on_date, left(btrim(p_name), 200), p_connection, p_uid);
     return 'ADDED';
   end if;
+  -- Back in the calendar after a cancellation or after dropping out: the
+  -- feed's own name replaces the flag.
   update public.known_events set on_date = p_on_date, name = left(btrim(p_name), 200)
    where id = ev.id;
   return 'UPDATED';
 end $$;
 revoke all on function public.record_feed_event(uuid, text, date, text, boolean) from public, anon;
 grant execute on function public.record_feed_event(uuid, text, date, text, boolean) to authenticated, service_role;
+
+/*
+ * After a pull that worked: this feed's events from today on that the
+ * calendar no longer has. Most calendars drop an event rather than mark it
+ * cancelled, a multi-day event that moves leaves its old days behind, and
+ * an event that grows from one day to several leaves its single-day row;
+ * left in known_events, each would raise the forecast for a day nothing is
+ * happening. The same rule as a cancellation: gone if nobody planned around
+ * it, flagged if somebody did. Past days are left alone, because a rolling
+ * feed drops them and they are history.
+ */
+create or replace function public.reconcile_feed_events(p_connection uuid, p_seen text[], p_today date)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  c record;
+  removed int;
+  flagged int;
+begin
+  select id, org_id, provider into c from public.integration_connections where id = p_connection;
+  if c is null or not public.integration_may_drive(c.org_id) then
+    raise exception 'only an administrator of this venue may run this connection' using errcode = '42501';
+  end if;
+  if c.provider <> 'EVENTS_ICS' then
+    raise exception 'this connection is not a calendar feed' using errcode = '22023';
+  end if;
+  if p_seen is null or p_today is null then
+    raise exception 'say what the calendar had and which day it is' using errcode = '22023';
+  end if;
+
+  with gone as (
+    delete from public.known_events
+     where source_connection_id = p_connection and on_date >= p_today
+       and not (external_uid = any (p_seen))
+       and covers_override is null and covers_extra is null and note is null
+    returning 1)
+  select count(*) into removed from gone;
+
+  with marked as (
+    update public.known_events
+       set name = left('No longer in the calendar: ' || regexp_replace(name, '^(No longer in the calendar|Cancelled in the calendar): ', ''), 200)
+     where source_connection_id = p_connection and on_date >= p_today
+       and not (external_uid = any (p_seen))
+       and name !~ '^No longer in the calendar: '
+    returning 1)
+  select count(*) into flagged from marked;
+
+  return jsonb_build_object('removed', removed, 'flagged', flagged);
+end $$;
+revoke all on function public.reconcile_feed_events(uuid, text[], date) from public, anon;
+grant execute on function public.reconcile_feed_events(uuid, text[], date) to authenticated, service_role;
 
 -- ── The daily log ───────────────────────────────────────────────────────────
 
@@ -224,9 +302,8 @@ begin
   -- A log is the whole venue's day (0199), so a venue-wide feed is
   -- preferred to one a department set up for itself.
   select w2.* into w from public.weather_days w2
-    join public.integration_connections c on c.id = w2.connection_id
    where w2.org_id = lg.org_id and w2.on_date = lg.on_date
-   order by (c.business_unit_id is null) desc, w2.issued_at desc
+   order by w2.venue_wide desc, w2.issued_at desc
    limit 1;
   if w.id is null then
     return false;

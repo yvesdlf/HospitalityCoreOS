@@ -8,8 +8,10 @@
 //
 // MET Norway's terms ask that a server identify itself with a contact. That
 // is a deployment's own (WEATHER_USER_AGENT, e.g. "VenueOS/1.0 ops@venue.example"),
-// never a person's address written into the code; without it, no weather
-// request is sent and the run fails saying so.
+// never a person's address written into the code; without it, neither feed
+// sends a request and the run fails saying so.
+//
+// Not yet executed against a running function: type-checked only.
 //
 // Schedule it every three hours at an odd minute, never on the hour (the
 // provider's terms): the forecast outside the Nordic area is updated every
@@ -19,7 +21,7 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { runAdapter, type QueuedLetter, type RunLog } from "../_shared/integration-runner.ts";
 import { metNoProvider, weatherAdapter } from "../_shared/weather.ts";
-import { icsAdapter } from "../_shared/events-ics.ts";
+import { icsAdapter, MAX_FEED_BYTES } from "../_shared/events-ics.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -46,6 +48,34 @@ function runLog(db: SupabaseClient, connectionId: string): RunLog {
     finish: (run, err) => call<string>("finish_integration_run", { p_run: run, p_error: err ?? null }),
     queued: async () => (await call<any[]>("queued_integration_letters", { p_connection: connectionId }))
       .map((l): QueuedLetter => ({ id: l.id, key: l.idempotency_key, payload: l.payload, attempts: l.attempts })),
+  };
+}
+
+/*
+ * Reads at most a megabyte and one byte of a calendar, so the adapter's size
+ * check refuses an oversized feed without the whole of it ever being held.
+ */
+async function cappedFetch(u: string, init?: { headers?: Record<string, string>; redirect?: "error" }) {
+  const res = await fetch(u, init);
+  return {
+    status: res.status,
+    async text() {
+      const reader = res.body?.getReader();
+      if (!reader) return "";
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      while (size <= MAX_FEED_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        size += value.byteLength;
+      }
+      await reader.cancel().catch(() => {});
+      const all = new Uint8Array(size);
+      let at = 0;
+      for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+      return new TextDecoder().decode(all);
+    },
   };
 }
 
@@ -78,15 +108,25 @@ async function pull(caller: SupabaseClient, service: SupabaseClient, c: Connecti
   }
 
   let unreadable: { uid: string | null; reason: string }[] = [];
+  let seen: string[] | null = null;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const summary = await runAdapter(icsAdapter({
-    url: String(c.settings?.url ?? ""), timeZone, userAgent: userAgent || "HospitalityCoreOS-calendar/1.0",
-    fetch: (u, init) => fetch(u, init),
+    url: String(c.settings?.url ?? ""), timeZone, userAgent, today,
+    fetch: cappedFetch,
     record: (e) => rpc("record_feed_event", { p_connection: c.id, p_uid: e.uid, p_on_date: e.date, p_name: e.name || null, p_cancelled: e.cancelled }),
     onSkipped: (s) => { unreadable = s; },
+    onParsed: (u) => { seen = u; },
   }), runLog(caller, c.id));
+  // Only after a pull that read the calendar: a failed fetch must never be
+  // taken as "the calendar is empty" and clear every event.
+  let reconciled: unknown = null;
+  if (seen !== null && summary.outcome !== "FAILED") {
+    const { data, error: e } = await caller.rpc("reconcile_feed_events", { p_connection: c.id, p_seen: seen, p_today: today });
+    reconciled = e ? { error: e.message } : data;
+  }
   // Entries the calendar had that could not be read, by reason: the run
   // says so rather than dropping them.
-  return { ...summary, unreadable };
+  return { ...summary, unreadable, reconciled };
 }
 
 Deno.serve(async (req) => {

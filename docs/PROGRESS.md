@@ -3249,6 +3249,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Feed events never touch a hand-typed event. The feed owns a row's name and date; the covers adjustment and note are the person's. A cancellation deletes only an event nobody planned around, otherwise it is flagged.
   - Daily log: "Use the forecast" copies the day's forecast in, credited and marked a forecast, and is refused where somebody typed the weather.
   - Failure tolerant: a provider that is down fails the run with the reason and applies nothing; the log still takes typed weather; the connection shows as not worked recently.
-  - feeds-pull edge function, mirroring simphony-pull. Needs WEATHER_USER_AGENT (a deployment's own name and contact) and a schedule every three hours at an odd minute once hosted. Never run against the live provider: Deno is not installed here, so the edge function itself is not type-checked.
+  - feeds-pull edge function, mirroring simphony-pull. Needs WEATHER_USER_AGENT (a deployment's own name and contact) and a schedule every three hours at an odd minute once hosted. Type-checked with deno check in a container; never executed as a function, and never run against the live provider.
+  - After a pull that read the calendar, reconcile_feed_events removes this feed's future events it no longer has (dropped, moved off a day, or grown from one day to several), flagging any somebody planned around. Past days are left.
+  - Event keys move forward: SEQUENCE/LAST-MODIFIED where the feed has them, else the pull's day, so an event cancelled then reinstated comes back.
+  - Bug found in review: pull_daily_log_weather joined integration_connections, which only Administration can read, so a duty manager would always have been told there was no feed. weather_days now carries venue_wide, and test 193 runs the pull as somebody with Daily log and no Administration.
+  - Moving a feed's coordinates clears the forecasts it held.
   - weather_days and the two known_events columns await yves's sign-off.
   - Also in this batch: Linux and macOS visual baselines for the products list and recipe editor had been stale since batches 19-20 (USDA import button, recipe what-if, nutrition analysis) and were retaken.
