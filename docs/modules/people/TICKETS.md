@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] PPL-001 Staff records and documents
-- Priority: P2 | Size: L | Status: not started
+## [x] PPL-001 Staff records and documents
+- Priority: P2 | Size: L | Status: done
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: Expiry alerts; restricted fields
 - Tests: unit tests; RLS tests if a table is touched

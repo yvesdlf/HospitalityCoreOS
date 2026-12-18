@@ -3219,3 +3219,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - copying keeps the old status turned 3 red.
   - Tests 43, 87, 175, 47, 74 and 05 still pass, and rota-week.spec passes.
   - Bug caught: copying as somebody without People write returned 0 rather than refusing, because RLS hid the source week. "0 copied" read as an empty week, so it now refuses in words.
+- PPL-001 Staff records and documents: done (2026-12-18, 0269).
+  - Restricted fields were already in place: employee_private, readable by the person and OWNER/ADMIN, covered by tests 23, 26 and 29.
+  - Expiry alerts were missing. CERTIFICATE_EXPIRING had existed since 0027 and nothing sent it.
+  - chase_certificate_expiries runs each morning at 06:30 on the 90/30/7 ledger and tells ADMINs and the person. Leavers and past dates are skipped.
+  - The staff portal's notices card shows it as "Certificate to renew", in English and Indonesian.
+  - Proved: test 190, 7 checks, falsified two ways (no ledger turned 2 red; chasing leavers 2). Tests 127 and 183 still pass.
