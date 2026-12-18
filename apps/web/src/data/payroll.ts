@@ -60,6 +60,11 @@ export interface PayrollLine {
   gross: number | null;
   openPunches: number;
   correctionsApplied: number;
+  /** PPL-007 (0266): ordinary + overtime + holiday = hours; night overlaps them. Null on a run built before the split. */
+  ordinaryHours: number | null;
+  overtimeHours: number | null;
+  nightHours: number | null;
+  holidayHours: number | null;
 }
 
 export async function fetchPayrollRuns(): Promise<PayrollRun[]> {
@@ -99,7 +104,35 @@ export async function fetchPayrollLines(runId: string): Promise<PayrollLine[]> {
     gross: r.gross === null ? null : Number(r.gross),
     openPunches: Number(r.open_punches ?? 0),
     correctionsApplied: Number(r.corrections_applied ?? 0),
+    ordinaryHours: r.ordinary_hours == null ? null : Number(r.ordinary_hours),
+    overtimeHours: r.overtime_hours == null ? null : Number(r.overtime_hours),
+    nightHours: r.night_hours == null ? null : Number(r.night_hours),
+    holidayHours: r.holiday_hours == null ? null : Number(r.holiday_hours),
   }));
+}
+
+export interface PayrollHourRules { overtimeAfterHours: number; nightStarts: string; nightEnds: string; updatedByEmail: string | null; updatedAt: string | null }
+
+/** The venue's split rules, or the defaults the database uses when it has set none. */
+export async function fetchPayrollHourRules(): Promise<PayrollHourRules> {
+  const org = await currentOrgId();
+  const { data, error } = await requireSupabase().from("payroll_hour_rules").select("*").eq("org_id", org).maybeSingle();
+  if (error) fail("fetchPayrollHourRules", error);
+  return {
+    overtimeAfterHours: data ? Number(data.overtime_after_hours) : 8,
+    nightStarts: (data?.night_starts ?? "22:00").slice(0, 5),
+    nightEnds: (data?.night_ends ?? "06:00").slice(0, 5),
+    updatedByEmail: data?.updated_by_email ?? null,
+    updatedAt: data?.updated_at ?? null,
+  };
+}
+
+export async function savePayrollHourRules(rules: { overtimeAfterHours: number; nightStarts: string; nightEnds: string }): Promise<void> {
+  const org = await currentOrgId();
+  const { error } = await requireSupabase().from("payroll_hour_rules").upsert({
+    org_id: org, overtime_after_hours: rules.overtimeAfterHours, night_starts: rules.nightStarts, night_ends: rules.nightEnds,
+  });
+  if (error) fail("savePayrollHourRules", error);
 }
 
 export async function buildPayrollRun(

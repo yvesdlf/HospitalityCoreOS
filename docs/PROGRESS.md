@@ -3181,3 +3181,17 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The count screen has Reopen beside Post to stock.
   - Proved: test 186, 13 checks, falsified two ways (exits unguarded; approver check removed). Tests 33, 34, 37, 38, 39, 104, 155 and 156 still pass, and count-reopen.spec passes.
   - stocktake_reopenings awaits yves's sign-off.
+- PPL-007 Payroll export: done (2026-12-18, 0266).
+  - Each payroll line now splits its hours into ordinary, overtime, holiday and night.
+  - The rules are per venue (payroll_hour_rules): overtime past 8 h a day and night 22:00 to 06:00 by default, set by Pay write and stamped.
+  - Holiday is every hour of a punch starting on a public holiday, in the venue's zone.
+  - Ordinary + overtime + holiday = hours. Night overlaps the other kinds, with the break spread evenly over the punch.
+  - These are hour counts only. Premiums are left to contracts and law. The CSV carries the four columns, and the run table shows the split.
+  - Proved:
+    - test 187, 13 checks;
+    - falsified: ignoring holidays turned 2 checks red, not spreading the break 3;
+    - removing the view's own Pay filter turned nothing red, because time_entries RLS already hides the punches, so that filter is a second wall without its own check;
+    - 55 and 107 still pass;
+    - payroll-split.spec and pay-read.spec pass.
+  - Bug caught in the draft: `create or replace view` dropped security_invoker on payroll_export_lines, which let any member read every pay line. Test 107 went red, and the migration now restates the option.
+  - Data model (payroll_hour_rules, 4 columns on payroll_lines) awaits yves's sign-off.

@@ -363,3 +363,10 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - A posted count is final, so it cannot be posted twice. Its figures are corrected through stock movements (0263).
 - An approved count that has not been posted can be reopened by the executive chef, with a reason, and is then signed off again by two people.
 - stocktake_reopenings and the 0264 trigger change are data-model or auth changes, awaiting yves's sign-off.
+
+## 2026-12-18: PPL-007 hour split (decided on yves's behalf)
+
+- The payroll file splits hours and does not price them. Overtime, night and holiday premiums depend on the venue's contracts and jurisdiction, and the ticket names Bali while the venue's other settings point elsewhere. Guessing a premium in a payroll file is the costly kind of wrong.
+- The defaults are overtime past 8 hours a day and night from 22:00 to 06:00. Every hour of a punch that starts on a listed public holiday is holiday. A venue can change the first two.
+- The buckets: ordinary + overtime + holiday = hours, and night overlaps them, as a night allowance does.
+- Days are the UTC days payroll already used, so the split always adds up to the line's hours. The night window and the holiday date use the venue's time zone.

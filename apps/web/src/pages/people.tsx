@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { Send, Wallet, FileSpreadsheet } from "lucide-react";
 import { PayTab } from "@/components/people/pay-tab";
 import { PayrollPanel } from "@/components/people/payroll-panel";
+import { PayrollHourRulesCard } from "@/components/people/payroll-hour-rules";
 import { useCanReadSection, useCanWriteSection } from "@/stores/access-store";
 import { StaffCommsTab } from "@/components/people/staff-comms-tab";
 import { PageHeader } from "@/components/layout/page-header";
@@ -323,6 +324,7 @@ export function PeoplePage() {
         {canSeePay && (
           <TabsContent value="payroll" className="mt-4">
             <PayrollPanel canWrite={canSetPay} />
+            <div className="mt-4"><PayrollHourRulesCard canWrite={canSetPay} /></div>
           </TabsContent>
         )}
 
