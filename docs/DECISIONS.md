@@ -391,3 +391,10 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - HR is not a role in this system. Whoever runs HR holds People access; the People tile is in the ADMIN (GM) default and anyone can add it with Customise.
 - A count the reader may not see is shown as "Not shared with you", never 0.
 - Defaults: OWNER money, pace, venue, units, people, food cost, catalogue. ADMIN venue, people, pace, units, money. CHEF kitchen, food cost, venue, catalogue. No new table (screen_layouts rows), so no sign-off needed.
+
+## 2026-12-18 INT-008 weather and events (decided on yves's behalf)
+- Weather provider: MET Norway Locationforecast. Its terms (api.met.no/doc/TermsOfService, revised 2026-11-05, read 2026-12-18) allow commercial use under CC BY 4.0. Open-Meteo was not chosen: its free API is non-commercial only, and commercial use needs a paid plan, which is yves's call.
+- Their terms are kept in code: credit shown wherever the data is, an identifying User-Agent with a contact (WEATHER_USER_AGENT, set per deployment, never a person's address in the repo), coordinates cut to four decimals, If-Modified-Since, a fixed HTTPS host, no requests on the hour.
+- Events: no paid events API chosen. A venue names any public .ics calendar; the server fetches only public https addresses, no redirects, at most 1 MB.
+- The venue's coordinates are sent to MET Norway. That is the only data that leaves.
+- Data model awaiting yves's sign-off: weather_days; known_events.source_connection_id and external_uid.

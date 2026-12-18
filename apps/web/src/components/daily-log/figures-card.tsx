@@ -9,13 +9,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { symbolWords } from "@/engine/adapters/weather";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
-  correctDailyLogCovers, fetchDailyLogPulls, pullDailyLogFigures, recordDailyLogWeather,
+  correctDailyLogCovers, fetchDailyLogPulls, pullDailyLogFigures, pullDailyLogWeather, recordDailyLogWeather,
 } from "@/data/daily-log";
 import { coversLine, latestByKind, type Pull } from "@/engine/daily-log";
 import { formatCurrency } from "@/lib/format";
@@ -93,11 +94,16 @@ export function FiguresCard({ logId, editable }: { logId: string; editable: bool
         <div data-testid="figure-weather">
           <div>
             <span className="text-muted-foreground">Weather: </span>
-            {w ? [w.payload.conditions, w.payload.high_c != null ? `high ${String(w.payload.high_c)} °C` : null,
+            {w ? [w.payload.forecast === true ? symbolWords(String(w.payload.conditions ?? "")) : w.payload.conditions, w.payload.high_c != null ? `high ${String(w.payload.high_c)} °C` : null,
                   w.payload.low_c != null ? `low ${String(w.payload.low_c)} °C` : null].filter(Boolean).join(", ")
                : "Not recorded"}
           </div>
           {w && <div className="text-xs text-muted-foreground">{stamp(w)}</div>}
+          {w?.payload.forecast === true && (
+            <div className="text-xs text-muted-foreground" data-testid="weather-credit">
+              A forecast, not a measurement. {String(w.payload.attribution ?? "")}
+            </div>
+          )}
           {editable && (
             <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => {
               e.preventDefault();
@@ -112,9 +118,15 @@ export function FiguresCard({ logId, editable }: { logId: string; editable: bool
               <Button type="submit" size="sm" variant="outline" disabled={!weather.conditions.trim()}>Record weather</Button>
             </form>
           )}
-          <p className="mt-1 text-xs text-muted-foreground">
-            Weather is typed in for now. A weather service comes once its licence for commercial use has been checked.
-          </p>
+          {editable && !(pulls ?? []).some((p) => p.kind === "WEATHER" && p.source === "manual") && (
+            <Button size="sm" variant="ghost" className="mt-1" onClick={() => void act("The forecast could not be pulled", async () => {
+              if (!(await pullDailyLogWeather(logId))) {
+                throw new Error("No weather feed has a forecast for this day. Add one under Administration → Connections, or type it in.");
+              }
+            })}>
+              Use the forecast
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

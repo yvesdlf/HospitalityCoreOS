@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   addConnection, connectionHasSecret, fetchConnections, fetchDeadLetters, fetchRuns, resolveDeadLetter,
-  runSimphonyNow, setConnectionActive, setConnectionSecret, supabaseRunLog,
+  runSimphonyNow, runFeedNow, setConnectionActive, setConnectionSecret, supabaseRunLog,
   type Connection, type DeadLetter, type IntegrationRun, type Provider,
 } from "@/data/integrations";
 import { importTakings } from "@/data/purchasing";
@@ -33,7 +33,18 @@ const RUN_TONE = { SUCCEEDED: "success", PARTIAL: "warning", FAILED: "danger", R
 const PROVIDERS: { code: Provider; label: string }[] = [
   { code: "TILL_FILE", label: "Till export file" },
   { code: "SIMPHONY", label: "Oracle Simphony" },
+  { code: "WEATHER_METNO", label: "Weather forecast (MET Norway)" },
+  { code: "EVENTS_ICS", label: "Events calendar (.ics feed)" },
 ];
+const FEED_SETTINGS: Partial<Record<Provider, { key: string; label: string }[]>> = {
+  WEATHER_METNO: [
+    { key: "lat", label: "Latitude (e.g. 25.2048)" },
+    { key: "lon", label: "Longitude (e.g. 55.2708)" },
+  ],
+  EVENTS_ICS: [{ key: "url", label: "Calendar address (https, .ics)" }],
+};
+const isFeed = (p: Provider) => p === "WEATHER_METNO" || p === "EVENTS_ICS";
+const numberIn = (v: string | undefined, max: number) => v != null && v.trim() !== "" && Number.isFinite(Number(v)) && Math.abs(Number(v)) <= max;
 /** Settings a Simphony connection needs. None is secret; the password is set separately. */
 const SIMPHONY_SETTINGS = [
   { key: "auth_host", label: "Authentication server (https)" },
@@ -118,10 +129,12 @@ export function IntegrationsPanel() {
 
   const nameOf = new Map(connections.map((c) => [c.id, c.name]));
   const open = letters.filter((l) => l.status === "OPEN" || l.status === "QUEUED");
-  const needed = provider === "SIMPHONY" ? SIMPHONY_SETTINGS : [];
+  const needed = provider === "SIMPHONY" ? SIMPHONY_SETTINGS : FEED_SETTINGS[provider] ?? [];
   const valid = name.trim().length > 0 && needed.every((s) => (settings[s.key] ?? "").trim().length > 0)
     && (provider !== "SIMPHONY"
-      || ["auth_host", "host"].every((k) => /^https:\/\/\S+$/.test((settings[k] ?? "").trim())));
+      || ["auth_host", "host"].every((k) => /^https:\/\/\S+$/.test((settings[k] ?? "").trim())))
+    && (provider !== "WEATHER_METNO" || (numberIn(settings.lat, 90) && numberIn(settings.lon, 180)))
+    && (provider !== "EVENTS_ICS" || /^https:\/\/\S+$/.test((settings.url ?? "").trim()));
 
   return (
     <div className="space-y-6">
@@ -159,6 +172,18 @@ export function IntegrationsPanel() {
             </div>
           ))}
         </div>
+        {provider === "WEATHER_METNO" && (
+          <p className="text-xs text-muted-foreground" data-testid="weather-terms">
+            Forecasts come from MET Norway, free for commercial use under CC BY 4.0 and credited wherever they
+            are shown. The venue's coordinates are sent to MET Norway, cut to four decimals (about ten metres).
+          </p>
+        )}
+        {provider === "EVENTS_ICS" && (
+          <p className="text-xs text-muted-foreground">
+            Any public calendar feed: the city's, a stadium's, a conference centre's. Events land in the
+            forecast's known events; ones typed in by hand are never changed.
+          </p>
+        )}
         {provider === "SIMPHONY" && (
           <p className="text-xs text-muted-foreground">
             The API account's password is set on the connection after it is added, and is never shown again.
@@ -166,7 +191,8 @@ export function IntegrationsPanel() {
         )}
         <div>
           <Button disabled={!valid || busy} onClick={() => void act("Connection added", async () => {
-            const kept = Object.fromEntries(needed.map((s) => [s.key, (settings[s.key] ?? "").trim()]));
+            const kept: Record<string, string | number> = Object.fromEntries(needed.map((s) => [s.key, (settings[s.key] ?? "").trim()]));
+            if (provider === "WEATHER_METNO") { kept.lat = Number(kept.lat); kept.lon = Number(kept.lon); }
             await addConnection({ provider, name: name.trim(), settings: kept });
             setName(""); setSettings({});
           })}>Add connection</Button>
@@ -192,6 +218,15 @@ export function IntegrationsPanel() {
                       title={secretSet[c.id] ? undefined : "Set the password first"}
                       onClick={() => void act("Run finished", async () => {
                         const r = await runSimphonyNow(c.id);
+                        toast.message(r);
+                      })}>
+                      Run now
+                    </Button>
+                  )}
+                  {isFeed(c.provider) && c.active && (
+                    <Button size="sm" variant="outline" disabled={busy}
+                      onClick={() => void act("Run finished", async () => {
+                        const r = await runFeedNow(c.id);
                         toast.message(r);
                       })}>
                       Run now

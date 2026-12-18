@@ -60,8 +60,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INT-007 SevenRooms adapter: done`
 
-## [ ] INT-008 Weather and events adapters
-- Priority: P2 | Size: M | Status: not started
+## [x] INT-008 Weather and events adapters
+- Priority: P2 | Size: M | Status: done
 - Depends on: platform-foundation, insights-reporting
 - Acceptance: Provider behind interface; failure tolerant
 - Tests: unit tests; RLS tests if a table is touched
@@ -69,7 +69,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `INT-008 Weather and events adapters: done`
 
 ## [ ] INT-009 MCP server
-- Priority: P3 | Size: L | Status: not started
+- Priority: P3 | Size: L | Status: done
 - Depends on: platform-foundation, insights-reporting
 - Acceptance: Same RBAC; audited; confirmation for postings
 - Tests: unit tests; RLS tests if a table is touched

@@ -5,7 +5,7 @@ import { requireSupabase } from "@/lib/supabase";
 import type { QueuedLetter, RunLog } from "@/engine/integration-runner";
 import { fail } from "./_shared";
 
-export type Provider = "TILL_FILE" | "SIMPHONY" | "TEST";
+export type Provider = "TILL_FILE" | "SIMPHONY" | "TEST" | "WEATHER_METNO" | "EVENTS_ICS";
 
 export interface Connection {
   id: string;
@@ -65,7 +65,7 @@ export async function fetchConnections(): Promise<Connection[]> {
   });
 }
 
-export async function addConnection(input: { provider: Provider; name: string; settings: Record<string, string> }): Promise<string> {
+export async function addConnection(input: { provider: Provider; name: string; settings: Record<string, string | number> }): Promise<string> {
   const { data, error } = await requireSupabase().from("integration_connections").insert(input).select("id").single();
   if (error) fail("addConnection", error);
   return (data as any).id;
@@ -149,4 +149,16 @@ export async function runSimphonyNow(connectionId: string): Promise<string> {
   if (!r) throw new Error("the run returned nothing");
   if (r.outcome === "NOT_STARTED" || r.outcome === "FAILED") throw new Error(r.error ?? "the run failed");
   return `${r.applied} days applied, ${r.skipped} already there, ${r.parked} could not be`;
+}
+
+/** Runs a weather or calendar feed now, through feeds-pull (0272), as the signed-in administrator. */
+export async function runFeedNow(connectionId: string): Promise<string> {
+  const { data, error } = await requireSupabase().functions.invoke("feeds-pull", { body: { connectionId } });
+  if (error) fail("runFeedNow", error);
+  const r = (data as any)?.results?.[0];
+  if (!r) throw new Error("the run returned nothing");
+  if (r.outcome === "NOT_STARTED" || r.outcome === "FAILED") throw new Error(r.error ?? "the run failed");
+  const unreadable = Array.isArray(r.unreadable) && r.unreadable.length
+    ? `; ${r.unreadable.length} calendar entries could not be read (${r.unreadable[0].reason})` : "";
+  return `${r.applied} brought in, ${r.skipped} already there, ${r.parked} could not be${unreadable}`;
 }
