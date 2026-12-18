@@ -51,6 +51,7 @@ const PeoplePage = lazy(() => import("@/pages/people").then((x) => ({ default: x
 const PurchasingPage = lazy(() => import("@/pages/purchasing").then((x) => ({ default: x.PurchasingPage })));
 const TraceabilityPage = lazy(() => import("@/pages/traceability").then((x) => ({ default: x.TraceabilityPage })));
 const MenuEngineeringPage = lazy(() => import("@/pages/menu-engineering").then((x) => ({ default: x.MenuEngineeringPage })));
+const KioskPage = lazy(() => import("@/pages/kiosk").then((x) => ({ default: x.KioskPage })));
 const StationPage = lazy(() => import("@/pages/station").then((x) => ({ default: x.StationPage })));
 const ProductionPage = lazy(() => import("@/pages/production").then((x) => ({ default: x.ProductionPage })));
 const InventoryPage = lazy(() => import("@/pages/inventory").then((x) => ({ default: x.InventoryPage })));
@@ -208,6 +209,7 @@ export function App() {
         <Route path="/food-cost" element={<FoodCostPage />} />
         <Route path="/production" element={<ProductionPage />} />
         <Route path="/station" element={<StationPage />} />
+        <Route path="/kiosk" element={<KioskPage />} />
         <Route path="/menus" element={<MenusPage />} />
         <Route path="/menu-engineering" element={<MenuEngineeringPage />} />
         <Route path="/traceability" element={<TraceabilityPage />} />

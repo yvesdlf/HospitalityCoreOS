@@ -380,3 +380,9 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 
 - yves (thread, 02:03 UTC): "consider pr 103 approved". That covers the RCP-007 what-if, the NUT-006 breakdown, and PPL-006 timesheet sign-off, including the 0257 timesheet_approvals data model, which is now signed off.
 - It is not merged yet. PR 103 is stacked on the unmerged batch-18 PR, so it merges in stack order.
+
+## 2026-12-18: PPL-004 kiosk (decided on yves's behalf)
+
+- A kiosk is a tablet signed in by a manager with People write. Staff need no account; the PIN says who is punching, and the session says which device.
+- Five wrong PINs lock that person for 15 minutes, and a manager can reset the PIN.
+- Kiosk photos are off by default and kept 30 days unless the venue changes it, then deleted. A punch photo is personal data, and is justified only where buddy punching is a real problem.

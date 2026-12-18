@@ -17,6 +17,7 @@ import { PublicHolidaysCard } from "@/components/people/public-holidays-card";
 import { leaveDaysBetween } from "@/engine/public-holidays";
 import { TimesheetsCard } from "@/components/people/timesheets-card";
 import { CorrectionsCard } from "@/components/people/corrections-card";
+import { KioskCard } from "@/components/people/kiosk-card";
 import { venueToday } from "@/lib/today";
 import { useEffect, useMemo, useState } from "react";
 import { Users, CalendarDays, BadgeCheck, Plus, Check, X, TriangleAlert,
@@ -348,6 +349,9 @@ export function PeoplePage() {
           <div className="mt-4">
             <TimesheetsCard weekStart={mondayOf(weekOf)} shifts={shifts} attendance={attendance} refreshKey={attendance}
               people={employees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` }))} />
+          </div>
+          <div className="mt-4">
+            <KioskCard people={employees.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` }))} />
           </div>
           <div className="mt-4">
             <CorrectionsCard weekStart={mondayOf(weekOf)} refreshKey={attendance}

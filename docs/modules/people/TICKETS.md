@@ -26,8 +26,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PPL-003 Roster rule checks: done`
 
-## [ ] PPL-004 Clock-in kiosk and mobile
-- Priority: P2 | Size: L | Status: not started
+## [x] PPL-004 Clock-in kiosk and mobile
+- Priority: P2 | Size: L | Status: done
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: PIN and optional photo; geofenced mobile
 - Tests: unit tests; RLS tests if a table is touched
