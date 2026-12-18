@@ -3,7 +3,11 @@ import { decideMfaState } from "./mfa";
 
 describe("decideMfaState", () => {
   it("lets a session that took the second step in", () => {
-    expect(decideMfaState("aal2", "aal2", true)).toBe("ok");
+    expect(decideMfaState("aal2", "aal2", false)).toBe("ok");
+    expect(decideMfaState("aal2", "aal2", null)).toBe("ok");
+  });
+  it("asks for the code again once the device's last one is thirty days old", () => {
+    expect(decideMfaState("aal2", "aal2", true)).toBe("challenge");
   });
   it("asks for the code before anything else when a factor exists", () => {
     expect(decideMfaState("aal1", "aal2", true)).toBe("challenge");
