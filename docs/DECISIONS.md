@@ -402,3 +402,6 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.
+
+## 2026-12-18 PPL-007 payroll hour rules signed off (yves)
+- yves, on PR 106: "keep your default rules as is". Overtime after 8 hours a day, night hours 22:00 to 06:00, holiday hours as built. Each venue can still change them (stamped).
