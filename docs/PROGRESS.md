@@ -3153,3 +3153,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - No virus scan (see DECISIONS).
     - The supplier's older certificate register (supplier_certificates, no file) still sits beside the new panel. Linking the two is a follow-up.
   - Data model awaiting yves's sign-off.
+- 2026-12-18 Stock movements moved to the editable-with-permission rule (0263).
+  - correct_stock_movement(movement, quantity, unit cost, reason) needs:
+    - Inventory write;
+    - the executive chef or deputy;
+    - a reason.
+  - It keeps the movement's direction. Zero means it did not happen.
+  - stock_movement_changes keeps the old and new quantity and cost, who, when and why.
+  - The append-only trigger lets the update through only when that change is on record, and only quantity and cost move. There is still no update grant on stock_movements.
+  - A new movement is still the ordinary correction, and how a count posts.
+  - Inventory > History has a Correct action.
+  - Proved: test 184, 14 checks, falsified two ways (trigger branch opened; approver check removed). Twelve existing stock tests still pass, and movement-correct.spec passes.
+  - Data model awaiting yves's sign-off.
