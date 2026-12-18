@@ -71,16 +71,16 @@ select '── a blank is not a zero' as "──";
 
 -- Saffron: 92 found against 100 expected. Flour: counted and there is none.
 -- Vinegar: nobody reached that shelf.
-select t.expect_rows($$
-  update stocktake_lines set counted_qty = 92
+select t.expect_value($$
+  select public.record_count(id, 92, version) ->> 'status' from stocktake_lines
    where stocktake_id = 'b0000000-0000-4000-8000-00000000d010'
      and product_id = 'b0000000-0000-4000-8000-00000000d001'$$,
-  'a counted line records what was found', 1);
-select t.expect_rows($$
-  update stocktake_lines set counted_qty = 0
+  'a counted line records what was found', 'SAVED');
+select t.expect_value($$
+  select public.record_count(id, 0, version) ->> 'status' from stocktake_lines
    where stocktake_id = 'b0000000-0000-4000-8000-00000000d010'
      and product_id = 'b0000000-0000-4000-8000-00000000d002'$$,
-  'and a zero records that somebody looked and there was none', 1);
+  'and a zero records that somebody looked and there was none', 'SAVED');
 
 select t.expect_value($$select counted_by_email from stocktake_lines
                          where stocktake_id = 'b0000000-0000-4000-8000-00000000d010'
@@ -147,7 +147,7 @@ select t.expect_value($$select approved_by_email from stocktakes
   'recorded against them', 'owner@test.local');
 
 select t.expect_refused($$
-  update stocktake_lines set counted_qty = 1
+  select public.record_count(id, 1, version) from stocktake_lines
    where stocktake_id = 'b0000000-0000-4000-8000-00000000d010'
      and product_id = 'b0000000-0000-4000-8000-00000000d001'$$,
   'and the figures are frozen once approved', 'can no longer change');

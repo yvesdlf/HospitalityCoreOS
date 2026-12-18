@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRO-001 Prep list generator: done`
 
-## [ ] PRO-002 Station tablet view
-- Priority: P1 | Size: M | Status: not started
+## [x] PRO-002 Station tablet view
+- Priority: P1 | Size: M | Status: done (works offline once open; prep_ticks awaits yves's sign-off)
 - Depends on: recipes, sub-recipes, inventory
 - Acceptance: Check off lines; works offline
 - Tests: unit tests; RLS tests if a table is touched

@@ -119,6 +119,7 @@ const navGroups: NavGroup[] = [
       { title: "Handover", to: "/handover", icon: ClipboardList },
       { title: "Daily log", to: "/daily-log", icon: BookOpenText },
       { title: "Production", to: "/production", icon: Factory },
+      { title: "Station", to: "/station", icon: ChefHat },
       { title: "Hygiene", to: "/hygiene", icon: SprayCan },
       { title: "Checklists", to: "/checklists", icon: ListChecks },
       { title: "Verifier", to: "/verifier", icon: ScanSearch },

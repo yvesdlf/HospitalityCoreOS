@@ -51,8 +51,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PLT-006 i18n layer: done`
 
-## [ ] PLT-007 Offline sync ADR and spike
-- Priority: P1 | Size: L | Status: not started
+## [x] PLT-007 Offline sync ADR and spike
+- Priority: P1 | Size: L | Status: done (ADR 0001; stock count lines sync both ways; the version column awaits yves's sign-off; cold start offline needs PLT-008 or a service worker)
 - Depends on: none
 - Acceptance: ADR recorded; spike syncs one table both ways with conflict notice
 - Tests: unit tests; RLS tests if a table is touched

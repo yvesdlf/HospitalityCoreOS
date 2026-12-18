@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INV-001 Stock movement ledger: done`
 
-## [ ] INV-002 Stock counts offline
-- Priority: P1 | Size: L | Status: not started
+## [x] INV-002 Stock counts offline
+- Priority: P1 | Size: L | Status: done (blind and guided, offline once the page is open; count_mode awaits yves's sign-off)
 - Depends on: products, recipes, purchasing
 - Acceptance: Blind and guided; sync on reconnect
 - Tests: unit tests; RLS tests if a table is touched

@@ -134,7 +134,7 @@ select t.expect_value($$select count(*)::text from stocktake_lines
   'and the salt kept in the dry store is not on the bar''s sheet', '0');
 
 -- Twenty-two found, so two short, and the correction belongs to the bar.
-update stocktake_lines set counted_qty = 22
+select public.record_count(id, 22, version) from stocktake_lines
  where stocktake_id = 'b0000000-0000-4000-8000-000000030020';
 update stocktakes set status = 'SUBMITTED' where id = 'b0000000-0000-4000-8000-000000030020';
 select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');

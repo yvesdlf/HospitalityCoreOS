@@ -284,6 +284,18 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - **Units are slsCnt less rtnCnt.** Oracle's totals are stored as sent. net_sales is not derived until a live response shows the sign of dscTtl.
 - **The last 3 closed days are asked for on each run**, so late corrections in Simphony are picked up. Unchanged days are skipped by their fingerprint.
 
+### 2026-12-15 — Offline sync without a library (PLT-007), decided on yves's behalf
+- Hand-written: a device queue of intents in IndexedDB, sent through the same database functions as online writes, with optimistic versions; a person decides every conflict. See docs/adr/0001-offline-sync.md. No new dependency.
+- Sign-out keeps a person's unsent counts on the device (only they will see or send them) and removes cached count sheets.
+- Awaiting yves's sign-off (data model): `stocktake_lines.version`, and that a signed-in person may change a count only through `record_count`.
+
+### 2026-12-15 — Blind and guided counts (INV-002), decided on yves's behalf
+- Blind is the default. Guided (expected figure shown while counting) is chosen when the count is created, fixed once counting starts, and shown on the count as weaker evidence. Awaiting yves's sign-off: `stocktakes.count_mode`.
+
+### 2026-12-15 — Station ticks are not production records (PRO-002), decided on yves's behalf
+- A tick on the station tablet says a preparation is done. It does not write stock: recording batches, with what they used and from which lot, stays on Production, where the variance comes from. The station is grouped by the preparation's category until preparations have a station of their own.
+- Awaiting yves's sign-off (data model): `prep_ticks` (one row per sheet and preparation, versioned, written only through `record_prep_tick`).
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.

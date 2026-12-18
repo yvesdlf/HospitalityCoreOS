@@ -326,6 +326,29 @@ export function ProductionPage() {
       >
         <Button
           variant="outline"
+          disabled={planned.length === 0}
+          onClick={async () => {
+            // The station tablets read the day's latest saved plan. Saving it
+            // reuses an identical one, so pressing twice sends one list.
+            try {
+              await ensureProductionPlan({
+                plannedFor: today(),
+                service: null,
+                covers: planned.map((p) => ({ recipeId: p.recipeId, covers: p.covers })),
+              });
+              toast.success("Sent to the station tablets");
+            } catch (err) {
+              toast.error("Could not send to the stations", {
+                description: err instanceof Error ? err.message : String(err),
+              });
+            }
+          }}
+        >
+          <ChefHat />
+          Send to stations
+        </Button>
+        <Button
+          variant="outline"
           onClick={() => window.print()}
           disabled={plan.prep.length === 0 && plan.pull.length === 0}
         >

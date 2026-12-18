@@ -66,6 +66,7 @@ const navigationItems = [
   { label: "Go to Maintenance", to: "/maintenance", icon: Wrench },
   { label: "Go to Housekeeping", to: "/housekeeping", icon: BedDouble },
   { label: "Go to Production", to: "/production", icon: Factory },
+  { label: "Go to Station", to: "/station", icon: Factory },
   { label: "Go to Menu Engineering", to: "/menu-engineering", icon: ChartNoAxesCombined },
   { label: "Go to Duplicates", to: "/duplicates", icon: CopyCheck },
   { label: "Go to Collections", to: "/collections", icon: FolderOpen },
