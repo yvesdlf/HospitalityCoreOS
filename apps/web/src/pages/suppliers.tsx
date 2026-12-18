@@ -11,6 +11,7 @@
 // nudge to fix names that have drifted apart.
 // ---------------------------------------------------------------------------
 
+import { SupplierRecordsPanel } from "@/components/suppliers/supplier-records-panel";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, TriangleAlert } from "lucide-react";
@@ -129,6 +130,7 @@ export function SuppliersPage() {
       <Tabs defaultValue="suppliers">
         <TabsList>
           <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
+          <TabsTrigger value="records">Profiles</TabsTrigger>
           <TabsTrigger value="prices">Price history</TabsTrigger>
           {/* Beside the prices, because "they are dearer" and "they are late"
               are the same conversation with a supplier. */}
@@ -228,6 +230,10 @@ export function SuppliersPage() {
             </p>
           )}
 
+        </TabsContent>
+
+        <TabsContent value="records" className="mt-4">
+          <SupplierRecordsPanel />
         </TabsContent>
 
         <TabsContent value="prices" className="mt-4">

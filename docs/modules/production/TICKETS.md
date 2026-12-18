@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] PRO-001 Prep list generator
-- Priority: P1 | Size: L | Status: not started
+## [x] PRO-001 Prep list generator
+- Priority: P1 | Size: L | Status: done
 - Depends on: recipes, sub-recipes, inventory
 - Acceptance: From forecast covers and menu mix; nets off stock
 - Tests: unit tests; RLS tests if a table is touched

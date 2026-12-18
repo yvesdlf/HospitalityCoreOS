@@ -25,6 +25,7 @@ import { ChallengeScreen, RequiredEnrolmentScreen } from "@/components/auth/two-
 // Eager, unlike the rest: see the page for why.
 import { OfflineAllergensPage } from "@/pages/allergens/offline-allergens-page";
 const AllergenMatrixPage = lazy(() => import("@/pages/allergen-matrix").then((x) => ({ default: x.AllergenMatrixPage })));
+const SupplierProfilePage = lazy(() => import("@/pages/supplier-profile-page").then((x) => ({ default: x.SupplierProfilePage })));
 const SuppliersPage = lazy(() => import("@/pages/suppliers").then((x) => ({ default: x.SuppliersPage })));
 const MessagesPage = lazy(() => import("@/pages/messages").then((x) => ({ default: x.MessagesPage })));
 const StaffPortalPage = lazy(() => import("@/pages/portal").then((x) => ({ default: x.StaffPortalPage })));
@@ -228,6 +229,7 @@ export function App() {
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/duplicates" element={<DuplicatesPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
+        <Route path="/suppliers/:id" element={<SupplierProfilePage />} />
         <Route path="/allergen-matrix" element={<AllergenMatrixPage />} />
         <Route path="/allergens/offline" element={<OfflineAllergensPage />} />
         <Route path="*" element={<NotFoundPage />} />

@@ -746,7 +746,7 @@ export async function recordGoodsReceipt(input: {
   deliveryNote: string | null;
   vehicleTemperatureC: number | null;
   lines: GoodsReceiptLineInput[];
-}): Promise<void> {
+}): Promise<string> {
   const db = requireSupabase();
   const { data: auth } = await db.auth.getUser();
 
@@ -846,6 +846,7 @@ export async function recordGoodsReceipt(input: {
     unitCost: priced.get(p.lineNumber) ?? null,
   }));
   if (movements.length > 0) await recordMovements(movements);
+  return data.id as string;
 }
 
 export interface GoodsReceiptRow {

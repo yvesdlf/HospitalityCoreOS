@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] SUP-001 Supplier profiles
-- Priority: P1 | Size: M | Status: not started
+## [x] SUP-001 Supplier profiles
+- Priority: P1 | Size: M | Status: done
 - Depends on: products
 - Acceptance: Contacts, terms, documents, status
 - Tests: unit tests; RLS tests if a table is touched

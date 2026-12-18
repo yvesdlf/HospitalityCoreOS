@@ -204,3 +204,36 @@ export async function fetchSalesPace(on: string): Promise<PaceDay[]> {
     isFuture: Boolean(r.is_future),
   }));
 }
+
+/**
+ * The menu mix since a date, for turning a covers forecast into dishes
+ * (PRO-001). Units come from sales lines that name a dish. Covers come from
+ * the forecasts' recorded actuals, and only days that have one count towards
+ * dishes-a-guest: dividing a fortnight's dishes by three days' guests would
+ * claim everybody ate five times.
+ */
+export async function fetchMenuMix(fromDate: string): Promise<{
+  mix: { recipeId: string; units: number }[];
+  historyCovers: number | null;
+  historyUnits: number;
+}> {
+  const db = requireSupabase();
+  const [{ data: lines, error: e1 }, { data: actuals, error: e2 }] = await Promise.all([
+    db.from("sales_lines").select("recipe_id, units_sold, business_date")
+      .gte("business_date", fromDate).not("recipe_id", "is", null).limit(20000),
+    db.from("sales_forecasts").select("forecast_for, actual_covers")
+      .gte("forecast_for", fromDate).not("actual_covers", "is", null),
+  ]);
+  if (e1) fail("fetchMenuMix", e1);
+  if (e2) fail("fetchMenuMix", e2);
+  const coverDays = new Map<string, number>();
+  for (const a of actuals ?? []) coverDays.set(a.forecast_for, (coverDays.get(a.forecast_for) ?? 0) + Number(a.actual_covers));
+  let historyUnits = 0;
+  const mix = (lines ?? []).map((l: any) => {
+    const units = Number(l.units_sold);
+    if (coverDays.has(l.business_date)) historyUnits += units;
+    return { recipeId: l.recipe_id as string, units };
+  });
+  const covers = [...coverDays.values()].reduce((a, b) => a + b, 0);
+  return { mix, historyCovers: covers > 0 && historyUnits > 0 ? covers : null, historyUnits };
+}
