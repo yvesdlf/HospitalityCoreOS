@@ -3219,3 +3219,20 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - copying keeps the old status turned 3 red.
   - Tests 43, 87, 175, 47, 74 and 05 still pass, and rota-week.spec passes.
   - Bug caught: copying as somebody without People write returned 0 rather than refusing, because RLS hid the source week. "0 copied" read as an empty week, so it now refuses in words.
+- PPL-001 Staff records and documents: done (2026-12-18, 0269).
+  - Restricted fields were already in place: employee_private, readable by the person and OWNER/ADMIN, covered by tests 23, 26 and 29.
+  - Expiry alerts were missing. CERTIFICATE_EXPIRING had existed since 0027 and nothing sent it.
+  - chase_certificate_expiries runs each morning at 06:30 on the 90/30/7 ledger and tells ADMINs and the person. Leavers and past dates are skipped.
+  - The staff portal's notices card shows it as "Certificate to renew", in English and Indonesian.
+  - Proved: test 190, 7 checks, falsified two ways (no ledger turned 2 red; chasing leavers 2). Tests 127 and 183 still pass.
+- PPL-004 Clock-in kiosk and mobile: done (2026-12-18, 0270).
+  - Geofenced mobile clocking was already built (0041). The kiosk is new: /kiosk, signed in by a manager with People write.
+  - Staff punch with their employee number and PIN, and it toggles in or out. Each punch is recorded as KIOSK under the kiosk session.
+  - PINs are stored only as bcrypt hashes, unreadable by anyone. Staff set their own in the portal, or a manager sets them.
+  - Five wrong PINs lock that person for 15 minutes. A wrong number and a wrong PIN get the same answer.
+  - Photos are optional and off by default. They go in their own bucket and table, are readable with People read, and are swept to storage_deletions after the keep period (default 30 days).
+  - Proved:
+    - test 191, 23 checks, falsified three ways (no lockout turned 2 red; no PIN check 2; no photo rule 2);
+    - kiosk.spec.
+  - Bug caught: in and out in one transaction used now() for both and broke time_entries_order. The kiosk now uses clock_timestamp().
+  - kiosk_pins, kiosk_settings and kiosk_punch_photos await yves's sign-off.

@@ -1407,3 +1407,62 @@ export async function decideTimeCorrection(id: string, status: "APPROVED" | "REJ
   if (error) fail("decideTimeCorrection", error);
   if ((data ?? []).length === 0) throw new Error("Not decided: you cannot see this correction.");
 }
+
+// ── Kiosk (PPL-004, 0270) ───────────────────────────────────────────────────
+
+export type KioskResult =
+  | { ok: true; action: "IN" | "OUT"; firstName: string; at: string }
+  | { ok: false; reason: string };
+
+/** One punch by employee number and PIN. A wrong PIN is an answer, not an error. */
+export async function kioskPunch(input: {
+  orgId: string; employeeNumber: string; pin: string; photoPath?: string | null;
+  position?: { latitude: number; longitude: number; accuracy: number } | null;
+}): Promise<KioskResult> {
+  const { data, error } = await requireSupabase().rpc("kiosk_punch", {
+    p_org: input.orgId, p_employee_number: input.employeeNumber, p_pin: input.pin,
+    p_photo_path: input.photoPath ?? null,
+    p_latitude: input.position?.latitude ?? null, p_longitude: input.position?.longitude ?? null,
+    p_accuracy: input.position?.accuracy ?? null,
+  });
+  if (error) fail("kioskPunch", error);
+  const r = data as any;
+  return r?.ok
+    ? { ok: true, action: r.action, firstName: r.first_name, at: r.at }
+    : { ok: false, reason: r?.reason ?? "Not punched" };
+}
+
+export async function uploadKioskPhoto(orgId: string, blob: Blob): Promise<string> {
+  const path = `${orgId}/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
+  const { error } = await requireSupabase().storage.from("kiosk-photos").upload(path, blob, { contentType: "image/jpeg" });
+  if (error) fail("uploadKioskPhoto", error);
+  return path;
+}
+
+export async function setKioskPin(employeeId: string, pin: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("set_kiosk_pin", { p_employee: employeeId, p_pin: pin });
+  if (error) fail("setKioskPin", error);
+}
+
+export interface KioskSettings { requirePhoto: boolean; photoKeepDays: number }
+
+export async function fetchKioskSettings(): Promise<KioskSettings> {
+  const org = await currentOrgId();
+  const { data, error } = await requireSupabase().from("kiosk_settings").select("*").eq("org_id", org).maybeSingle();
+  if (error) fail("fetchKioskSettings", error);
+  return { requirePhoto: Boolean(data?.require_photo), photoKeepDays: Number(data?.photo_keep_days ?? 30) };
+}
+
+export async function saveKioskSettings(s: KioskSettings): Promise<void> {
+  const org = await currentOrgId();
+  const { error } = await requireSupabase().from("kiosk_settings")
+    .upsert({ org_id: org, require_photo: s.requirePhoto, photo_keep_days: s.photoKeepDays });
+  if (error) fail("saveKioskSettings", error);
+}
+
+export async function fetchKioskPinStatus(): Promise<Map<string, { lockedUntil: string | null; setAt: string }>> {
+  const org = await currentOrgId();
+  const { data, error } = await requireSupabase().rpc("kiosk_pin_status", { p_org: org });
+  if (error) fail("fetchKioskPinStatus", error);
+  return new Map(((data ?? []) as any[]).map((r) => [r.employee_id, { lockedUntil: r.locked_until ?? null, setAt: r.set_at }]));
+}

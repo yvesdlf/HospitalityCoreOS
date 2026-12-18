@@ -381,6 +381,16 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - yves (thread, 02:03 UTC): "consider pr 103 approved". That covers the RCP-007 what-if, the NUT-006 breakdown, and PPL-006 timesheet sign-off, including the 0257 timesheet_approvals data model, which is now signed off.
 - It is not merged yet. PR 103 is stacked on the unmerged batch-18 PR, so it merges in stack order.
 
+## 2026-12-18: PPL-004 kiosk (decided on yves's behalf)
+
+- A kiosk is a tablet signed in by a manager with People write. Staff need no account; the PIN says who is punching, and the session says which device.
+- Five wrong PINs lock that person for 15 minutes, and a manager can reset the PIN.
+- Kiosk photos are off by default and kept 30 days unless the venue changes it, then deleted. A punch photo is personal data, and is justified only where buddy punching is a real problem.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.
+
+## 2026-12-18 PPL-004 kiosk PINs are given by HR (yves)
+- yves, on PR 107: "these will be added by HR Manager once onboarding is done".
+- set_kiosk_pin is People write only (the person can no longer set their own), and only for somebody in probation, active or notice: not an applicant, an offer not yet taken up, or a leaver. The portal now says HR gives the PIN.
