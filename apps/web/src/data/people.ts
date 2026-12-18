@@ -381,6 +381,37 @@ export async function saveShift(input: {
   if (error) fail("saveShift", error);
 }
 
+/** Copy a week of rota into another as drafts (0268). Returns how many were copied. */
+export async function copyRotaWeek(fromMonday: string, toMonday: string): Promise<number> {
+  const org = await currentOrgId();
+  const { data, error } = await requireSupabase().rpc("copy_rota_week", { p_org: org, p_from: fromMonday, p_to: toMonday });
+  if (error) fail("copyRotaWeek", error);
+  return Number(data ?? 0);
+}
+
+/** Publish a week's drafts (0268). A refused shift stays a draft and comes back with the database's reason. */
+export async function publishRotaWeek(monday: string): Promise<{ published: number; refused: { shiftId: string; startsAt: string; reason: string }[] }> {
+  const org = await currentOrgId();
+  const { data, error } = await requireSupabase().rpc("publish_rota_week", { p_org: org, p_week: monday });
+  if (error) fail("publishRotaWeek", error);
+  const r = (data ?? {}) as { published?: number; refused?: { shift_id: string; starts_at: string; reason: string }[] };
+  return {
+    published: Number(r.published ?? 0),
+    refused: (r.refused ?? []).map((x) => ({ shiftId: x.shift_id, startsAt: x.starts_at, reason: x.reason })),
+  };
+}
+
+/** Move a shift by whole days, keeping its times (drag and drop on the rota). */
+export async function moveShiftDays(shift: { id: string; startsAt: string; endsAt: string }, days: number): Promise<void> {
+  const ms = days * 86_400_000;
+  const { error } = await requireSupabase().from("shifts").update({
+    starts_at: new Date(Date.parse(shift.startsAt) + ms).toISOString(),
+    ends_at: new Date(Date.parse(shift.endsAt) + ms).toISOString(),
+    updated_at: new Date().toISOString(),
+  }).eq("id", shift.id);
+  if (error) fail("moveShiftDays", error);
+}
+
 export async function deleteShift(id: string): Promise<void> {
   const { error } = await requireSupabase().from("shifts").delete().eq("id", id);
   if (error) fail("deleteShift", error);

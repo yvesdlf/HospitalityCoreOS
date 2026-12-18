@@ -375,3 +375,8 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 
 - No built-in holiday calendar, including the Bali one the ticket names. Nyepi and the Islamic holidays move each year, and a built-in list would be confidently wrong. The venue imports its authority's list, with a preview.
 - A holiday the venue closes for is not taken from leave. A holiday it trades through is, because the person would have been rostered.
+
+## 2026-12-18: yves approved PR 103
+
+- yves (thread, 02:03 UTC): "consider pr 103 approved". That covers the RCP-007 what-if, the NUT-006 breakdown, and PPL-006 timesheet sign-off, including the 0257 timesheet_approvals data model, which is now signed off.
+- It is not merged yet. PR 103 is stacked on the unmerged batch-18 PR, so it merges in stack order.

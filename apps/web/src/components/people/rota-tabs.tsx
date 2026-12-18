@@ -30,7 +30,7 @@ import {
   type Shift, type AttendanceRecord,
 } from "@/engine/scheduling";
 import { fullName, isWorking, type Employee } from "@/engine/people";
-import { saveShift, deleteShift, clockIn, clockOut, type JobRole, type BusinessUnit } from "@/data/repository";
+import { saveShift, deleteShift, clockIn, clockOut, copyRotaWeek, publishRotaWeek, moveShiftDays, type JobRole, type BusinessUnit } from "@/data/repository";
 import { unitOptions } from "@/engine/units";
 
 const DAY_MS = 86_400_000;
@@ -57,6 +57,8 @@ export function RotaTab({
   onDone: () => void | Promise<void>;
 }) {
   const [editing, setEditing] = useState<Shift | "new" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState<Shift | null>(null);
 
   const start = weekStart(weekOf);
   const days = useMemo(
@@ -77,6 +79,48 @@ export function RotaTab({
 
   const byDay = (d: Date) =>
     shifts.filter((s) => venueDate(s.startsAt) === d.toISOString().slice(0, 10));
+  const monday = start.toISOString().slice(0, 10);
+  const nextMonday = new Date(start.getTime() + 7 * DAY_MS).toISOString().slice(0, 10);
+  const drafts = shifts.filter((s) => s.status === "DRAFT").length;
+
+  // Each of these is the database's to allow or refuse (0268); a refusal is
+  // shown as it was written.
+  async function act(fn: () => Promise<void>) {
+    setBusy(true);
+    try { await fn(); await onDone(); } catch (err) {
+      toast.error("Not done", { description: err instanceof Error ? err.message : String(err) });
+    } finally { setBusy(false); }
+  }
+
+  const copyWeek = () => act(async () => {
+    const n = await copyRotaWeek(monday, nextMonday);
+    toast.success(n === 0 ? "Nothing new to copy" : `${n} shift${n === 1 ? "" : "s"} copied to next week as drafts`, {
+      description: "Nobody is told until the week is published.",
+    });
+  });
+
+  const publishWeek = () => act(async () => {
+    const r = await publishRotaWeek(monday);
+    if (r.refused.length === 0) {
+      toast.success(`${r.published} shift${r.published === 1 ? "" : "s"} published`, { description: "Everyone on them has been told." });
+    } else {
+      toast.warning(`${r.published} published, ${r.refused.length} held back`, {
+        description: r.refused.map((x) => `${hhmm(x.startsAt)} ${venueDate(x.startsAt)}: ${x.reason}`).join(" · "),
+        duration: 15_000,
+      });
+    }
+  });
+
+  // Dropping a shift on another day keeps its times. A published shift that
+  // moves tells the person on it (0268).
+  const dropOn = (d: Date) => {
+    const s = dragging;
+    setDragging(null);
+    if (!s) return;
+    const days = Math.round((Date.parse(`${d.toISOString().slice(0, 10)}T00:00:00Z`) - Date.parse(`${venueDate(s.startsAt)}T00:00:00Z`)) / DAY_MS);
+    if (days === 0) return;
+    void act(async () => { await moveShiftDays(s, days); toast.success("Shift moved"); });
+  };
 
   return (
     <div className="space-y-4">
@@ -95,9 +139,17 @@ export function RotaTab({
           </Button>
         </div>
         <PermissionGate>
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus className="size-4" />Add a shift
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={busy || shifts.length === 0} onClick={() => void copyWeek()}>
+              Copy to next week
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy || drafts === 0} onClick={() => void publishWeek()}>
+              Publish week{drafts > 0 ? ` (${drafts})` : ""}
+            </Button>
+            <Button size="sm" onClick={() => setEditing("new")}>
+              <Plus className="size-4" />Add a shift
+            </Button>
+          </div>
         </PermissionGate>
       </div>
 
@@ -129,7 +181,10 @@ export function RotaTab({
         {days.map((d) => {
           const dayShifts = byDay(d);
           return (
-            <div key={d.toISOString()} className="rounded-lg border p-2">
+            <div key={d.toISOString()} className={`rounded-lg border p-2 ${dragging ? "border-dashed" : ""}`}
+              data-testid={`rota-day-${d.toISOString().slice(0, 10)}`}
+              onDragOver={(e) => { if (dragging) e.preventDefault(); }}
+              onDrop={(e) => { e.preventDefault(); dropOn(d); }}>
               <div className="mb-2 text-xs font-medium">
                 {d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}
               </div>
@@ -142,6 +197,9 @@ export function RotaTab({
                     return (
                       <li key={s.id}>
                         <button type="button"
+                          draggable={s.status !== "CANCELLED"}
+                          onDragStart={() => setDragging(s)}
+                          onDragEnd={() => setDragging(null)}
                           onClick={() => setEditing(s)}
                           className={`w-full rounded-md border p-2 text-left text-xs hover:bg-muted ${
                             s.status === "DRAFT" ? "border-dashed opacity-70" : ""

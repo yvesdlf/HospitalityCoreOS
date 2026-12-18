@@ -3207,3 +3207,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - public-holidays unit test, 6 tests;
     - public-holidays.spec.
   - Bug caught: a month of 13 made toISOString throw, and the whole import silently showed nothing. It is now reported against its line.
+- PPL-002 Roster grid: done (2026-12-18, 0267/0268).
+  - The rota has three new actions:
+    - Copy to next week: copy_rota_week makes drafts at the same venue times, skips cancelled shifts and copies nothing twice.
+    - Publish week: publish_rota_week runs each draft through the shift rules. A refused shift stays a draft and is reported with its reason, and the rest go out.
+    - Drag and drop: a shift dragged to another day keeps its times.
+  - The person on a shift is told when it is published, moved (SHIFT_PUBLISHED) or taken away (SHIFT_WITHDRAWN). These notices are addressed to the employee, and the staff portal home shows the week's rota changes.
+  - Proved: test 189, 13 checks, falsified three ways:
+    - no notice turned 2 red;
+    - all-or-nothing publish turned 1 red;
+    - copying keeps the old status turned 3 red.
+  - Tests 43, 87, 175, 47, 74 and 05 still pass, and rota-week.spec passes.
+  - Bug caught: copying as somebody without People write returned 0 rather than refusing, because RLS hid the source week. "0 copied" read as an empty week, so it now refuses in words.
