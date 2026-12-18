@@ -355,3 +355,11 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - NUT-005: USDA data comes in by file (FoodData Central's JSON download), not through the FDC API. This needs no API key in the browser or the repo, works offline, and makes the preview the same as the commit. The open decision "data source" is answered as FDC SR Legacy and Foundation, both public domain. Decided on yves's behalf; the four product columns await sign-off.
 - DOC-001/002: documents on suppliers, products and recipes use their own register and bucket, like asset papers (0196), rather than the photo and video attachments table, which is built around short media and retention. Visibility is the parent's own read policy, evaluated live, with no copied access list. Decided on yves's behalf; the documents table awaits sign-off.
 - DOC open decision, virus scan provider: none for now. A scan means sending each venue's files to an outside service, which is yves's call. Meanwhile the bucket allows only PDF, images, Word and plain text, up to 25 MB, and every file is opened through a short-lived signed link. Decided on yves's behalf, to be revisited.
+
+## 2026-12-18: time corrections and counts under the standing edit rule (decided on yves's behalf)
+
+- A time correction is decided by the person's head of department or deputy. Failing that, the executive chef decides it, and failing that ADMIN/OWNER. This is the same rule as reopening an approved week. Before, anybody with write access could decide one.
+- A decided correction stays decided, and a further change is a new correction. Each keeps its own who and when, which is the timestamp the rule asks for.
+- A posted count is final, so it cannot be posted twice. Its figures are corrected through stock movements (0263).
+- An approved count that has not been posted can be reopened by the executive chef, with a reason, and is then signed off again by two people.
+- stocktake_reopenings and the 0264 trigger change are data-model or auth changes, awaiting yves's sign-off.
