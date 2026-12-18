@@ -45,7 +45,7 @@ select t.expect_value($$
      and c.conrelid::regclass::text <> all (public.product_history_tables())
      and c.conrelid::regclass::text not in
        ('product_costs', 'product_aliases', 'product_barcodes', 'product_suppliers', 'product_unit_conversions',
-        'product_par_levels')
+        'product_par_levels', 'asset_spare_parts')
 $$, 'no table referring to products is missing from the history list', '');
 
 rollback;

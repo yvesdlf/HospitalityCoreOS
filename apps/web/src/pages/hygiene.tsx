@@ -11,6 +11,7 @@
 // different order of problem from a missed chemical stock take.
 // ---------------------------------------------------------------------------
 
+import { ComplianceReport } from "@/components/hygiene/compliance-report";
 import { useEffect, useMemo, useState } from "react";
 import { useAuthStore } from "@/stores/auth-store";
 import { ClipboardList, TriangleAlert, ShieldCheck, Check, FileUp } from "lucide-react";
@@ -151,6 +152,7 @@ export function HygienePage() {
           <TabsTrigger value="records">Records ({records.length})</TabsTrigger>
           <TabsTrigger value="cooling">Cooling</TabsTrigger>
           <TabsTrigger value="points">Points</TabsTrigger>
+          <TabsTrigger value="compliance">Compliance</TabsTrigger>
           <TabsTrigger value="templates">
             <FileUp className="size-4" />Templates
           </TabsTrigger>
@@ -285,6 +287,10 @@ export function HygienePage() {
             </div>
           )}
         </TabsContent>
+        <TabsContent value="compliance" className="mt-4">
+          <ComplianceReport />
+        </TabsContent>
+
         <TabsContent value="templates" className="mt-4 space-y-4">
           <div className="rounded-lg border p-4">
             <h2 className="text-sm font-medium">Bring in your own control sheets</h2>

@@ -10,6 +10,7 @@
 // all of it, so every caller imports exactly what it imported before.
 // ---------------------------------------------------------------------------
 
+import Decimal from "decimal.js";
 import { venueToday } from "@/lib/today";
 import { requireSupabase } from "@/lib/supabase";
 import { fail, fetchAllPages } from "./_shared";
@@ -401,7 +402,8 @@ export async function createRequisition(input: {
         unit: l.unit,
         estimated_unit_price: l.estimatedUnitPrice,
         // The database keeps the header total; the line total is ours.
-        line_total: Number(l.estimatedUnitPrice) * l.quantity,
+        // In decimal (AGENTS.md 3): 3 x 0.1 in floating point is 0.30000000000000004.
+        line_total: new Decimal(l.estimatedUnitPrice || 0).times(l.quantity).toFixed(5),
         suggested_supplier_id: l.suggestedSupplierId,
         line_number: i + 1,
       })),

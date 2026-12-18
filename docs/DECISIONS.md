@@ -336,6 +336,9 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Depreciation inputs live on asset_costs, so the Costs section guards every figure about an asset's worth. Awaiting yves's sign-off.
 - AST-010: disposal follows the segregation-of-duties rule. Whoever approves needs Costs write, because a write-off is a cost. The proceeds are entered by the approver, so the request holds no money and all of Maintenance can see it. Reinstating a disposed asset is refused: an asset disposed of in error is registered again, and the record stays. Decided on yves's behalf.
 - AST-011: an audit may close with lines unchecked, and they are reported as "not checked", never as missing. Closing applies moves to the register but disposes of nothing, because a loss goes through AST-010's approval. Decided on yves's behalf.
+- MNU-003: the what-if rounds prices up to the step, because rounding to the nearest can undo a small rise. Volume is assumed unchanged unless a percentage is entered, and the assumption is printed beside the result. It is a calculator, not a forecast, and saves nothing. Decided on yves's behalf.
+- HAC-008: "place" in the compliance report is the business unit the HACCP form belongs to. A record's free-text location is not used, because tasks have none and a percentage needs both sides counted the same way. Late counts as done but not compliant. Decided on yves's behalf.
+- INS-007: metric alerts are personal. The rule's author sets it, is told about it, and only they can change it, and it is evaluated on their rights like a scheduled report. Setting one needs Pay read, because the figures come from unit_profit_daily. Decided on yves's behalf.
 
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".

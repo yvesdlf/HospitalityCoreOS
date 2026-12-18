@@ -2919,3 +2919,39 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - asset-audit.test: 5 tests, falsified three ways;
     - asset-audit.spec.
   - Data-model change awaiting yves's sign-off.
+- 2026-12-15 AST-009 Spare parts link: done.
+  - The asset page lists the asset's spare parts, which are ordinary products, with a minimum to keep, the stock on hand and how many to order.
+  - "Order N short parts" makes a draft requisition for exactly the shortfall, approved like any other spend.
+  - Stock shows only with Inventory read. Without it nothing is called short, because product_stock reports hidden movements as 0.
+  - Also fixed: createRequisition worked out line_total in floating point. It is now decimal.
+  - Proved:
+    - test 167: 6 checks, falsified by removing the Inventory gate (every part then reads as short), dropping the tenant check and opening the delete policy;
+    - test 115's exemption list gains asset_spare_parts, which is configuration like par levels;
+    - asset-spare-parts.spec.
+  - Data-model change awaiting yves's sign-off.
+- 2026-12-15 MNU-003 Pricing what-if: done.
+  - Menu engineering has a "Price what-if" section. A change by percentage, by amount, or to a target food cost is applied to the whole menu or to one quadrant, on the selected period's sales.
+  - It shows each dish's new price, its food cost before and after, and the change in contribution, with totals.
+  - Prices round up to a step, so a small rise is not rounded away. A dish with no cost, or one a cut would make free, is left alone with the reason.
+  - The volume assumption is always stated: unchanged by default, or an entered percentage on the changed dishes. Nothing is saved.
+  - Proved: price-what-if.test, 11 tests, falsified four ways (round instead of round up, volume applied to every dish, no-cost and free dishes not refused); price-what-if.spec.
+- 2026-12-15 HAC-008 Compliance report: done.
+  - Hygiene has a Compliance tab, with haccp_compliance() in 0243 (security invoker).
+  - It shows, by day, week or month and by business unit (the form's unit, or the whole venue):
+    - checks due;
+    - on time, late and missed;
+    - breaches;
+    - checks not yet due.
+  - Compliance is on-time checks out of those that fell due. Late is done but not compliant.
+  - A period where nothing had fallen due has no percentage, never 0 % or 100 %. A reader without Hygiene sees no rows, not 0 %. There is a CSV.
+  - Proved:
+    - test 168: 4 checks, falsified by counting late as compliant, counting not-yet-due checks, and running as definer (which shows the rows to somebody without Hygiene);
+    - haccp-compliance.spec.
+- 2026-12-15 INS-007 Metric alerts: done.
+  - Reports has an Alerts dialog. A person who can read Pay sets thresholds on one of six figures for the venue or an outlet: net sales, covers, labour %, food cost %, waste or GP %.
+  - An hourly check (0245) tests each enabled rule against yesterday in the venue's time zone, running as the rule's author under row security, the way scheduled reports are rendered. A crossing becomes a METRIC_ALERT notice to that author only, once per rule per day.
+  - A day with no figure raises nothing. Rules belong to their author, and an author who has left has their rules switched off.
+  - Proved:
+    - test 169: 11 checks, falsified by dropping the de-duplication, treating no figure as 0, keeping a leaver's rules, dropping the role switch (an author without Revenue then saw the figures) and dropping the claims;
+    - metric-alerts.spec.
+  - Data-model change awaiting yves's sign-off.

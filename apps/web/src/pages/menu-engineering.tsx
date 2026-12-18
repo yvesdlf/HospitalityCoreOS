@@ -72,6 +72,7 @@ import {
   type SalesPeriod,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { PriceWhatIf } from "@/components/menus/price-what-if";
 
 const QUADRANT: Record<MenuClass, { icon: typeof Star; tone: StatusTone }> = {
   star: { icon: Star, tone: "success" },
@@ -411,6 +412,7 @@ function Analysis({ menu }: { menu: ReturnType<typeof engineerMenu> }) {
           </TableBody>
         </Table>
       </div>
+      <PriceWhatIf dishes={menu.dishes} />
     </div>
   );
 }
