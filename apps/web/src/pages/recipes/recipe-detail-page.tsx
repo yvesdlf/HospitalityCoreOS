@@ -60,6 +60,7 @@ import { createRecipe, saveRecipe, removeRecipe } from "@/stores/persistence";
 import { StatusControl } from "@/components/recipes/status-control";
 import { StatusHistory } from "@/components/recipes/status-history";
 import { VersionCompare } from "@/components/shared/version-compare";
+import { RecipeWhatIfDialog } from "@/components/recipes/recipe-what-if-dialog";
 import { RestoreVersionButton, RestoredBanner } from "@/components/shared/restore-version";
 import { recipeFromVersion } from "@/data/versions";
 import { label as statusLabel } from "@/engine/status-workflow";
@@ -291,6 +292,12 @@ function RecipeDetailForm() {
             <Columns2 className="mr-1 size-4" aria-hidden="true" />
             Compare
           </Button>
+        )}
+        {!isNew && lines.length > 0 && (
+          <RecipeWhatIfDialog lines={lines} products={allProducts}
+            nameOf={(l) => (l.productId ? getProduct(l.productId)?.name : l.subRecipeId ? getSubRecipe(l.subRecipeId)?.name : null) ?? "Ingredient"}
+            wastePercent={Number(wastePercent)} inflationPercent={Number(inflationPercent)}
+            menuPrice={Number(menuPrice) > 0 ? Number(menuPrice) : null} />
         )}
         {!isNew && existing && (
           <PermissionGate fallbackLabel="">

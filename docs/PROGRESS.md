@@ -3058,3 +3058,32 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The comparison dialog has a "Raise draft orders from awards" button.
   - Proved: test 178, 8 checks, falsified three ways (definer function, no guard trigger, no default rate). Also rfq-orders.spec.
   - No new table. rfq_awards gains a guard trigger.
+- 2026-12-17 RCP-007 What-if scenarios: done.
+  - A "What if" dialog on the recipe page lets someone try a new price per line, or another product in its place.
+  - It shows each line's cost now and after, plus the cost of goods, food cost % and margin before and after.
+  - Nothing is saved: the live recipe, its approval and its version are untouched.
+  - A substitute is costed with its own trim at the same usable quantity. One measured in another unit is refused, not converted on a guess.
+  - It uses the same cost-engine functions as the recipe card, so "now" always equals the card.
+  - Proved: recipe-what-if.test, 6 tests; costing a substitute with the original line's trim turned it red. Also recipe-what-if.spec, which checks that no save request is made.
+  - No database change.
+- 2026-12-17 NUT-006 Analysis dashboard: done.
+  - The recipe's nutrition panel now shows:
+    - energy by ingredient, biggest share first, from the same per-line derivation as the totals. A line with no nutrition data, or no weight to read, is listed as such with no share;
+    - energy from fat, carbohydrate and protein at 9, 4 and 4 kcal a gram (the 1169/2011 Annex XIV factors).
+  - The macro bar now splits by energy, not by grams. By grams it drew a buttery sauce as mostly carbohydrate.
+  - Proved: nutrition-breakdown.test, 4 tests; a wrong protein factor turned it red. Also nutrition-analysis.spec, and nutrition-label.spec still passes.
+  - No database change.
+- 2026-12-17 PPL-006 Timesheet approval: done (0257).
+  - A week (Monday to Sunday, by the UTC date of the clock-in, as payroll reads it) is approved per person. The approval keeps the hours it approved.
+  - Approving needs People write, and is refused:
+    - for the person whose time it is;
+    - while a punch in the week is open;
+    - while a correction in the week waits for a decision.
+  - Once approved, no punch can be added to or changed in that week, and no correction can be raised or decided against it.
+  - No week is locked for good (yves's standing rule). Reopening needs the executive chef, or the head of the person's department where it has one (department_approvers, approver or deputy). It needs a reason, cannot be done by the person, and is stamped with who and when. The hours can then be corrected and the week approved again.
+  - The Attendance tab has a Timesheets card showing rostered against worked hours with the difference, whatever blocks approval, "hours differ" when worked hours have moved since approval, and Approve week / Reopen.
+  - Proved:
+    - test 179: 21 checks, falsified four ways (no lock trigger, self-approval allowed, open punches allowed, reopening by anyone with People write);
+    - timesheets.test: 4 tests, which went red when cancelled shifts were counted;
+    - timesheets.spec.
+  - Data model awaiting yves's sign-off.

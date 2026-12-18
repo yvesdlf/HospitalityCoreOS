@@ -42,8 +42,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PPL-005 Leave and holidays: done`
 
-## [ ] PPL-006 Timesheet approval
-- Priority: P2 | Size: M | Status: not started
+## [x] PPL-006 Timesheet approval
+- Priority: P2 | Size: M | Status: done (timesheet_approvals awaiting yves's sign-off)
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: Approve and lock; variance view
 - Tests: unit tests; RLS tests if a table is touched
