@@ -2955,3 +2955,34 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 169: 11 checks, falsified by dropping the de-duplication, treating no figure as 0, keeping a leaver's rules, dropping the role switch (an author without Revenue then saw the figures) and dropping the claims;
     - metric-alerts.spec.
   - Data-model change awaiting yves's sign-off.
+- 2026-12-15 MNU-005 Menu versions and clone: done.
+  - Menus show their version history, and an earlier version can be restored. Restoring puts back the dishes, prices, sections, name, note and dates, saved at once as a new version; the version it replaced stays in the history.
+  - A dish that stayed on keeps its modifiers and outlet prices. A dish that comes back keeps its old id, but the snapshot never held its modifiers, so the result says how many came back without them.
+  - Clone copies sections, dishes, modifiers and outlet prices into a new menu with its own name and dates.
+  - restore_menu_version and clone_menu (0246) are security invoker, so the Menu write guard, tenant triggers and RLS decide.
+  - Proved:
+    - test 170: 11 checks, falsified by making them definer (another venue's menu then reached the guard instead of being invisible), wiping and reinserting dishes (modifiers lost), and dropping the modifier copy. Pointing clone dishes at the old sections is already refused by menu_builder_parents.
+    - menu-versions.spec.
+- 2026-12-15 LOG-008 History and compare: done.
+  - The daily log has a History card, shown even on a day with no log:
+    - a month calendar marking submitted, draft and missing days;
+    - a search of summaries, notes and addenda;
+    - the day's covers and net sales against the same weekday in the four weeks before.
+  - Weeks with no figure are left out of the average and counted, never treated as 0. Money is decimal.
+  - daily_log_history and daily_log_search (0247) are security invoker over the log's own policies, so net sales is hidden without Revenue. The search escapes % and _.
+  - Proved:
+    - test 171: 8 checks, falsified by making either function definer, taking the oldest pull, ignoring the covers correction and dropping the escape;
+    - log-compare.test: 6 tests, falsified by reading blanks as 0, float averaging and a Sunday-first grid;
+    - log-history.spec.
+- 2026-12-15 NOT-004 My day screen: done.
+  - /my-day (under Today) lists the signed-in person's day, late items first, each line linked to the screen where it is done:
+    - their own open checklist items;
+    - cleaning and repairs assigned to them;
+    - the food safety checks due today for their outlet, if they can read Hygiene;
+    - today's prep plans with how much is ticked, if they can read Production.
+  - my_day() (0248) is security definer, because a cook's own checklist sits behind People. The door is keyed to auth_employee_id() in the organisation asked about, per AGENTS.md §7. HACCP and prep are gated by section.
+  - Proved:
+    - test 172: 4 checks, falsified by dropping the organisation filter, either section gate, the outlet filter, or the open-status filters;
+    - my-day.test: 2 tests, falsified;
+    - my-day.spec.
+  - Gap: the prep line counts ticks done but not the plan's total, which the production page works out from the recipes.

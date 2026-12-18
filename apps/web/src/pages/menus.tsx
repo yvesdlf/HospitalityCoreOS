@@ -44,6 +44,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { CloneMenuButton, MenuVersions } from "@/components/menus/menu-versions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCanWriteSection } from "@/stores/access-store";
 import { useRecipeStore } from "@/stores/recipe-store";
@@ -203,10 +204,13 @@ export function MenusPage() {
                     </p>
                   </div>
                   {canWrite && current && (
-                    <Button variant="outline" onClick={() => setAddOpen(true)}>
-                      <Plus aria-hidden="true" />
-                      Add dish
-                    </Button>
+                    <div className="flex gap-2">
+                      <CloneMenuButton menu={current} onCloned={(id) => { setSelected(id); void load(); }} />
+                      <Button variant="outline" onClick={() => setAddOpen(true)}>
+                        <Plus aria-hidden="true" />
+                        Add dish
+                      </Button>
+                    </div>
                   )}
                 </CardHeader>
                 <CardContent>
@@ -303,6 +307,9 @@ export function MenusPage() {
               {current && (
                 <div className="lg:col-start-2">
                   <MenuBuilderPanel menu={current} items={items} canWrite={canWrite} onDatesSaved={load} />
+                  <div className="mt-6">
+                    <MenuVersions menu={current} stamp={JSON.stringify([current, items])} canWrite={canWrite} onChanged={() => { void load(); void loadItems(current.id); }} />
+                  </div>
                 </div>
               )}
             </div>

@@ -6,6 +6,7 @@ import {
   BookOpen,
   ClipboardCheck,
   LayoutDashboard,
+  CalendarCheck,
   Package,
   ChefHat,
   Layers,
@@ -74,6 +75,7 @@ const navGroups: NavGroup[] = [
     icon: House,
     items: [
       { title: "Dashboard", to: "/", icon: LayoutDashboard },
+      { title: "My day", to: "/my-day", icon: CalendarCheck },
       { title: "Messages", to: "/messages", icon: Inbox },
     ],
   },

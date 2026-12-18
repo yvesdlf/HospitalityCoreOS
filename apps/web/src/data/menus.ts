@@ -283,3 +283,21 @@ export async function deletePlaceOverride(id: string): Promise<void> {
   const { error } = await requireSupabase().from("menu_item_overrides").delete().eq("id", id);
   if (error) fail("deletePlaceOverride", error);
 }
+
+// ── MNU-005: restore a version, clone for next season (0246) ────────────────
+// Both run as the caller, so the Menu write guard decides, not this file.
+
+export async function restoreMenuVersion(menuId: string, versionNo: number): Promise<{ removed: number; returnedWithoutModifiers: number }> {
+  const { data, error } = await requireSupabase().rpc("restore_menu_version", { p_menu: menuId, p_version: versionNo });
+  if (error) fail("restoreMenuVersion", error);
+  const r = (data ?? {}) as { removed?: number; returned_without_modifiers?: number };
+  return { removed: r.removed ?? 0, returnedWithoutModifiers: r.returned_without_modifiers ?? 0 };
+}
+
+export async function cloneMenu(menuId: string, input: { name: string; businessUnitId: string | null; activeFrom: string | null; activeTo: string | null }): Promise<string> {
+  const { data, error } = await requireSupabase().rpc("clone_menu", {
+    p_menu: menuId, p_name: input.name, p_unit: input.businessUnitId, p_from: input.activeFrom, p_to: input.activeTo,
+  });
+  if (error) fail("cloneMenu", error);
+  return data as string;
+}

@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `MNU-004 Menu costing summary: done`
 
-## [ ] MNU-005 Menu versions and clone
-- Priority: P2 | Size: M | Status: not started
+## [x] MNU-005 Menu versions and clone
+- Priority: P2 | Size: M | Status: done
 - Depends on: recipes, insights-reporting
 - Acceptance: Restore and clone seasonal menus
 - Tests: unit tests; RLS tests if a table is touched
