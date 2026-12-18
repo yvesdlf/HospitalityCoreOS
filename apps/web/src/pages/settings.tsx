@@ -50,6 +50,9 @@ import { PeopleDataInvitesCard } from "@/components/settings/people-data-invites
 import { ApprovalLimitsCard } from "@/components/settings/approval-limits-card";
 import { SampleDataCard } from "@/components/settings/sample-data-card";
 import { IntegrationsTab } from "@/components/settings/integrations-tab";
+import { TwoStepCard } from "@/components/auth/two-step";
+import { fetchMfaRequirement } from "@/data/mfa";
+import { useAuthStore } from "@/stores/auth-store";
 import type { OrgRole, ApprovalPolicy } from "@/engine/purchasing";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { askChangeReason } from "@/lib/change-reason";
@@ -174,6 +177,7 @@ export function SettingsPage() {
           </TabsTrigger>
           <TabsTrigger value="plan"><Receipt className="size-4" />Plan</TabsTrigger>
           <TabsTrigger value="rules">Rules</TabsTrigger>
+          <TabsTrigger value="security"><ShieldCheck className="size-4" />Security</TabsTrigger>
           {canManage && <TabsTrigger value="integrations">Integrations</TabsTrigger>}
         </TabsList>
 
@@ -374,6 +378,10 @@ export function SettingsPage() {
 
         <TabsContent value="plan" className="mt-4">
           <PlanPanel />
+        </TabsContent>
+
+        <TabsContent value="security" className="mt-4 space-y-4">
+          <SecurityPanel />
         </TabsContent>
 
         <TabsContent value="rules" className="mt-4 space-y-4">
@@ -856,4 +864,15 @@ function ChannelDialog({ channel, onClose, onDone }: {
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Two-step sign-in, with the venue's deadline where it applies to this person (IAM-009). */
+function SecurityPanel() {
+  const orgId = useAuthStore((st) => st.activeOrg?.id ?? null);
+  const [requiredFrom, setRequiredFrom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!orgId || !isSupabaseConfigured) return;
+    fetchMfaRequirement(orgId).then((r) => setRequiredFrom(r?.required ? r.requiredFrom : null)).catch(() => setRequiredFrom(null));
+  }, [orgId]);
+  return <TwoStepCard requiredFrom={requiredFrom} />;
 }

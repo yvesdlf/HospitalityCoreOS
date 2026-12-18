@@ -30,3 +30,23 @@ port = 55329
 
 [inbucket]
 port = 55324
+
+# IAM-009: two-step sign-in with an authenticator app (TOTP). Owners and
+# admins must have it (0204); anybody may. The hosted project needs the same
+# two switches in its dashboard (Authentication > Multi-factor), which is not
+# something this file changes.
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+# Sign in with Apple needs an Apple Developer team id, a Services ID, a key
+# id and its private key. None of them belong in this repository. They go in
+# the hosted project's Authentication > Providers > Apple, and the web app
+# shows the button only when VITE_AUTH_APPLE=on. Locally it stays off.
+# [auth.external.apple]
+# enabled = true
+# client_id = "<Services ID>"
+# secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"

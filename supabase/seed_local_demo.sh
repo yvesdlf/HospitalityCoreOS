@@ -100,6 +100,11 @@ for f in "${SEEDS[@]}"; do
   psql "$DB" -q -v ON_ERROR_STOP=1 -f "$HERE/$f.sql"
 done
 
+# The demo login is an owner, and two-step sign-in (0204) would hold it at a
+# set-up screen fourteen days after a reset, and every browser test with it.
+psql "$DB" -q -v ON_ERROR_STOP=1 -c \
+  "update public.organizations set mfa_required_from = now() + interval '10 years'"
+
 echo "Costing the catalogue…"
 cd "$ROOT/apps/web"
 # The anon key is the local stack's well-known development default; the

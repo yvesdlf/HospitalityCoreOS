@@ -70,7 +70,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `IAM-008 VIEWER UI: done`
 
 ## [ ] IAM-009 MFA and Apple sign-in
-- Priority: P1 | Size: M | Status: not started
+- Priority: P1 | Size: M | Status: in progress (MFA done; Apple waits on developer keys)
 - Depends on: platform-foundation
 - Acceptance: TOTP and Sign in with Apple work; MFA mandatory for owner and admin
 - Tests: unit tests; RLS tests if a table is touched

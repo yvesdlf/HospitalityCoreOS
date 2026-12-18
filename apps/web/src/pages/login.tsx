@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HcosMark } from "@/components/brand/hcos-mark";
 import { useAuthStore } from "@/stores/auth-store";
+import { supabase } from "@/lib/supabase";
 
 type Mode = "signin" | "signup";
 
@@ -211,6 +212,22 @@ export function LoginPage() {
               >
                 Email me a sign-in link
               </Button>
+              {/* IAM-009. Shown only where the venue's Apple keys are configured
+                  on the hosted project: a button that fails is worse than none. */}
+              {import.meta.env.VITE_AUTH_APPLE === "on" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-3 h-11 w-full"
+                  disabled={busy}
+                  onClick={() => {
+                    void supabase?.auth.signInWithOAuth({ provider: "apple", options: { redirectTo: window.location.origin } })
+                      .then(({ error }) => { if (error) toast.error("Apple sign-in failed", { description: error.message }); });
+                  }}
+                >
+                  Continue with Apple
+                </Button>
+              )}
             </>
           )}
 
