@@ -3165,3 +3165,12 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Inventory > History has a Correct action.
   - Proved: test 184, 14 checks, falsified two ways (trigger branch opened; approver check removed). Twelve existing stock tests still pass, and movement-correct.spec passes.
   - Data model awaiting yves's sign-off.
+- 2026-12-18 Time punches: corrections follow the editable-with-permission rule (0264).
+  - Deciding a time correction now needs the executive chef, or the head or deputy of the person's department (timesheet_reopen_ok, as for reopening a week). Before, anybody who could write at the venue could decide one.
+  - Who asked and who decided are taken from the session, not from the row sent. Before, a decision could be filed under any name, the defect 0054 fixed elsewhere. The decision time is the database's.
+  - A decision stays made. A further change is a new correction.
+  - There had been no screen for corrections at all. The Attendance tab now has "Corrections to punches": pick a punch, ask for a corrected clock-in, clock-out or break with a reason, then Approve or Reject.
+  - Proved:
+    - test 185: 10 checks, falsified three ways (no approver check; trusting sent names; a decision changeable);
+    - test 55 now asks and decides in two steps, as two people. Before, one insert claimed both names.
+    - time-corrections.spec.
