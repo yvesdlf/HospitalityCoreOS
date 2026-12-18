@@ -33,7 +33,9 @@
 --      method, rate, commissioning date, proceeds) are frozen in
 --      asset_disposal_values, behind Costs, written only by the decision;
 --    - asset_disposal_history lists every request in every state for the
---      whole venue, money null (never 0) for somebody without Costs.
+--      whole venue, money null (never 0) for somebody without Costs;
+--    - the frozen figures can still be corrected, by the executive chef with
+--      a reason, and the old figures are kept (section 4).
 --
 -- Data model change (columns, two tables, a view): awaiting yves's sign-off.
 -- ---------------------------------------------------------------------------
@@ -348,3 +350,114 @@ select d.id, d.org_id, d.asset_id, d.asset_code, d.asset_name, d.asset_category,
   left join public.asset_disposal_values v on v.disposal_id = d.id;
 
 grant select on public.asset_disposal_history to authenticated;
+
+-- ── 4 · a disposal's figures are corrected, never lost ────────────────────
+-- yves's standing rule (DECISIONS 2026-12-15): no record is locked for
+-- good; it changes with the executive chef's permission and the change is
+-- dated. The frozen figures are corrected only through
+-- correct_asset_disposal, by somebody with Costs write who is the kitchen's
+-- approver or deputy (ADMIN/OWNER where nobody is named), with a reason.
+-- The old and new figures, who, when and why go in
+-- asset_disposal_value_changes first; nobody edits or deletes that.
+
+create table if not exists public.asset_disposal_value_changes (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references public.organizations(id) on delete cascade,
+  disposal_id uuid not null references public.asset_disposals(id) on delete restrict,
+  old_values jsonb not null,
+  new_values jsonb not null,
+  reason text not null check (btrim(reason) <> ''),
+  changed_by uuid,
+  changed_by_email text,
+  changed_at timestamptz not null default clock_timestamp()
+);
+create index if not exists asset_disposal_value_changes_disposal on public.asset_disposal_value_changes (disposal_id, changed_at);
+alter table public.asset_disposal_value_changes enable row level security;
+create policy asset_disposal_value_changes_read on public.asset_disposal_value_changes for select to authenticated
+  using (public.can_read_section('COSTS', org_id));
+grant select on public.asset_disposal_value_changes to authenticated;
+insert into public.section_read_rules (table_name, section_code, shared_because)
+values ('asset_disposal_value_changes', 'COSTS', null)
+on conflict (table_name) do nothing;
+
+create or replace function public.correct_asset_disposal(
+  p_disposal uuid, p_purchase_cost numeric, p_residual_value numeric, p_useful_life_months integer,
+  p_depreciation_method text, p_depreciation_rate numeric, p_commissioned_on date, p_proceeds numeric,
+  p_disposed_on date, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v public.asset_disposal_values;
+  old_j jsonb;
+  new_j jsonb;
+begin
+  select * into v from public.asset_disposal_values where disposal_id = p_disposal for update;
+  if v.disposal_id is null or not public.can_read_section('COSTS', v.org_id) then
+    raise exception 'there is no approved disposal with figures to correct' using errcode = 'P0002';
+  end if;
+  if not public.can_write_section('COSTS', v.org_id) then
+    raise exception 'permission denied: no write access to Costs' using errcode = '42501';
+  end if;
+  if not public.kitchen_approver_ok(v.org_id) then
+    raise exception 'only the executive chef (the kitchen''s approver) or their deputy can correct a disposal'
+      using errcode = '42501';
+  end if;
+  if coalesce(btrim(p_reason), '') = '' then
+    raise exception 'say why the disposal is being corrected' using errcode = '22023';
+  end if;
+  if p_proceeds is null or p_proceeds < 0 or p_disposed_on is null then
+    raise exception 'a disposal keeps what it fetched (0 or more) and the date it went' using errcode = '22023';
+  end if;
+  if p_purchase_cost is not null and p_purchase_cost < 0
+     or p_residual_value is not null and (p_residual_value < 0 or p_residual_value >= coalesce(p_purchase_cost, p_residual_value + 1))
+     or p_useful_life_months is not null and p_useful_life_months not between 1 and 1200
+     or p_depreciation_method is not null and p_depreciation_method not in ('STRAIGHT_LINE', 'DECLINING_BALANCE')
+     or p_depreciation_rate is not null and not (p_depreciation_rate > 0 and p_depreciation_rate < 1) then
+    raise exception 'those figures do not make a depreciation schedule' using errcode = '22023';
+  end if;
+
+  old_j := to_jsonb(v) - 'disposal_id' - 'org_id' - 'frozen_at';
+  new_j := jsonb_build_object('purchase_cost', p_purchase_cost, 'residual_value', p_residual_value,
+             'useful_life_months', p_useful_life_months, 'depreciation_method', p_depreciation_method,
+             'depreciation_rate', p_depreciation_rate, 'commissioned_on', p_commissioned_on,
+             'proceeds', p_proceeds, 'disposed_on', p_disposed_on);
+  if old_j = new_j then
+    raise exception 'nothing has changed' using errcode = '22023';
+  end if;
+
+  insert into public.asset_disposal_value_changes (org_id, disposal_id, old_values, new_values, reason, changed_by, changed_by_email)
+  values (v.org_id, v.disposal_id, old_j, new_j, btrim(p_reason), auth.uid(),
+          nullif(lower(coalesce(auth.jwt() ->> 'email', '')), ''));
+
+  update public.asset_disposal_values
+     set purchase_cost = p_purchase_cost, residual_value = p_residual_value, useful_life_months = p_useful_life_months,
+         depreciation_method = p_depreciation_method, depreciation_rate = p_depreciation_rate,
+         commissioned_on = p_commissioned_on, proceeds = p_proceeds, disposed_on = p_disposed_on
+   where disposal_id = v.disposal_id;
+
+  -- The asset's own record says what it fetched too; keep them agreeing.
+  perform set_config('hcos.change_reason', 'disposal corrected: ' || btrim(p_reason), true);
+  update public.asset_costs c set disposal_proceeds = p_proceeds, disposed_on = p_disposed_on
+    from public.asset_disposals d
+   where d.id = v.disposal_id and c.asset_id = d.asset_id;
+end;
+$$;
+revoke all on function public.correct_asset_disposal(uuid, numeric, numeric, integer, text, numeric, date, numeric, date, text) from public, anon;
+grant execute on function public.correct_asset_disposal(uuid, numeric, numeric, integer, text, numeric, date, numeric, date, text) to authenticated;
+
+-- The history says when a disposal's figures were last corrected.
+create or replace view public.asset_disposal_history
+with (security_invoker = true)
+as
+select d.id, d.org_id, d.asset_id, d.asset_code, d.asset_name, d.asset_category,
+       d.method, d.reason, d.status,
+       d.requested_by_email, d.requested_at, d.decided_by_email, d.decided_at, d.decision_note,
+       v.disposal_id is not null as values_shown,
+       v.purchase_cost, v.residual_value, v.useful_life_months, v.depreciation_method, v.depreciation_rate,
+       v.commissioned_on, v.proceeds, v.disposed_on,
+       (select count(*) from public.asset_disposal_value_changes c where c.disposal_id = d.id) as corrections
+  from public.asset_disposals d
+  left join public.asset_disposal_values v on v.disposal_id = d.id;

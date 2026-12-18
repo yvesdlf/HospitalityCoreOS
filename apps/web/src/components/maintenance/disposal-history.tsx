@@ -11,7 +11,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
-import { DISPOSAL_METHODS, fetchDisposalHistory, type DisposalHistoryRow } from "@/data/asset-lifecycle";
+import { DISPOSAL_METHODS, correctAssetDisposal, fetchDisposalHistory, type DisposalHistoryRow } from "@/data/asset-lifecycle";
+import { Input } from "@/components/ui/input";
 import { bookValueOn, depreciationProblem, depreciationSchedule, formatLife } from "@/engine/asset-lifecycle";
 import { datedFilename, downloadCsv, toCsv } from "@/lib/csv";
 
@@ -52,6 +53,7 @@ export function disposalHistoryCsv(rows: DisposalHistoryRow[]): string {
 
 export function DisposalHistory() {
   const [rows, setRows] = useState<DisposalHistoryRow[] | null>(null);
+  const [fixing, setFixing] = useState<string | null>(null);
   const load = useCallback(async () => {
     try { setRows(await fetchDisposalHistory()); } catch (e) { toast.error((e as Error).message); setRows([]); }
   }, []);
@@ -65,7 +67,7 @@ export function DisposalHistory() {
         <div>
           <h3 className="text-sm font-medium">Disposal and write-off history</h3>
           <p className="text-xs text-muted-foreground">
-            Every request, approved or not. Nothing here can be edited or deleted, and the figures were fixed on the day it was approved.
+            Every request, approved or not. The figures were fixed on the day it was approved. The executive chef can correct them with a reason, and the original figures are kept.
             {hidden && " Costs are not shown to you, so money is blank, not zero."}
           </p>
         </div>
@@ -92,7 +94,7 @@ export function DisposalHistory() {
             <TableBody>
               {rows.map((r) => {
                 const book = bookValueAtDisposal(r);
-                return (
+                return [
                   <TableRow key={r.id} data-disposal={r.assetCode ?? r.id}>
                     <TableCell>
                       <div className="font-medium">{r.assetName}</div>
@@ -113,14 +115,44 @@ export function DisposalHistory() {
                       {r.decidedByEmail && <div>{r.decidedByEmail}, {formatDate(r.decidedAt!)}</div>}
                     </TableCell>
                     <TableCell className="text-right">{book === null ? "—" : <CurrencyDisplay value={book.toNumber()} />}</TableCell>
-                    <TableCell className="text-right">{r.proceeds === null ? "—" : <CurrencyDisplay value={Number(r.proceeds)} />}</TableCell>
-                  </TableRow>
-                );
+                    <TableCell className="text-right">
+                      {r.proceeds === null ? "—" : <CurrencyDisplay value={Number(r.proceeds)} />}
+                      {r.corrections > 0 && <div className="text-xs text-muted-foreground">corrected {r.corrections}×</div>}
+                      {r.valuesShown && (
+                        <Button size="sm" variant="ghost" className="h-6 px-1 text-xs" onClick={() => setFixing(fixing === r.id ? null : r.id)}>Correct</Button>
+                      )}
+                    </TableCell>
+                  </TableRow>,
+                  fixing === r.id && (
+                    <TableRow key={`${r.id}-fix`}>
+                      <TableCell colSpan={6}><CorrectionForm row={r} onDone={async () => { setFixing(null); await load(); }} /></TableCell>
+                    </TableRow>
+                  ),
+                ];
               })}
             </TableBody>
           </Table>
         </div>
       )}
     </section>
+  );
+}
+
+function CorrectionForm({ row, onDone }: { row: DisposalHistoryRow; onDone: () => Promise<void> }) {
+  const [proceeds, setProceeds] = useState(row.proceeds === null ? "0" : new Decimal(row.proceeds).toFixed(2));
+  const [on, setOn] = useState(row.disposedOn ?? "");
+  const [reason, setReason] = useState("");
+  return (
+    <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => {
+      e.preventDefault();
+      try { await correctAssetDisposal(row, proceeds, on, reason); toast.success("Disposal corrected; the original figures are kept"); await onDone(); }
+      catch (err) { toast.error((err as Error).message); }
+    }}>
+      <Input aria-label="What it fetched" className="w-32" inputMode="decimal" value={proceeds} onChange={(e) => setProceeds(e.target.value)} />
+      <Input aria-label="Disposed on" className="w-40" type="date" value={on} onChange={(e) => setOn(e.target.value)} />
+      <Input aria-label="Why it is corrected" className="w-64" placeholder="Why (required)" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Button size="sm" type="submit" disabled={!reason.trim() || !on}>Save correction</Button>
+      <span className="text-xs text-muted-foreground">Executive chef or deputy only.</span>
+    </form>
   );
 }

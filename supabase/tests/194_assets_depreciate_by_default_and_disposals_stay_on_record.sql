@@ -108,6 +108,32 @@ select t.expect_refused($$delete from assets where id = 'b0000000-0000-4000-8000
   'and deleting the asset does not take its history with it', 'asset_disposals_asset_id_fkey');
 set local role authenticated;
 
+select '── the executive chef corrects it, and the old figures stay ─────';
+reset role;
+update department_approvers a set approver_email = 'owner@test.local', deputy_email = 'deputy@nowhere.test'
+  from departments d where d.id = a.department_id and d.code = 'KITCHEN' and a.org_id = :'demo';
+set local role authenticated;
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select t.expect_refused(format($$select correct_asset_disposal(%L, 4000, 400, 84, 'STRAIGHT_LINE', null, current_date - 400, 650, current_date, 'dealer paid more')$$, :'disposal'),
+  'Costs write alone is not enough: it takes the executive chef', 'only the executive chef');
+select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
+select t.expect_refused(format($$select correct_asset_disposal(%L, 4000, 400, 84, 'STRAIGHT_LINE', null, current_date - 400, 650, current_date, '  ')$$, :'disposal'),
+  'a correction says why', 'say why');
+select t.expect_ok(format($$select correct_asset_disposal(%L, 4000, 400, 84, 'STRAIGHT_LINE', null, current_date - 400, 650, current_date, 'dealer paid more')$$, :'disposal'),
+  'the executive chef corrects what it fetched');
+select t.expect_value($$select proceeds::numeric(18,2) || ' ' || corrections || ' ' || (select disposal_proceeds::numeric(18,2) from asset_costs
+      where asset_id = 'b0000000-0000-4000-8000-000000194001')
+    from asset_disposal_history where asset_id = 'b0000000-0000-4000-8000-000000194001'$$,
+  'the history shows the new figure and that it was corrected, and the asset agrees', '650.00 1 650.00');
+select t.expect_value($$select (old_values ->> 'proceeds')::numeric(18,2) || ' ' || (new_values ->> 'proceeds')::numeric(18,2) || ' ' || changed_by_email || ' ' || reason
+    from asset_disposal_value_changes$$,
+  'and the old figure is kept with who, when and why', '600.00 650.00 owner@test.local dealer paid more');
+select t.expect_refused($$update asset_disposal_value_changes set reason = 'x'$$, 'the correction history cannot be rewritten', 'permission denied');
+select t.expect_refused($$delete from asset_disposal_value_changes$$, 'or removed', 'permission denied');
+select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
+select t.expect_refused(format($$select correct_asset_disposal(%L, 1, 0, 1, null, null, null, 0, current_date, 'x')$$, :'disposal'),
+  'somebody without Costs cannot correct one', 'no approved disposal');
+
 select '── every request is in the history, money behind Costs ──────────';
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.fixture($$select request_asset_disposal('b0000000-0000-4000-8000-000000194003', 'SCRAPPED', 'T-194 broken')$$);

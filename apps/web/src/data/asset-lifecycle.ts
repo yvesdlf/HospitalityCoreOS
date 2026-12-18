@@ -129,6 +129,7 @@ export interface DisposalHistoryRow {
   purchaseCost: string | null; residualValue: string | null; lifeMonths: number | null;
   depreciationMethod: DepreciationMethod | null; rate: number | null; commissionedOn: string | null;
   proceeds: string | null; disposedOn: string | null;
+  corrections: number;
 }
 
 export async function fetchDisposalHistory(): Promise<DisposalHistoryRow[]> {
@@ -145,5 +146,18 @@ export async function fetchDisposalHistory(): Promise<DisposalHistoryRow[]> {
     lifeMonths: r.useful_life_months ?? null, depreciationMethod: r.depreciation_method ?? null,
     rate: r.depreciation_rate == null ? null : Number(r.depreciation_rate),
     commissionedOn: r.commissioned_on ?? null, proceeds: str(r.proceeds), disposedOn: r.disposed_on ?? null,
+    corrections: Number(r.corrections ?? 0),
   }));
+}
+
+// Yves's standing rule: the frozen figures are corrected by the executive
+// chef with a reason, and the old ones kept (0273). The screen corrects what
+// it fetched and when; the other figures are sent back as they were.
+export async function correctAssetDisposal(r: DisposalHistoryRow, proceeds: string, disposedOn: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("correct_asset_disposal", {
+    p_disposal: r.id, p_purchase_cost: r.purchaseCost, p_residual_value: r.residualValue,
+    p_useful_life_months: r.lifeMonths, p_depreciation_method: r.depreciationMethod, p_depreciation_rate: r.rate,
+    p_commissioned_on: r.commissionedOn, p_proceeds: proceeds, p_disposed_on: disposedOn, p_reason: reason,
+  });
+  if (error) fail("correctAssetDisposal", error);
 }
