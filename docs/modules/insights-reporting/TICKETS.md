@@ -27,8 +27,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INS-003 Theoretical consumption posting: done`
 
-## [ ] INS-004 Role dashboards
-- Priority: P2 | Size: L | Status: not started
+## [x] INS-004 Role dashboards
+- Priority: P2 | Size: L | Status: done
 - Depends on: cost-engine, inventory
 - Acceptance: Owner, GM, head chef, HR
 - Tests: unit tests; RLS tests if a table is touched

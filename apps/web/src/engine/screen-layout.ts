@@ -26,6 +26,8 @@ export const DASHBOARD_TILES: ScreenItem[] = [
   { key: "money", title: "The money (P&L against last period and last year)" },
   { key: "pace", title: "Sales against the forecast" },
   { key: "venue", title: "The venue today" },
+  { key: "kitchen", title: "Kitchen: what is late and what is unsafe" },
+  { key: "people", title: "People: who is waiting on you" },
   { key: "units", title: "A tile per department" },
   { key: "food-cost", title: "Food cost across the menu" },
   { key: "catalogue", title: "Products, recipes and preparations" },

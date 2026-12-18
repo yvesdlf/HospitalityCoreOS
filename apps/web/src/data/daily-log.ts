@@ -159,6 +159,17 @@ export async function correctDailyLogCovers(logId: string, from: Pull | undefine
   if (error) fail("correctDailyLogCovers", error);
 }
 
+/**
+ * The day's forecast from a weather feed (0272), credited to its source.
+ * False when no feed has a forecast for the day; refused where a person
+ * already typed the weather.
+ */
+export async function pullDailyLogWeather(logId: string): Promise<boolean> {
+  const { data, error } = await requireSupabase().rpc("pull_daily_log_weather", { p_log: logId });
+  if (error) fail("pullDailyLogWeather", error);
+  return data === true;
+}
+
 export async function recordDailyLogWeather(logId: string, w: { conditions: string; highC: number | null; lowC: number | null }): Promise<void> {
   const { error } = await requireSupabase().from("daily_log_data_pulls").insert({
     log_id: logId, kind: "WEATHER", source: "manual",

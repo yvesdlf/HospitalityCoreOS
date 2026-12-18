@@ -41,3 +41,10 @@ export async function resetMyLayout(surface: Surface): Promise<void> {
     .eq("user_id", auth.user?.id ?? "");
   if (error) fail("resetMyLayout", error);
 }
+
+/** The role tiles' counts (0271): RLS answers for the reader, null where a section is not theirs. */
+export async function fetchDashboardCounts(orgId: string): Promise<Record<string, unknown>> {
+  const { data, error } = await requireSupabase().rpc("dashboard_counts", { p_org: orgId });
+  if (error) fail("fetchDashboardCounts", error);
+  return (data ?? {}) as Record<string, unknown>;
+}

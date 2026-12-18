@@ -3236,3 +3236,23 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - kiosk.spec.
   - Bug caught: in and out in one transaction used now() for both and broke time_entries_order. The kiosk now uses clock_timestamp().
   - kiosk_pins, kiosk_settings and kiosk_punch_photos await yves's sign-off.
+
+- INS-004 Role dashboards: done (0271, test 192, role-dashboard.spec).
+  - Two new dashboard tiles: Kitchen (overdue and open checks, breaches today, dishes awaiting sign-off, open incidents) and People (leave and time corrections to decide, certificates lapsing in 30 days, on shift now).
+  - dashboard_counts is invoker, so RLS answers for the reader. A section they cannot read comes back null and the tile says "Not shared with you", not 0.
+  - Role defaults seeded through the seeder registry, never overwriting a venue's own: owner (money first), GM/ADMIN (venue and people first), head chef (kitchen first). Viewer keeps the standard layout.
+  - Test 82 now clears role defaults at the start, since it is about the layout mechanism.
+
+- INT-008 Weather and events adapters: done (0272, test 193, weather and events-ics unit tests, weather-feed.spec).
+  - Weather from MET Norway behind a WeatherProvider interface; another provider is another implementation. Calendar events from any public .ics feed into known_events.
+  - weather_days keeps the newest forecast per feed per day (an older issue arriving late is kept out). Items are keyed on day plus issue time, so a newer forecast applies and a repeat does not.
+  - Feed events never touch a hand-typed event. The feed owns a row's name and date; the covers adjustment and note are the person's. A cancellation deletes only an event nobody planned around, otherwise it is flagged.
+  - Daily log: "Use the forecast" copies the day's forecast in, credited and marked a forecast, and is refused where somebody typed the weather.
+  - Failure tolerant: a provider that is down fails the run with the reason and applies nothing; the log still takes typed weather; the connection shows as not worked recently.
+  - feeds-pull edge function, mirroring simphony-pull. Needs WEATHER_USER_AGENT (a deployment's own name and contact) and a schedule every three hours at an odd minute once hosted. Type-checked with deno check in a container; never executed as a function, and never run against the live provider.
+  - After a pull that read the calendar, reconcile_feed_events removes this feed's future events it no longer has (dropped, moved off a day, or grown from one day to several), flagging any somebody planned around. Past days are left.
+  - Event keys move forward: SEQUENCE/LAST-MODIFIED where the feed has them, else the pull's day, so an event cancelled then reinstated comes back.
+  - Bug found in review: pull_daily_log_weather joined integration_connections, which only Administration can read, so a duty manager would always have been told there was no feed. weather_days now carries venue_wide, and test 193 runs the pull as somebody with Daily log and no Administration.
+  - Moving a feed's coordinates clears the forecasts it held.
+  - weather_days and the two known_events columns await yves's sign-off.
+  - Also in this batch: Linux and macOS visual baselines for the products list and recipe editor had been stale since batches 19-20 (USDA import button, recipe what-if, nutrition analysis) and were retaken.

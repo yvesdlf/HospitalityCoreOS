@@ -387,9 +387,24 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Five wrong PINs lock that person for 15 minutes, and a manager can reset the PIN.
 - Kiosk photos are off by default and kept 30 days unless the venue changes it, then deleted. A punch photo is personal data, and is justified only where buddy punching is a real problem.
 
+## 2026-12-18 INS-004 role dashboards (decided on yves's behalf)
+- HR is not a role in this system. Whoever runs HR holds People access; the People tile is in the ADMIN (GM) default and anyone can add it with Customise.
+- A count the reader may not see is shown as "Not shared with you", never 0.
+- Defaults: OWNER money, pace, venue, units, people, food cost, catalogue. ADMIN venue, people, pace, units, money. CHEF kitchen, food cost, venue, catalogue. No new table (screen_layouts rows), so no sign-off needed.
+
+## 2026-12-18 INT-008 weather and events (decided on yves's behalf)
+- Weather provider: MET Norway Locationforecast. Its terms (api.met.no/doc/TermsOfService, revised 2026-11-05, read 2026-12-18) allow commercial use under CC BY 4.0. Open-Meteo was not chosen: its free API is non-commercial only, and commercial use needs a paid plan, which is yves's call.
+- Their terms are kept in code: credit shown wherever the data is, an identifying User-Agent with a contact (WEATHER_USER_AGENT, set per deployment, never a person's address in the repo), coordinates cut to four decimals, If-Modified-Since, a fixed HTTPS host, no requests on the hour.
+- Events: no paid events API chosen. A venue names any public .ics calendar; the server fetches only https addresses that are not plainly a machine or an IP, follows no redirects, and reads at most 1 MB of the stream. A public name that resolves to a private address is not caught (residual risk). Events with no SEQUENCE or LAST-MODIFIED are re-applied once a day, so a same-day flip-flop corrects itself on the next pull.
+- The venue's coordinates are sent to MET Norway. That is the only data that leaves.
+- Data model awaiting yves's sign-off: weather_days; known_events.source_connection_id and external_uid.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.
+
+## 2026-12-18 PPL-007 payroll hour rules signed off (yves)
+- yves, on PR 106: "keep your default rules as is". Overtime after 8 hours a day, night hours 22:00 to 06:00, holiday hours as built. Each venue can still change them (stamped).
 
 ## 2026-12-18 PPL-004 kiosk PINs are given by HR (yves)
 - yves, on PR 107: "these will be added by HR Manager once onboarding is done".
