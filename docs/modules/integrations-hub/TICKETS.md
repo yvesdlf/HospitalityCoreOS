@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] INT-001 Adapter interface and run log
-- Priority: P1 | Size: L | Status: not started
+## [x] INT-001 Adapter interface and run log
+- Priority: P1 | Size: L | Status: done (data model and permissions awaiting yves's sign-off)
 - Depends on: platform-foundation, insights-reporting
 - Acceptance: Idempotency keys, retries, dead-letter; contract tests
 - Tests: unit tests; RLS tests if a table is touched
@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `INT-002 Webhook emitter: done`
 
-## [ ] INT-003 Simphony adapter
-- Priority: P2 | Size: L | Status: not started
+## [x] INT-003 Simphony adapter
+- Priority: P2 | Size: L | Status: done (stand-in server only; not yet run against a live Simphony; no daily schedule yet; data model awaiting yves's sign-off)
 - Depends on: platform-foundation, insights-reporting
 - Acceptance: Daily item sales into sales_lines; mock-server tests
 - Tests: unit tests; RLS tests if a table is touched

@@ -271,6 +271,19 @@ A muted kind still appears in the person's inbox; it only stops counting towards
 ## 2026-12-14: PLT-006 keeps the in-house translation layer, not react-i18next, decided on yves's behalf
 The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolation, per-language plurals and an English fallback in about a hundred lines, and its header records why a 40 kB library was rejected for tablets on hotel wifi. Switching would change every call site for no new behaviour. The part the ticket really asks for is that hard-coded text cannot creep back. That is now a lint rule (hcos/no-literal-ui-text), scoped to the staff portal, which is the translated surface by an earlier decision.
 
+## 2026-12-15: INT-001 connections, run log and credentials, decided on yves's behalf (data model and permissions awaiting yves's sign-off)
+- **Permissions.** The spec names manage_integrations and view_integration_logs. This codebase guards by section, so both map to ADMIN: writers manage connections and decide parked items, and readers see the logs. The scheduler acts as the service role.
+- **Credentials.** A connection's credential is a Supabase Vault secret pointed at by that one connection, not a column. Webhook secrets are columns because the administrator has to copy them; an adapter password never needs to be shown. So it can be set, and whether one is set can be seen, but only the service role can read it back. A settings key that looks like a credential is refused.
+- **Who decides a parked item.** A person, never the scheduler. Letting one go needs a written reason.
+- **Simphony access route (the spec's open decision).** Use the venue's own Reporting and Analytics BI API account: client ID, API username and password, organisation short name, host and location reference. Not a vendor-programme integration. It needs no partnership with Oracle, and it is what the venue's Oracle admin can create today.
+
+## 2026-12-15: INT-003 how Simphony sales land, decided on yves's behalf
+- **Sign in on every run; keep no tokens.** A run is daily, an id_token lasts 14 days, and a stored refresh token would be a second credential to protect for no benefit.
+- **One sales period per connection per business day, source POS.** A corrected day replaces the earlier one, unless stock has already been consumed against it. Then it is refused and parked for a person.
+- **Revenue centres and price levels are summed per menu item.** Two different till items that map to the same dish are refused, not summed, because sales_lines holds one figure per dish per period.
+- **Units are slsCnt less rtnCnt.** Oracle's totals are stored as sent. net_sales is not derived until a live response shows the sign of dscTtl.
+- **The last 3 closed days are asked for on each run**, so late corrections in Simphony are picked up. Unchanged days are skipped by their fingerprint.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.

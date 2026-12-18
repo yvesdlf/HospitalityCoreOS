@@ -23,11 +23,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ShieldCheck, UserPlus, SlidersHorizontal, BriefcaseBusiness, Lock,
-  Eye, PencilLine, Check, X, TriangleAlert, History, Webhook, Users, Mail, MapPin, Building2,
+  Eye, PencilLine, Check, X, TriangleAlert, History, Webhook, Plug, Users, Mail, MapPin, Building2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { CrashList } from "@/components/admin/crash-list";
 import { WebhooksPanel } from "@/components/admin/webhooks-panel";
+import { IntegrationsPanel } from "@/components/admin/integrations-panel";
 import { askChangeReason } from "@/lib/change-reason";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -325,6 +326,11 @@ export function AdministrationPage() {
           {canAdminister && (
             <TabsTrigger value="webhooks">
               <Webhook aria-hidden="true" /> Webhooks
+            </TabsTrigger>
+          )}
+          {canAdminister && (
+            <TabsTrigger value="connections">
+              <Plug aria-hidden="true" /> Connections
             </TabsTrigger>
           )}
           {canAdminister && (
@@ -840,6 +846,12 @@ export function AdministrationPage() {
         {canAdminister && (
           <TabsContent value="webhooks" className="pt-4">
             <WebhooksPanel />
+          </TabsContent>
+        )}
+
+        {canAdminister && (
+          <TabsContent value="connections" className="pt-4">
+            <IntegrationsPanel />
           </TabsContent>
         )}
 

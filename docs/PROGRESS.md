@@ -2682,3 +2682,55 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - On its first run it found 82 untranslated phrases on screens that were described as translated. The coverage test only checked keys that were used, not text that never became a key. All 82 are now in both dictionaries, plurals included.
   - Proved by the rule's own unit tests (7 refused, 7 allowed) and the existing coverage tests.
   - Gap: toast messages in the portal are English. They are strings passed to a function, which the rule does not see.
+- 2026-12-15 INT-001 Adapter interface and run log: done (data model and permissions awaiting yves's sign-off).
+  - 0224 adds integration_connections, integration_runs, integration_items and integration_dead_letters.
+  - The rules live in the database functions. At most one run per connection at a time. Each idempotency key is applied once per connection. A run's outcome is worked out (FAILED, PARTIAL or SUCCEEDED), not chosen. A parked item stays OPEN until a person requeues it or dismisses it with a reason. A replay is a new run that names the run it retries.
+  - The browser has no write grant on the logs.
+  - The credential is a Vault secret, one per connection. An administrator can set it and see whether one is set. Only the service role can read it.
+  - engine/integration-runner.ts is the runner every adapter goes through: retries with backoff for transient errors only, parking, replay of requeued letters, and duplicates within a pull. It has no imports, so it runs under Deno too.
+  - engine/adapters/adapter-contract.ts is the contract every adapter must pass. The existing till file import is the first adapter (TILL_FILE). One item is one business day, keyed by its date and a fingerprint of its rows, so a corrected day goes through.
+  - Admin, Connections tab: add a connection, run a till file, see freshness and recent runs, and try again or let go of parked items. A Simphony connection takes its settings and a password that is never shown.
+  - Proved by test 153 (38 checks; five breaks each went red), 20 unit tests including the contract over two adapters, and tests/integrations.spec.ts.
+  - Bugs found while building:
+    - The first guard let any member start a run. It checked current_user, which inside a security definer function is the owner.
+    - The run log said "0 already there" for a file sent twice, because the runner skipped duplicates before telling the log.
+  - Gaps:
+    - No scheduler runs a connection yet. The Simphony adapter (INT-003) will need an edge function and pg_cron.
+    - A connection cannot be deleted from the screen, only switched off.
+    - The till-file adapter goes through import_takings with source FILE, as a person's upload does.
+- 2026-12-15 INT-003 Simphony adapter: done against a stand-in server. It has **not been run against a live Simphony.**
+  - engine/adapters/simphony.ts:
+    - Signs in to Oracle's Reporting and Analytics BI API with the documented OAuth flow: authorize, then sign-in, then token, with PKCE S256 and the session cookie.
+    - Asks getMenuItemDailyTotals for each of the last 3 closed days, as Bearer id_token.
+    - Sums each item across revenue centres, price levels and order types.
+    - One item is one day. The key includes a fingerprint, so a day Oracle revises comes in again.
+  - 0225 import_pos_item_sales writes the day as a one-day POS sales period.
+    - Units are sales less returns.
+    - Gross, discount and tax are kept as sent. net_sales stays empty until a live response shows how Oracle signs discounts.
+    - An item with no matching dish lands with its code and goes on sales_codes_unmapped.
+    - Two till items that are the same dish are refused for a person to sort out.
+    - A corrected day replaces the earlier one, unless stock was already consumed against it.
+  - supabase/functions/simphony-pull runs it: for an administrator ("Run now", as them) or for the scheduler (service role, every active Simphony connection). It runs a generated copy of the engine (scripts/sync-edge-engine.mjs), and a unit test fails if the copy drifts.
+  - Proved:
+    - test 154 (15 checks);
+    - 18 unit tests against a strict stand-in for Oracle written from the 20.1 docs. Breaking the cookie, the PKCE verifier or the summing each turned tests red;
+    - scripts/prove-simphony-pull.sh, which runs the real function under the local edge runtime against tests/fixtures/mock-simphony.mjs: two days in, then nothing twice;
+    - a browser test of the screen.
+  - Bug found: 0224 gave the service role no read on integration_connections, so the scheduled run could not see what to pull. The grant is in 0225.
+  - Gaps:
+    - **No schedule yet.** On the hosted project, a pg_cron job must POST to /functions/v1/simphony-pull with the service key once a day. That needs the hosted URL and key, which stay out of the repo.
+    - Days are counted from today in UTC.
+    - A sign-in failure before a run starts (no password, already running) is reported to the caller but writes no run.
+    - Menu item names (getMenuItemDimensions) are not fetched, so the unmapped worklist shows numbers.
+- 2026-12-15 INT-001/INT-003 review fixes (0226), each with a check in test 153 that goes red without it:
+  - A run that died no longer locks its connection. The runner finishes its run whatever fails, and a RUNNING run older than 30 minutes is closed as abandoned when the next run starts.
+  - Changing a connection's sign-in host, application host, organisation, username or client ID deletes its stored password. Before this, an administrator could have pointed the sign-in host at their own server and had "Run now" post the password there. simphony-pull also refuses a plain-http host, except the local test hosts.
+  - Deleting a connection deletes its Vault secret.
+  - A dismissed item is not pulled in again.
+  - scripts/prove-simphony-pull.sh now proves:
+    - a signed-out caller is refused;
+    - "Run now" with the demo administrator's own token writes the sales through the MENU guard, recorded as theirs;
+    - the scheduler then brings nothing in twice;
+    - moving the host forgets the password.
+  - The script needs `supabase functions serve` and is not in CI.
+  - Gap: tests/integrations.spec.ts leaves its connections and a 2023 takings day in the local demo database.
