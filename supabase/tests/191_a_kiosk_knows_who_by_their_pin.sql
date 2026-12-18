@@ -2,7 +2,7 @@
 -- PPL-004: a kiosk punch identified by PIN (0270)
 -- ---------------------------------------------------------------------------
 --   chef@    People write: signs the kiosk in
---   staff@   T-5, sets their own PIN; no section access
+--   staff@   T-5, no section access: cannot set a PIN, even their own
 --   nobody@  nothing
 -- ---------------------------------------------------------------------------
 begin;
@@ -15,10 +15,20 @@ set local role authenticated;
 
 select '── the PIN ───────────────────────────────────────────────────────';
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
-select t.expect_ok(format($$select set_kiosk_pin(%L, '4821')$$, :'t5'), 'a person sets their own PIN');
-select t.expect_refused(format($$select set_kiosk_pin(%L, '1111')$$, :'t1'), 'but not a colleague''s', 'permission denied');
+select t.expect_refused(format($$select set_kiosk_pin(%L, '4821')$$, :'t5'), 'a person does not set their own PIN; HR gives it', 'given by HR');
+select t.expect_refused(format($$select set_kiosk_pin(%L, '1111')$$, :'t1'), 'nor a colleague''s', 'given by HR');
+select t.expect_refused($$select pin_hash from kiosk_pins$$, 'nobody reads the hashes', 'permission denied');
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select t.expect_ok(format($$select set_kiosk_pin(%L, '4821')$$, :'t5'), 'HR (People write) gives an onboarded person their PIN');
 select t.expect_refused(format($$select set_kiosk_pin(%L, '12a4')$$, :'t5'), 'a PIN is digits', '4 to 6 digits');
-select t.expect_refused($$select pin_hash from kiosk_pins$$, 'nobody reads the hashes, not even their own', 'permission denied');
+reset role;
+update employees set employment_status = 'OFFER' where id = :'t1';
+set local role authenticated;
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select t.expect_refused(format($$select set_kiosk_pin(%L, '5555')$$, :'t1'), 'not before onboarding is done', 'once onboarding is done');
+reset role;
+update employees set employment_status = 'ACTIVE' where id = :'t1';
+set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.expect_refused($$select pin_hash from kiosk_pins$$, 'nor a manager', 'permission denied');
 select t.expect_value(format($$select has_pin::text from kiosk_pin_status(%L) where employee_id = %L$$, :'demo', :'t5'),

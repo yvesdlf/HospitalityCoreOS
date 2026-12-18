@@ -122,12 +122,22 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare
   e record;
 begin
-  select id, org_id into e from public.employees where id = p_employee;
+  select id, org_id, employment_status into e from public.employees where id = p_employee;
   if e.id is null then
     raise exception 'there is no such employee' using errcode = 'P0002';
   end if;
-  if not (p_employee = public.auth_employee_id() or public.can_write_section('PEOPLE', e.org_id)) then
-    raise exception 'permission denied: a PIN is set by the person or by People write' using errcode = '42501';
+  /*
+   * HR gives the PIN once onboarding is done (yves, 2026-12-18: "these will
+   * be added by HR Manager once onboarding is done"). So People write only,
+   * never the person themselves, and only for somebody who is on the staff:
+   * an applicant or an offer not yet taken up has no business at the clock,
+   * and nor has a leaver.
+   */
+  if not public.can_write_section('PEOPLE', e.org_id) then
+    raise exception 'permission denied: a kiosk PIN is given by HR (People write)' using errcode = '42501';
+  end if;
+  if e.employment_status not in ('PROBATION', 'ACTIVE', 'NOTICE') then
+    raise exception 'a kiosk PIN is given once onboarding is done; this person is %', lower(e.employment_status::text) using errcode = '22023';
   end if;
   if p_pin is null or p_pin !~ '^[0-9]{4,6}$' then
     raise exception 'a kiosk PIN is 4 to 6 digits' using errcode = '22023';

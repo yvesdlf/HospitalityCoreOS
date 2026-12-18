@@ -405,3 +405,7 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 
 ## 2026-12-18 PPL-007 payroll hour rules signed off (yves)
 - yves, on PR 106: "keep your default rules as is". Overtime after 8 hours a day, night hours 22:00 to 06:00, holiday hours as built. Each venue can still change them (stamped).
+
+## 2026-12-18 PPL-004 kiosk PINs are given by HR (yves)
+- yves, on PR 107: "these will be added by HR Manager once onboarding is done".
+- set_kiosk_pin is People write only (the person can no longer set their own), and only for somebody in probation, active or notice: not an applicant, an offer not yet taken up, or a leaver. The portal now says HR gives the PIN.
