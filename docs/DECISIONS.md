@@ -386,3 +386,8 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - A kiosk is a tablet signed in by a manager with People write. Staff need no account; the PIN says who is punching, and the session says which device.
 - Five wrong PINs lock that person for 15 minutes, and a manager can reset the PIN.
 - Kiosk photos are off by default and kept 30 days unless the venue changes it, then deleted. A punch photo is personal data, and is justified only where buddy punching is a real problem.
+
+## 2026-12-18 INS-004 role dashboards (decided on yves's behalf)
+- HR is not a role in this system. Whoever runs HR holds People access; the People tile is in the ADMIN (GM) default and anyone can add it with Customise.
+- A count the reader may not see is shown as "Not shared with you", never 0.
+- Defaults: OWNER money, pace, venue, units, people, food cost, catalogue. ADMIN venue, people, pace, units, money. CHEF kitchen, food cost, venue, catalogue. No new table (screen_layouts rows), so no sign-off needed.

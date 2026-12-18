@@ -3236,3 +3236,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - kiosk.spec.
   - Bug caught: in and out in one transaction used now() for both and broke time_entries_order. The kiosk now uses clock_timestamp().
   - kiosk_pins, kiosk_settings and kiosk_punch_photos await yves's sign-off.
+
+- INS-004 Role dashboards: done (0271, test 192, role-dashboard.spec).
+  - Two new dashboard tiles: Kitchen (overdue and open checks, breaches today, dishes awaiting sign-off, open incidents) and People (leave and time corrections to decide, certificates lapsing in 30 days, on shift now).
+  - dashboard_counts is invoker, so RLS answers for the reader. A section they cannot read comes back null and the tile says "Not shared with you", not 0.
+  - Role defaults seeded through the seeder registry, never overwriting a venue's own: owner (money first), GM/ADMIN (venue and people first), head chef (kitchen first). Viewer keeps the standard layout.
+  - Test 82 now clears role defaults at the start, since it is about the layout mechanism.

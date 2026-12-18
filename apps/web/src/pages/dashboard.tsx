@@ -24,6 +24,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { VenueLine, UnitTiles } from "@/components/shared/overview-tiles";
 import { FinancialComparison } from "@/components/shared/financial-comparison";
 import { SalesPace } from "@/components/shared/sales-pace";
+import { KitchenTile, PeopleTile } from "@/components/shared/role-tiles";
 import { LayoutEditor } from "@/components/shared/layout-editor";
 import { DASHBOARD_TILES, applyLayout } from "@/engine/screen-layout";
 import { fetchMyLayout, type SavedLayout } from "@/data/layouts";
@@ -222,6 +223,8 @@ export function DashboardPage() {
     money: venue && <FinancialComparison maySeeMoney={venue.maySeeMoney} />,
     pace: venue && <SalesPace maySeeMoney={venue.maySeeMoney} />,
     venue: venue && <VenueLine venue={venue} />,
+    kitchen: <KitchenTile />,
+    people: <PeopleTile />,
     units: venue && <UnitTiles units={units} />,
     "food-cost": (
       <section>

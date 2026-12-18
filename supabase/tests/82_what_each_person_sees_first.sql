@@ -13,6 +13,10 @@ begin;
 select id as demo from organizations where name = 'Demo Kitchen' \gset
 select id as elsewhere from organizations where name <> 'Demo Kitchen' limit 1 \gset
 
+-- 0271 seeds a default dashboard per role. This file is about the
+-- mechanism, not those defaults (test 192), so it starts from none.
+delete from public.screen_layouts where user_id is null;
+
 set local role authenticated;
 
 select '── nothing set: no row, the app''s own order ───────────────────';
