@@ -6,7 +6,7 @@
 // done. Then what has a time, soonest first, then what has none.
 // ---------------------------------------------------------------------------
 
-export type MyDayKind = "TASK" | "CLEANING" | "REPAIR" | "HACCP" | "PREP";
+export type MyDayKind = "BRIEFING" | "TASK" | "CLEANING" | "REPAIR" | "HACCP" | "PREP";
 
 export interface MyDayItem {
   kind: MyDayKind; ref: string; title: string; detail: string | null;
@@ -19,6 +19,9 @@ export const isLate = (i: MyDayItem) => LATE.has(i.state);
 
 export function orderMyDay(items: MyDayItem[]): MyDayItem[] {
   return [...items].sort((a, b) => {
+    // The briefing is read before the shift starts, so it leads even a late item (0252).
+    const brief = Number(b.kind === "BRIEFING") - Number(a.kind === "BRIEFING");
+    if (brief !== 0) return brief;
     const late = Number(isLate(b)) - Number(isLate(a));
     if (late !== 0) return late;
     if (a.dueAt && b.dueAt) return Date.parse(a.dueAt) - Date.parse(b.dueAt);
@@ -28,10 +31,10 @@ export function orderMyDay(items: MyDayItem[]): MyDayItem[] {
 }
 
 export const KIND_LABEL: Record<MyDayKind, string> = {
-  TASK: "My checklist", CLEANING: "Cleaning", REPAIR: "Repair", HACCP: "Food safety check", PREP: "Prep",
+  BRIEFING: "Briefing", TASK: "My checklist", CLEANING: "Cleaning", REPAIR: "Repair", HACCP: "Food safety check", PREP: "Prep",
 };
 
 /** Where each kind is done. A checklist item has no page of its own for a cook. */
 export const KIND_PATH: Record<MyDayKind, string | null> = {
-  TASK: null, CLEANING: "/housekeeping", REPAIR: "/maintenance", HACCP: "/hygiene", PREP: "/production",
+  BRIEFING: "/daily-log", TASK: null, CLEANING: "/housekeeping", REPAIR: "/maintenance", HACCP: "/hygiene", PREP: "/production",
 };

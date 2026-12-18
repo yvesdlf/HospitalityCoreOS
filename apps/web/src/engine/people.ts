@@ -16,6 +16,8 @@ export type EmploymentStatus =
   | "SUSPENDED" | "NOTICE" | "RESIGNED" | "TERMINATED" | "ARCHIVED";
 
 export interface Employee {
+  /** The sign-in this record belongs to, where it has one (incident close-out checks the owner by it). */
+  userId?: string | null;
   id: string;
   employeeNumber: string;
   firstName: string;

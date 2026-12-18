@@ -30,7 +30,7 @@ import {
   ShoppingCart,
   Search, FileSignature, PackageCheck, Receipt, Wallet, ChartNoAxesCombined,
 } from "lucide-react";
-import { Banknote, CheckCircle2 } from "lucide-react";
+import { Banknote, CheckCircle2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { TakingsTab } from "@/components/purchasing/takings-tab";
 import { AccountingTab } from "@/components/purchasing/accounting-tab";
@@ -50,6 +50,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { CommentsThread } from "@/components/shared/comments-thread";
 import {
   Dialog,
   DialogContent,
@@ -160,6 +161,7 @@ export function PurchasingPage() {
   const products = useProductStore((s) => s.products);
   const [requisitions, setRequisitions] = useState<Requisition[]>([]);
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
+  const [discussing, setDiscussing] = useState<PurchaseOrder | null>(null);
   const [businessUnits, setBusinessUnits] = useState<BusinessUnit[]>([]);
   const canSeeRevenue = useCanReadSection("REVENUE");
   const canSetRevenue = useCanWriteSection("REVENUE");
@@ -545,6 +547,7 @@ export function PurchasingPage() {
                       </TableCell>
                       <TableCell>
                         <RowActions>
+                          <RowAction icon={MessageSquare} label="Comments" context={o.reference} onClick={() => setDiscussing(o)} />
                           <PermissionGate>
                             {o.status === "DRAFT" && (
                               <RowAction
@@ -652,6 +655,14 @@ export function PurchasingPage() {
         </TabsContent>
       </Tabs>
 
+      {discussing && (
+        <Dialog open onOpenChange={(o) => !o && setDiscussing(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{discussing.reference}</DialogTitle></DialogHeader>
+            <CommentsThread entityType="PURCHASE_ORDER" entityId={discussing.id} />
+          </DialogContent>
+        </Dialog>
+      )}
       {creating && (
         <NewRequisitionDialog
           products={productsToday}

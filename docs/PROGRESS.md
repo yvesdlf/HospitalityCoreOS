@@ -2986,3 +2986,46 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - my-day.test: 2 tests, falsified;
     - my-day.spec.
   - Gap: the prep line counts ticks done but not the plan's total, which the production page works out from the recipes.
+- 2026-12-16 INC-003 Incident log: done.
+  - /incidents (under Hygiene in the sidebar) is the first screen for the table 0104 built:
+    - lists open incidents, or all of them, filtered by type;
+    - reports one with type, severity, time, summary, detail, guest, staff involved, allergens (required for an allergen incident) and photographs;
+    - each has a follow-up owner and what was done;
+    - Close is refused, before the save, without both (the database already refuses it);
+    - Withdraw asks for a reason.
+  - Photographs on incidents (0249, 0250) are seen exactly as the incident is and kept six years.
+  - Proved:
+    - test 173: 7 checks, falsified;
+    - incidents.test: 5 tests, falsified by dropping the allergen rule and by reopening a withdrawn incident;
+    - incidents.spec: 2 tests.
+  - Gap: the database does not yet require the withdrawal reason. The screen asks for it, and INC-004 enforces it.
+- 2026-12-16 INC-004 Restricted visibility and close-out: done.
+  - Visibility by type is 0104's policy: injury and illness are People-only, or visible to the person concerned. The close-out ledger and the photographs follow it.
+  - Close-out now goes through approval (0251):
+    - a person asks to close (owner and action required), which makes the incident Actioned;
+    - somebody else approves or sends it back with a note. The approver may not be the person who asked or the owner;
+    - the required role comes from approval_policies, document type INCIDENT, by severity: a chef for low or moderate, an administrator for serious or critical;
+    - an edit straight to Closed is refused, a withdrawal needs a reason, and Closed or Withdrawn is final;
+    - every step is kept in incident_close_decisions (append-only).
+  - Proved:
+    - test 174: 19 checks, falsified by making the edit guard definer (direct close allowed), dropping the asker check, the owner check and the severity lookup;
+    - test 46 changed: a direct close is now refused, and 0104's action-and-owner rule is exercised as trusted code;
+    - incidents.test: 7 tests;
+    - incidents.spec: 3 tests.
+  - Gap: the spec asks for audited reads of incidents. Reads are not logged yet.
+  - Data-model change awaiting yves's sign-off.
+- 2026-12-16 INC-001 Pre-shift briefings: done (0252).
+  - A briefing is per outlet (or the whole venue), date and service, and holds specials, what is off, guests, events and notes.
+  - It sits on the daily log, whether or not the log has been started, and leads My day.
+  - People with Handover write can write one. Every member of the venue reads it, and so does staff signed in to the portal (through My day, for the venue and their own outlet).
+  - Proved: test 175, 9 checks, falsified three ways (no venue gate on My day, no outlet filter, no tenant check on the outlet). Also my-day.test (3) and briefings.spec (1).
+  - Data model awaiting yves's sign-off.
+- 2026-12-16 INC-002 Comments and mentions: done (0253, 0254).
+  - A comment thread sits on recipes, purchase orders (from the Comments row action) and incidents.
+  - Anybody who can read the record reads the thread and can add to it: the record's own read policy decides, run as the caller.
+  - Comments are append-only.
+  - "@name" mentions a member by the part of their email before the @. A name that matches nobody is refused on screen, and the database refuses a non-member.
+  - Each person mentioned gets a notice. The notice's kind carries the record's section (Recipes, Purchasing, Hygiene, or People for an injury or illness), so it cannot be read by somebody who cannot read the record.
+  - Proved: test 176, 16 checks, falsified three ways (the visibility function as definer, no member check, a health mention filed under Hygiene). Also mentions.test (4) and comments.spec (1).
+  - Recipes are read by every member (tenant_read), so their comments are too. That is the existing rule and is not changed here.
+  - Data model awaiting yves's sign-off.

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { venue } from "@/lib/venue";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { CommentsThread } from "@/components/shared/comments-thread";
 import { toast } from "sonner";
 import { ArrowLeft, Save, Printer, Copy, Columns2 } from "lucide-react";
 import { duplicateRecipe } from "@/engine/recipe-compare";
@@ -537,6 +538,7 @@ function RecipeDetailForm() {
               that list rather than a separate concern. */}
           <AllergenReviewNotice reviews={allergenReviews} />
           {!isNew && id && <StatusHistory recipeId={id} />}
+          {!isNew && id && <CommentsThread entityType="RECIPE" entityId={id} />}
           {!isNew && id && existing && (
             <VersionCompare entity="recipes" entityId={id} extra={(from, to, latest) => (
               <RestoreVersionButton from={from} to={to} latest={latest} onRestore={(v) => {
