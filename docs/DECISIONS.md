@@ -409,3 +409,10 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 ## 2026-12-18 PPL-004 kiosk PINs are given by HR (yves)
 - yves, on PR 107: "these will be added by HR Manager once onboarding is done".
 - set_kiosk_pin is People write only (the person can no longer set their own), and only for somebody in probation, active or notice: not an applicant, an offer not yet taken up, or a leaver. The portal now says HR gives the PIN.
+
+## 2026-12-18 AST-007/008/010 default depreciation and disposal history (yves; values decided on yves's behalf)
+- yves, on PR 98: "By default use the best arguments for depreciation (years and months) add them as default - for disposals or write off of assets keep them in a history file that can be viewed for audit purpose".
+- Useful life is held in months (0273), entered as years and months. A life that is not whole years ends on a short last year carrying its months' share.
+- Starting defaults per asset category, decided on yves's behalf as house values (not taken from a published standard), all straight line with 0 % residual: cooking 8 y, refrigeration 10 y, ventilation 15 y, HVAC 15 y, electrical 10 y, fire safety 10 y, plumbing 15 y, anything else 5 y. Residual 0 because an auditor expects it unless the resale value is known, and because a blank residual keeps meaning 0. Each venue can change them under Costs; the field audit keeps who and when.
+- Disposals: the asset's code, name and category are kept on the request; on approval the cost, residual, life, method, rate, commissioning date and proceeds are frozen; an asset with a disposal on record cannot be deleted; a venue-wide history (every status) with CSV sits on the Lifecycle tab. Money in it needs Costs.
+- Data model (useful_life_months, asset_depreciation_defaults, asset_disposal_values, asset_disposal_history): awaiting yves's sign-off.

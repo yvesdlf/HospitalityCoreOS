@@ -19,17 +19,19 @@ import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchWholeLifeCosts, saveDepreciation, type WholeLifeRow } from "@/data/asset-lifecycle";
 import {
-  REPLACE_LABEL, bookValueOn, depreciationProblem, depreciationSchedule, replaceSignal, type DepreciationMethod,
+  REPLACE_LABEL, bookValueOn, depreciationProblem, depreciationSchedule, formatLife, replaceSignal, type DepreciationMethod,
 } from "@/engine/asset-lifecycle";
+import { DepreciationDefaults } from "./depreciation-defaults";
+import { DisposalHistory } from "./disposal-history";
 import { useToday } from "@/lib/today";
 import { datedFilename, downloadCsv, toCsv } from "@/lib/csv";
 
 const SELECT = "h-9 rounded-md border bg-transparent px-2 text-sm";
 
 function scheduleOf(r: WholeLifeRow) {
-  if (r.purchaseCost === null || r.lifeYears === null) return null;
+  if (r.purchaseCost === null || r.lifeMonths === null) return null;
   const input = {
-    cost: r.purchaseCost, residual: r.residualValue ?? 0, lifeYears: r.lifeYears,
+    cost: r.purchaseCost, residual: r.residualValue ?? 0, lifeMonths: r.lifeMonths,
     method: r.method, rate: r.rate, startOn: r.commissionedOn,
   };
   if (depreciationProblem(input)) return null;
@@ -38,9 +40,9 @@ function scheduleOf(r: WholeLifeRow) {
 
 function whyNotScheduled(r: WholeLifeRow): string {
   if (r.purchaseCost === null) return r.costsShown ? "no purchase cost" : "costs not shown to you";
-  if (r.lifeYears === null) return "no useful life set";
+  if (r.lifeMonths === null) return "no useful life set";
   return depreciationProblem({
-    cost: r.purchaseCost, residual: r.residualValue ?? 0, lifeYears: r.lifeYears,
+    cost: r.purchaseCost, residual: r.residualValue ?? 0, lifeMonths: r.lifeMonths,
     method: r.method, rate: r.rate, startOn: r.commissionedOn,
   }) ?? "";
 }
@@ -56,7 +58,7 @@ export function depreciationCsv(rows: WholeLifeRow[]): string {
     }
     for (const y of s) {
       out.push([r.code, r.name, r.method === "STRAIGHT_LINE" ? "Straight line" : "Declining balance",
-        y.year, y.from, y.to, y.opening.toFixed(2), y.charge.toFixed(2), y.accumulated.toFixed(2), y.closing.toFixed(2), null]);
+        `${y.year}${y.months < 12 ? ` (${y.months} months)` : ""}`, y.from, y.to, y.opening.toFixed(2), y.charge.toFixed(2), y.accumulated.toFixed(2), y.closing.toFixed(2), null]);
     }
   }
   return toCsv(["Asset code", "Asset", "Method", "Year", "From", "To", "Opening value", "Depreciation", "Accumulated", "Closing value", "Note"], out);
@@ -113,7 +115,7 @@ export function AssetLifecycle() {
                 ? parts.reduce((a, p) => a.plus(p!), new Decimal(0)) : null;
               // Hidden repairs are judged as none for the life rule only, and
               // the cell says repairs could not be weighed.
-              const signal = replaceSignal({ purchaseCost: r.purchaseCost, repairsLast12: r.repairsCostYear ?? 0, ageYears: r.ageYears, lifeYears: r.lifeYears });
+              const signal = replaceSignal({ purchaseCost: r.purchaseCost, repairsLast12: r.repairsCostYear ?? 0, ageYears: r.ageYears, lifeMonths: r.lifeMonths });
               const repairsUnknown = r.purchaseCost !== null && r.repairsCostYear === null;
               return [
                 <TableRow key={r.assetId} data-asset={r.code}>
@@ -123,7 +125,11 @@ export function AssetLifecycle() {
                   </TableCell>
                   <TableCell className="text-right">
                     {r.ageYears === null ? "—" : `${r.ageYears} y`}
-                    {r.lifeYears !== null && <div className="text-xs text-muted-foreground">of {r.lifeYears} y</div>}
+                    {r.lifeMonths !== null && (
+                      <div className="text-xs text-muted-foreground">
+                        of {formatLife(r.lifeMonths)}{r.lifeIsDefault && " (default)"}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">{r.purchaseCost === null ? "—" : <CurrencyDisplay value={Number(r.purchaseCost)} />}</TableCell>
                   <TableCell className="text-right">{r.repairsCost === null ? "—" : <CurrencyDisplay value={Number(r.repairsCost)} />}</TableCell>
@@ -161,34 +167,42 @@ export function AssetLifecycle() {
           </TableBody>
         </Table>
       </div>
+      <DepreciationDefaults onChanged={load} />
+      <DisposalHistory />
     </div>
   );
 }
 
 function DepreciationForm({ row, onDone }: { row: WholeLifeRow; onDone: () => Promise<void> }) {
-  const [life, setLife] = useState(String(row.lifeYears ?? 5));
+  const [years, setYears] = useState(String(Math.floor((row.lifeMonths ?? 60) / 12)));
+  const [months, setMonths] = useState(String((row.lifeMonths ?? 60) % 12));
+  const lifeMonths = Number(years || 0) * 12 + Number(months || 0);
   const [residual, setResidual] = useState(row.residualValue === null ? "0" : new Decimal(row.residualValue).toFixed(2));
   const [method, setMethod] = useState<DepreciationMethod>(row.method);
   const [ratePct, setRatePct] = useState(row.rate === null ? "" : String(Math.round(row.rate * 10000) / 100));
   const [busy, setBusy] = useState(false);
   const rate = ratePct.trim() === "" ? null : Number(ratePct) / 100;
   const problem = depreciationProblem({
-    cost: row.purchaseCost ?? 0, residual: residual || 0, lifeYears: Number(life), method, rate, startOn: row.commissionedOn,
+    cost: row.purchaseCost ?? 0, residual: residual || 0, lifeMonths, method, rate, startOn: row.commissionedOn,
   });
   return (
     <form className="flex flex-wrap items-end gap-3" onSubmit={async (e) => {
       e.preventDefault();
       setBusy(true);
       try {
-        await saveDepreciation(row.assetId, { lifeYears: Number(life), residualValue: residual || "0", method, rate });
+        await saveDepreciation(row.assetId, { lifeMonths, residualValue: residual || "0", method, rate });
         toast.success("Depreciation saved");
         await onDone();
       } catch (err) { toast.error((err as Error).message); }
       finally { setBusy(false); }
     }}>
       <div className="space-y-1">
-        <Label htmlFor={`life-${row.assetId}`}>Useful life (years)</Label>
-        <Input id={`life-${row.assetId}`} className="w-24" type="number" min={1} step={1} value={life} onChange={(e) => setLife(e.target.value)} />
+        <Label htmlFor={`life-${row.assetId}`}>Useful life: years</Label>
+        <Input id={`life-${row.assetId}`} className="w-20" type="number" min={0} max={100} step={1} value={years} onChange={(e) => setYears(e.target.value)} />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`lifem-${row.assetId}`}>and months</Label>
+        <Input id={`lifem-${row.assetId}`} className="w-20" type="number" min={0} max={11} step={1} value={months} onChange={(e) => setMonths(e.target.value)} />
       </div>
       <div className="space-y-1">
         <Label htmlFor={`res-${row.assetId}`}>Residual value</Label>

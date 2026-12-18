@@ -15,8 +15,8 @@ update member_access set level = 'READ'
 
 insert into assets (id, org_id, code, name, commissioned_on) values
   ('b0000000-0000-4000-8000-000000164001', :'demo', 'T-164', 'T-164 Fryer', current_date - 800);
-insert into asset_costs (asset_id, purchase_cost, useful_life_years, residual_value)
-values ('b0000000-0000-4000-8000-000000164001', 4000, 5, 200);
+insert into asset_costs (asset_id, purchase_cost, useful_life_months, residual_value)
+values ('b0000000-0000-4000-8000-000000164001', 4000, 60, 200);
 
 -- A repair a year and a half ago, one this month, and one cancelled.
 insert into requisitions (id, org_id, reference_stem, reference, cost_centre_id, needed_by, justification, status,
@@ -60,18 +60,18 @@ select '── the depreciation inputs are sane ──────────�
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.expect_refused($$update asset_costs set residual_value = 4000 where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
   'a residual value is less than the cost', 'asset_costs_residual_below_cost');
-select t.expect_refused($$update asset_costs set useful_life_years = 0 where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
-  'a useful life is at least a year', 'asset_costs_useful_life_years_check');
+select t.expect_refused($$update asset_costs set useful_life_months = 0 where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
+  'a useful life is at least a month', 'asset_costs_useful_life_months_check');
 select t.expect_refused($$update asset_costs set depreciation_rate = 1.5 where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
   'a declining rate is a fraction', 'asset_costs_depreciation_rate_check');
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
-select t.expect_rows($$update asset_costs set useful_life_years = 50 where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
+select t.expect_rows($$update asset_costs set useful_life_months = 600 where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
   'somebody without Costs cannot stretch an asset''s life', 0);
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
-select t.expect_rows($$update asset_costs set useful_life_years = 7, depreciation_method = 'DECLINING_BALANCE' where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
+select t.expect_rows($$update asset_costs set useful_life_months = 84, depreciation_method = 'DECLINING_BALANCE' where asset_id = 'b0000000-0000-4000-8000-000000164001'$$,
   'somebody with Costs can', 1);
 select t.expect_value($$select count(*)::text from field_changes where table_name = 'asset_costs'
-    and record_id = 'b0000000-0000-4000-8000-000000164001' and field_name in ('useful_life_years', 'depreciation_method') and action = 'UPDATE'$$,
+    and record_id = 'b0000000-0000-4000-8000-000000164001' and field_name in ('useful_life_months', 'depreciation_method') and action = 'UPDATE'$$,
   'and the change is recorded with who and when', '2');
 
 rollback;
