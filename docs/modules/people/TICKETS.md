@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PPL-001 Staff records and documents: done`
 
-## [ ] PPL-002 Roster grid
-- Priority: P2 | Size: L | Status: not started
+## [x] PPL-002 Roster grid
+- Priority: P2 | Size: L | Status: done
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: Drag and drop, copy week, publish, notify
 - Tests: unit tests; RLS tests if a table is touched
@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PPL-004 Clock-in kiosk and mobile: done`
 
-## [ ] PPL-005 Leave and holidays
-- Priority: P2 | Size: L | Status: not started
+## [x] PPL-005 Leave and holidays
+- Priority: P2 | Size: L | Status: done
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: Balances, approval, Bali public holidays
 - Tests: unit tests; RLS tests if a table is touched
@@ -50,8 +50,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PPL-006 Timesheet approval: done`
 
-## [ ] PPL-007 Payroll export
-- Priority: P2 | Size: L | Status: not started
+## [x] PPL-007 Payroll export
+- Priority: P2 | Size: L | Status: done
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: Ordinary, overtime, night, holiday splits; CSV
 - Tests: unit tests; RLS tests if a table is touched

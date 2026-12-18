@@ -94,10 +94,13 @@ export function PayrollPanel({ canWrite }: { canWrite: boolean }) {
     if (!here) return;
     const csv = toCsv(
       ["employee number", "name", "business unit", "basis", "days worked",
-       "hours", "rate", "gross", "open punches", "corrections applied"],
+       "hours", "ordinary hours", "overtime hours", "holiday hours", "night hours",
+       "rate", "gross", "open punches", "corrections applied"],
       lines.map((l) => [
         l.employeeNumber ?? "", l.employeeName ?? "", l.businessUnitCode ?? "",
-        l.basis ?? "", l.daysWorked, l.hours ?? "", l.rate ?? "", l.gross ?? "",
+        l.basis ?? "", l.daysWorked, l.hours ?? "",
+        l.ordinaryHours ?? "", l.overtimeHours ?? "", l.holidayHours ?? "", l.nightHours ?? "",
+        l.rate ?? "", l.gross ?? "",
         l.openPunches, l.correctionsApplied,
       ]),
     );
@@ -316,6 +319,13 @@ export function PayrollPanel({ canWrite }: { canWrite: boolean }) {
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {l.hours ?? "—"}
+                      {l.ordinaryHours !== null && (l.overtimeHours || l.holidayHours || l.nightHours) ? (
+                        <span className="block text-xs text-muted-foreground" data-testid="hour-split">
+                          {[l.overtimeHours ? `${l.overtimeHours} overtime` : null,
+                            l.holidayHours ? `${l.holidayHours} holiday` : null,
+                            l.nightHours ? `${l.nightHours} at night` : null].filter(Boolean).join(", ")}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {l.rate === null ? "—" : <CurrencyDisplay value={l.rate} />}

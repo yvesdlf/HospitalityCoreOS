@@ -3181,3 +3181,41 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The count screen has Reopen beside Post to stock.
   - Proved: test 186, 13 checks, falsified two ways (exits unguarded; approver check removed). Tests 33, 34, 37, 38, 39, 104, 155 and 156 still pass, and count-reopen.spec passes.
   - stocktake_reopenings awaits yves's sign-off.
+- PPL-007 Payroll export: done (2026-12-18, 0266).
+  - Each payroll line now splits its hours into ordinary, overtime, holiday and night.
+  - The rules are per venue (payroll_hour_rules): overtime past 8 h a day and night 22:00 to 06:00 by default, set by Pay write and stamped.
+  - Holiday is every hour of a punch starting on a public holiday, in the venue's zone.
+  - Ordinary + overtime + holiday = hours. Night overlaps the other kinds, with the break spread evenly over the punch.
+  - These are hour counts only. Premiums are left to contracts and law. The CSV carries the four columns, and the run table shows the split.
+  - Proved:
+    - test 187, 13 checks;
+    - falsified: ignoring holidays turned 2 checks red, not spreading the break 3;
+    - removing the view's own Pay filter turned nothing red, because time_entries RLS already hides the punches, so that filter is a second wall without its own check;
+    - 55 and 107 still pass;
+    - payroll-split.spec and pay-read.spec pass.
+  - Bug caught in the draft: `create or replace view` dropped security_invoker on payroll_export_lines, which let any member read every pay line. Test 107 went red, and the migration now restates the option.
+  - Data model (payroll_hour_rules, 4 columns on payroll_lines) awaits yves's sign-off.
+- PPL-005 Leave and holidays: done (2026-12-18).
+  - Balances and approval (nobody approves their own) were already built.
+  - The missing part was public holidays. The table had been there since 0053 with no screen, and nothing read it.
+  - People > Leave now has a Public holidays card: add a day, mark it closed or trading, remove it, or import a CSV with a preview. Lines that will not import are reported by number and reason.
+  - No calendar is built in. Days move with the moon and with the place, so the venue imports its authority's list.
+  - A leave request no longer counts a day the venue is closed for a holiday. A trading holiday still counts, and the dialog says which is which.
+  - The day count is still the requester's figure, checked by the approver. The database does not recompute it, because half days are a policy not yet set.
+  - Proved:
+    - test 188, 6 checks. Dropping the section guard turned 3 red. It pins a guard that had no check of its own.
+    - public-holidays unit test, 6 tests;
+    - public-holidays.spec.
+  - Bug caught: a month of 13 made toISOString throw, and the whole import silently showed nothing. It is now reported against its line.
+- PPL-002 Roster grid: done (2026-12-18, 0267/0268).
+  - The rota has three new actions:
+    - Copy to next week: copy_rota_week makes drafts at the same venue times, skips cancelled shifts and copies nothing twice.
+    - Publish week: publish_rota_week runs each draft through the shift rules. A refused shift stays a draft and is reported with its reason, and the rest go out.
+    - Drag and drop: a shift dragged to another day keeps its times.
+  - The person on a shift is told when it is published, moved (SHIFT_PUBLISHED) or taken away (SHIFT_WITHDRAWN). These notices are addressed to the employee, and the staff portal home shows the week's rota changes.
+  - Proved: test 189, 13 checks, falsified three ways:
+    - no notice turned 2 red;
+    - all-or-nothing publish turned 1 red;
+    - copying keeps the old status turned 3 red.
+  - Tests 43, 87, 175, 47, 74 and 05 still pass, and rota-week.spec passes.
+  - Bug caught: copying as somebody without People write returned 0 rather than refusing, because RLS hid the source week. "0 copied" read as an empty week, so it now refuses in words.

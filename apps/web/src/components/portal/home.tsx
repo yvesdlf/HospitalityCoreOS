@@ -28,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { RotaNotices } from "@/components/portal/rota-notices";
 import { leaveBalances, headlineBalance } from "@/engine/leave-balance";
 import { useT, useLocaleStore } from "@/stores/locale-store";
 import type { LeaveType } from "@/engine/people";
@@ -219,6 +220,7 @@ export function PortalHome(p: HomeProps) {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <div className="space-y-4">
+          <RotaNotices />
           {/* ── Announcements and tasks ───────────────────────────────────── */}
           <Card>
             <CardContent className="pt-4">

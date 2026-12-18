@@ -364,6 +364,23 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - An approved count that has not been posted can be reopened by the executive chef, with a reason, and is then signed off again by two people.
 - stocktake_reopenings and the 0264 trigger change are data-model or auth changes, awaiting yves's sign-off.
 
+## 2026-12-18: PPL-007 hour split (decided on yves's behalf)
+
+- The payroll file splits hours and does not price them. Overtime, night and holiday premiums depend on the venue's contracts and jurisdiction, and the ticket names Bali while the venue's other settings point elsewhere. Guessing a premium in a payroll file is the costly kind of wrong.
+- The defaults are overtime past 8 hours a day and night from 22:00 to 06:00. Every hour of a punch that starts on a listed public holiday is holiday. A venue can change the first two.
+- The buckets: ordinary + overtime + holiday = hours, and night overlaps them, as a night allowance does.
+- Days are the UTC days payroll already used, so the split always adds up to the line's hours. The night window and the holiday date use the venue's time zone.
+
+## 2026-12-18: PPL-005 public holidays (decided on yves's behalf)
+
+- No built-in holiday calendar, including the Bali one the ticket names. Nyepi and the Islamic holidays move each year, and a built-in list would be confidently wrong. The venue imports its authority's list, with a preview.
+- A holiday the venue closes for is not taken from leave. A holiday it trades through is, because the person would have been rostered.
+
+## 2026-12-18: yves approved PR 103
+
+- yves (thread, 02:03 UTC): "consider pr 103 approved". That covers the RCP-007 what-if, the NUT-006 breakdown, and PPL-006 timesheet sign-off, including the 0257 timesheet_approvals data model, which is now signed off.
+- It is not merged yet. PR 103 is stacked on the unmerged batch-18 PR, so it merges in stack order.
+
 ## 2026-12-18 IAM-009 thirty-day cycle (yves)
 - yves: "Owners and admins must use a second sign-in step within 14 days. Make this 30day cycle".
 - Read as: thirty days to set it up, and then each device asks for the code again every thirty days. Held in the database (auth_mfa_pending reads when the code was entered from the token's amr claim); a token that does not say is not taken on trust. yves may narrow this to the set-up window only.
