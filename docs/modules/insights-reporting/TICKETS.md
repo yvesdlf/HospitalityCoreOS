@@ -2,7 +2,7 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [ ] INS-001 Metrics layer and METRICS.md
+## [x] INS-001 Metrics layer and METRICS.md
 - Priority: P1 | Size: L | Status: not started
 - Depends on: cost-engine, inventory
 - Acceptance: Views for core KPIs with RLS; formulas documented

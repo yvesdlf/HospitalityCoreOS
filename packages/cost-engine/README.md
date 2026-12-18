@@ -53,6 +53,41 @@ Unit conversion (`convertQuantity`) converts mass to mass and volume to
 volume. It refuses mass to volume unless you give a density. A wrong
 conversion is worse than none.
 
+## How a cost travels
+
+Each box below is a function this package exports. The arrows are the order
+the app calls them in when a supplier's price changes. The test
+`readme-diagram.test.ts` fails if a box names a function the package does not
+export, so the picture cannot quietly drift from the code.
+
+```mermaid
+flowchart LR
+  price["Supplier pack price"] --> cpg["calculateCostPerGrossUnit()"]
+  cpg --> cpn["calculateCostPerNettUnit()"]
+  yield["calculateYieldPercent()"] --> cpn
+  units["convertQuantity()"] --> line
+  cpn --> line["calculateLineCost()"]
+  line --> total["calculateRecipeTotalCost()"]
+  total --> sub["calculateSubRecipeCostPerUnit()"]
+  sub -->|"a sub-recipe is a line in the next recipe"| line
+  margin["resolveSecurityMargin()"] --> withm["calculateCostWithMargin()"]
+  total --> withm
+  vat["calculatePriceExclVat()"] --> fc["calculateFoodCostPercent()"]
+  withm --> fc
+  withm --> cm["calculateContributionMargin()"]
+  vat --> cm
+```
+
+What the app adds around it, and why it is not here yet:
+
+```mermaid
+flowchart TB
+  change["A product's price changes"] --> deps["getDependents(): every sub-recipe and recipe that uses it, directly or through others"]
+  deps --> recost["recalculateSubRecipe() then recalculateRecipe(), deepest first"]
+  recost --> preview["previewPriceCascade(): what moves, before anybody saves"]
+  recost --> allergens["allergens and nutrition ride the same edges"]
+```
+
 ## Not in this package yet
 
 The dependency graph and cascade (which recipes need recosting when a price

@@ -9,7 +9,7 @@ can mean different things without anybody noticing.
 disagree the view is the bug, not this file — but say so rather than
 quietly editing one to match the other.
 
-Written 2026-10-18 against migrations 0001–0114.
+Written 2026-10-18 against migrations 0001–0114. Extended 2026-12-14 to cover the reports added in 0120–0142.
 
 ---
 
@@ -206,6 +206,142 @@ used_cost   = Σ (quantity × unit_cost) of USAGE movements
 wasted_cost = Σ (quantity × unit_cost) of WASTE movements
 movements_with_no_cost   -- counted, because a zero cost is usually a gap
 ```
+
+### `profit_trend(from, to, grain, unit)` (0120)
+
+`unit_profit_daily` summed into day, week, month, quarter or year buckets
+(any other grain is refused; weeks start on Monday), optionally for one
+business unit. Each bucket carries how real it is:
+
+```
+gross_profit_percent  = gross_profit ÷ revenue_net × 100   (null where revenue is 0)
+labour_percent_of_net = labour_cost  ÷ revenue_net × 100   (null where revenue is 0)
+days_in_period        = the full length of the bucket
+days_with_data        = distinct days that had a row in the range
+is_open               = period_end >= today
+previous_*            = revenue and profit % of the bucket before it in the result
+```
+
+A month four days old is a quarter of a month of revenue, and a chart that
+does not say so reads as a collapse, so `is_open` and the two day counts are
+columns. The comparison is **labelled, not suppressed**, for an open period.
+`previous_*` is the prior row returned (`lag`), so a bucket with no data at
+all is absent and the next one compares across the gap. The first bucket
+compares to null. Buckets are whole periods, so the first and last can reach
+outside `from`/`to` in length but are summed only over days inside it. No
+access check of its own: it is granted to `authenticated` and reads
+`unit_profit_daily`, whose gates apply.
+
+### `payroll_report(from, to)` (0137)
+
+`labour_cost_daily` rolled up **per employee per outlet** over the range, so
+each figure stays under the outlet whose manager may read it.
+
+```
+hours       = Σ hours          labour_cost = Σ cost
+avg_hourly  = labour_cost ÷ hours      (null where hours is 0)
+days_worked = distinct days with a row
+open_punches = Σ open_punches     hours_were_corrected = any day corrected
+basis       = the most common basis over the range (mode)
+```
+
+A monthly-basis employee's `avg_hourly` is their salaried cost spread over the
+hours clocked. An open punch has no hours (§3 `labour_cost_daily`), so the
+cost is not final and `open_punches` says so. This is a read of the daily
+figures, not the stored `payroll_lines` of an exported run: it can move when a
+rate or correction changes. Invoker rights over `labour_cost_daily`, so a row
+exists only for an outlet whose Pay the caller may read; employee, role and
+outlet are left-joined lookups. Scoped to the caller's active venue
+(`auth_default_org_id()`). Highest cost first.
+
+### `labour_productivity(from, to)` (0138)
+
+The honest "sales per head". Takings are per outlet, not per server, so there
+is no per-person sales figure and none is invented. Per outlet over the range:
+
+```
+revenue_per_hour = net_revenue ÷ labour_hours    (null where hours is 0)
+covers_per_hour  = covers ÷ labour_hours         (null where hours is 0)
+sales_to_labour  = net_revenue ÷ labour_cost     (null where cost is 0)
+people           = distinct employees with a labour_cost_daily row
+```
+
+Revenue, covers, hours and cost are summed from `unit_profit_daily`;
+`people` from `labour_cost_daily`. A quiet outlet with no hours has no
+productivity, which is not a productivity of nothing. Gated through
+`unit_profit_daily` (Revenue and Pay) and venue-scoped. **Comment and SQL
+differ:** the header says a reader with Revenue but not Pay sees "null
+hours"; the SQL coalesces `net_revenue`, `covers`, `labour_hours` and
+`labour_cost` to 0, so such a reader gets 0 hours and null ratios.
+
+### `sales_by_channel(from, to)` (0139)
+
+`revenue_daily` grouped by channel over the range.
+
+```
+net                = Σ net_amount     (gross − commission, §3 revenue_daily)
+avg_spend          = Σ net ÷ Σ covers                 (null where no covers)
+commission_percent = Σ commission ÷ Σ gross × 100     (null where no gross)
+share_of_net       = channel net ÷ all channels' net × 100  (null where total is 0)
+```
+
+Average spend is weighted (net over covers), not a mean of daily means, so a
+quiet day and a busy one do not count equally. Commission is a percent of
+**gross** (what the platform charged on what it carried); share is of **net**
+(what the venue kept). Invoker rights over `revenue_daily`, so Revenue-gated
+per outlet, venue-scoped. Highest net first.
+
+### `sales_variance(on)` (0141)
+
+Per outlet, net sales and covers on one business date against the same weekday
+**7 days** before and **364 days** before (a Saturday against a Saturday, not
+"a year").
+
+```
+vs_week_percent = (net − net_week_before) ÷ net_week_before × 100
+vs_year_percent = (net − net_year_before) ÷ net_year_before × 100
+```
+
+Each percentage is null where the comparison figure is null or 0, never
+infinite. A date with no row for the outlet reads as null `net`, but is
+treated as 0 in the percentage's numerator, so a day not posted against a
+posted comparison shows −100%. An outlet appears if it has takings on any of
+the three dates. Revenue-gated per outlet, venue-scoped.
+
+### `sales_by_weekday(from, to)` (0141)
+
+Takings and covers by ISO weekday over a range of at most 731 days. Always
+seven rows (Monday to Sunday).
+
+```
+calendar_days           = dates of that weekday in the range
+trading_days            = those with any revenue_daily row
+avg_net_per_trading_day = net ÷ trading_days   (null where none traded)
+avg_spend               = net ÷ covers         (null where no covers)
+share_of_net            = net ÷ all net × 100  (null where total is 0)
+```
+
+Averaged over days that traded: a closed Monday is not a Monday that took
+nothing. A weekday that never traded is a row of zeros with its calendar
+count, and null averages. A day counts as trading if a row exists, even one
+whose net is 0. Revenue-gated per outlet, venue-scoped.
+
+### `posting_calendar(from, to)` (0141)
+
+Every date in a range of at most 400 days, and whether its takings were
+posted. `outlets_expected` is the number of outlets that posted **at any
+point in the range** (that the reader may see), so an outlet that never posted
+is not expected to and one the reader cannot see is not counted.
+
+| `status` | Means |
+|---|---|
+| `FUTURE` | After the venue's today (checked first, so never MISSING) |
+| `NO_OUTLETS` | Nobody posted anywhere in the range |
+| `MISSING` | No outlet posted that day |
+| `PARTIAL` | Fewer outlets posted than are expected |
+| `POSTED` | Every expected outlet posted |
+
+`net` is null on a date nobody posted. Revenue-gated per outlet, venue-scoped.
 
 ---
 
@@ -492,6 +628,24 @@ thin_evidence        = samples_used < 3
 forecast from one past day is a guess with a decimal point, and an export that
 drops the caveat is worse than one that never had it.
 
+### `sales_pace(on)` (0142)
+
+Fifteen rows, one per day from seven days before `on` to seven days after.
+
+```
+actual_net       = Σ revenue_daily.net_amount        (null where nothing posted)
+forecast_net     = Σ sales_forecasts.net_sales       (null where none was made)
+outlets_actual   / outlets_forecast = outlets behind each figure (0, not null)
+thin_evidence    = any forecast that day has samples_used < 3 (null counts as 0)
+is_future        = day is after the venue's today
+```
+
+A day nobody posted is not a day that took nothing, so `actual_net` is null.
+The two outlet counts are there so a comparison over different outlets says so
+rather than reading as a shortfall. Gates are each table's own: a head of
+department with Revenue on one outlet sees that outlet's actuals and no
+forecast, which `outlets_forecast = 0` makes plain. Venue-scoped.
+
 ### What it deliberately does not do
 
 No seasonality model, no trend, no regression. A forecast nobody can explain
@@ -642,3 +796,91 @@ of them.
   permitted delete is the venue's own cascade, identified by the parent
   already being gone. That exception was found by `supabase db reset`: the
   first version refused it and made the foreign key impossible to honour.
+
+---
+
+## 17. Operations reports (0130–0132)
+
+Three period reports for the sections that had none. Each takes a date range,
+refuses a missing or inverted one, runs with **invoker rights** so the
+section's own row-level security decides what the caller sees, and is scoped
+to the venue the reader has switched to (`auth_default_org_id()`). They read
+the tables, not the older views (`production_records_effective`,
+`maintenance_due`, `asset_health`), which filter on membership alone and would
+hand the figures to a reader with no access to the section. A reader without
+the section gets **nothing**, not an error.
+
+### `production_report(from, to)` (0130)
+
+One row per **planned service** in the period, plus one row per day of
+production that answered to no plan (null `plan_id` and `service`).
+
+```
+dishes_planned    = plan lines            covers_planned = Σ covers
+preparations_made = distinct preparations  batches_made   = Σ batches
+quantity_made     = Σ quantity_made        corrections    = records that correct another
+```
+
+A plan line is a recipe in covers; a completion record is a preparation in
+batches. They are different units, so `dishes_planned` and `preparations_made`
+are never subtracted: the report says whether a plan was **answered**, not
+whether it was answered correctly. A batch counts against its plan on **any**
+day it was made; only unplanned production is limited to the period's dates.
+Superseded records (ones another record corrects) are excluded so a corrected
+batch is not counted twice. `concerns` names a plan with nothing made, a plan
+with no dishes, unplanned production, and corrections. Nothing made reads as 0,
+not null; `made_by`, `first_made_at` and `last_made_at` are null.
+
+### `maintenance_report(from, to)` (0131)
+
+One row per asset with work or a problem, plus one row for work against no
+asset. Absent means "nothing to say", not "no such asset": an asset is listed
+only if it has a work order in scope, an overdue plan, or is not in service
+(disposed assets are never listed).
+
+```
+raised, completed       counted on raised_at / completed_at in the period
+emergencies, reactive, planned    of those raised in the period
+downtime_minutes, labour_minutes  summed on COMPLETION in the period
+avg_days_to_complete    = mean (completed − raised) of those completed (null if none)
+still_open, overdue, oldest_open_days   as of today
+overdue                 = open and due_by < today
+completed_not_verified  = completed in the period and still COMPLETED, never VERIFIED
+plans_overdue           = last_completed_on + interval_days < today  (never done = due)
+```
+
+Period columns and as-of-today columns are deliberately mixed and labelled:
+a statutory check that came round in August is not resolved by the period
+ending in November. An open job's downtime is still accruing and is not
+counted until it completes. The due-date formula is `maintenance_due`'s (0055),
+repeated rather than redefined. Ordered by statutory overdue, then plans
+overdue, then open work. **Comment and SQL differ:** the header says a work
+order is in the period if raised or finished in it; the SQL also takes every
+work order that is **open**, whatever its age (so `still_open` and `overdue`
+are complete), while the period counts still use the dates.
+
+### `housekeeping_report(from, to)` (0132)
+
+One row per room with tasks dated in the period **or** out of service, plus a
+row for tasks against a place rather than a room (public areas, linen). A room
+out of service has no tasks because it is out of service, so it is listed
+regardless.
+
+```
+finished            = tasks DONE or INSPECTED
+unfinished          = tasks PENDING or IN_PROGRESS
+awaiting_inspection = tasks DONE and not inspected
+standard_minutes, actual_minutes = summed over tasks that recorded an actual
+inspections_failed  = inspections not passed
+attendants          = distinct assignees (a count, never a list)
+```
+
+Minutes are summed over tasks with `actual_minutes` set, **not** over finished
+ones: a rejected clean cost somebody's time, and an unfinished task has no
+actual so its allowance must not flatter the ratio. The "took N% longer"
+concern needs 60 or more standard minutes and more than 120% of them.
+`days_in_state` is today minus the room's last state change. Rooms nobody
+worked and in service are absent. **Comment and SQL differ:** the function's
+`comment on` text says minutes are summed over "finished tasks only"; the SQL
+and the header say tasks with an actual, which includes rejected ones. An
+attendant inspecting their own room cannot appear: a trigger (0056) forbids it.

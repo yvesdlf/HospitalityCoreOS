@@ -34,6 +34,13 @@ import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import { RECIPE_STATUSES } from "@/lib/constants";
 import { formatWeight } from "@/lib/format";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useCanWrite } from "@/components/shared/permission-gate";
+import { updateSubRecipeAndCascade } from "@/stores/cascade-actions";
+import { sortSubRecipes, type SortDirection, type SubRecipeSortKey } from "@/engine/sub-recipe-index";
+import type { RecipeStatus } from "@ccos/shared";
 
 /**
  * Base UI's `Select.Value` renders the raw value unless the root is given an
@@ -66,6 +73,42 @@ export function SubRecipesPage() {
   );
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  // SRF-006: sorting, and changing the status of several at once.
+  const [sortKey, setSortKey] = useState<SubRecipeSortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDirection>("asc");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkStatus, setBulkStatus] = useState<string>("");
+  const canEdit = useCanWrite();
+  const sortBy = (key: SubRecipeSortKey) => {
+    if (key === sortKey) setSortDir(sortDir === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("asc"); }
+  };
+  const sortHead = (key: SubRecipeSortKey, label: string, right = false) => (
+    <TableHead className={right ? "text-right" : undefined}
+      aria-sort={sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" className="inline-flex items-center gap-1 hover:underline" onClick={() => sortBy(key)}>
+        {label}
+        {sortKey === key && (sortDir === "asc"
+          ? <ArrowUp className="size-3" aria-hidden="true" />
+          : <ArrowDown className="size-3" aria-hidden="true" />)}
+      </button>
+    </TableHead>
+  );
+  const toggle = (id: string) => {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelected(next);
+  };
+  const applyBulk = () => {
+    if (!bulkStatus || selected.size === 0) return;
+    // One save per preparation, each through the same path the detail page
+    // uses, so the database's rules about who may set which status apply to
+    // every one of them and the cascade runs for each.
+    for (const id of selected) updateSubRecipeAndCascade(id, { status: bulkStatus as RecipeStatus });
+    toast.success(`${selected.size} set to ${bulkStatus}`);
+    setSelected(new Set());
+    setBulkStatus("");
+  };
   // "Fields shown" (0183), display only.
   const showCategory = useFieldShown("preparations.category");
   const showBatchYield = useFieldShown("preparations.batch_yield");
@@ -84,7 +127,8 @@ export function SubRecipesPage() {
     });
   }, [subRecipes, searchQuery, categoryFilter, statusFilter]);
 
-  const pagination = usePagination(filtered);
+  const sorted = useMemo(() => sortSubRecipes(filtered, sortKey, sortDir), [filtered, sortKey, sortDir]);
+  const pagination = usePagination(sorted);
   const [density, setDensity] = useTableDensity();
 
   return (
@@ -161,15 +205,41 @@ export function SubRecipesPage() {
         </div>
       ) : (
         <>
+          {canEdit && selected.size > 0 && (
+            <div role="region" aria-label="Change several at once" className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2 text-sm">
+              <span>{selected.size} selected</span>
+              <Select value={bulkStatus} onValueChange={(v) => setBulkStatus(v ?? "")}>
+                <SelectTrigger aria-label="New status" className="w-44"><SelectValue placeholder="Set status to…" /></SelectTrigger>
+                <SelectContent>
+                  {RECIPE_STATUSES.map((st) => <SelectItem key={st} value={st}>{st}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button size="sm" disabled={!bulkStatus} onClick={applyBulk}>Apply</Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+            </div>
+          )}
           <Table stickyHeader density={density}>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                {showCategory && <TableHead>Category</TableHead>}
-                <TableHead>Status</TableHead>
+                {canEdit && (
+                  <TableHead className="w-8">
+                    <Checkbox
+                      aria-label="Select every sub recipe on this page"
+                      checked={pagination.pageItems.length > 0 && pagination.pageItems.every((p) => selected.has(p.id))}
+                      onCheckedChange={(on) => {
+                        const next = new Set(selected);
+                        for (const p of pagination.pageItems) { if (on) next.add(p.id); else next.delete(p.id); }
+                        setSelected(next);
+                      }}
+                    />
+                  </TableHead>
+                )}
+                {sortHead("name", "Name")}
+                {showCategory && sortHead("category", "Category")}
+                {sortHead("status", "Status")}
                 {showBatchYield && <TableHead className="text-right">Batch Yield</TableHead>}
-                <TableHead className="text-right">Total Cost</TableHead>
-                <TableHead className="text-right">Cost/Unit</TableHead>
+                {sortHead("totalCost", "Total Cost", true)}
+                {sortHead("costPerUnit", "Cost/Unit", true)}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -179,6 +249,11 @@ export function SubRecipesPage() {
                   className="cursor-pointer"
                   onClick={() => navigate(`/sub-recipes/${sub.id}`)}
                 >
+                  {canEdit && (
+                    <TableCell className="w-8" onClick={(e) => e.stopPropagation()}>
+                      <Checkbox aria-label={`Select ${sub.name}`} checked={selected.has(sub.id)} onCheckedChange={() => toggle(sub.id)} />
+                    </TableCell>
+                  )}
                   <TableCell className="font-medium">{sub.name}</TableCell>
                   {showCategory && <TableCell className="text-muted-foreground">
                     {sub.category}

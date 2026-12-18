@@ -2516,3 +2516,22 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - 2026-12-13 IAM-007, also checked: the allergen snapshot (keyed by venue and person), station mode (a device setting), the live catalogue channel (resubscribes on the venue id) and the switch itself (0118, test 59) needed no change.
 - 2026-12-13 IAM-009 MFA and Apple sign-in: MFA done (0204, test 137, tests/two-step.spec.ts); Apple sign-in prepared behind VITE_AUTH_APPLE, waiting on Apple developer keys. Auth decisions await yves's sign-off (DECISIONS).
 - 2026-12-13 Security: merge_products, claim_ai_call and record_ai_usage were security definer and never asked whether the caller belonged to the venue they named. Any account from another venue could merge and delete a venue's products, spend its AI allowance, or write charged usage onto its bill. Each is now a closed body wrapped in a function that checks (0205, test 138). drain_storage_deletions is no longer callable by signed-in users. The pattern to watch: a section guard defers non-members to row-level security, and a definer function has already stepped past it.
+- 2026-12-14 INV-001 Stock movement ledger: done (0206, test 139). Gap: deleting a location, lot or business unit nulls that column on its movements rather than being refused.
+- 2026-12-14 SUP-002 Supplier-product links and prices: done (the preferred-supplier rule is now tested in 36).
+- 2026-12-14 CST-009 Docs and diagrams: done (Mermaid in packages/cost-engine/README.md, guarded by readme-diagram.test.ts).
+- 2026-12-14 INS-001 Metrics layer and METRICS.md: done. METRICS.md now covers the eleven reports added in 0120–0142. Writing it found three places where a function's comment says something its SQL does not do; each is noted where it applies in METRICS.md. They are gaps, not yet fixed:
+  - housekeeping_report counts minutes on rejected tasks;
+  - maintenance_report's open counts span all time;
+  - labour_productivity shows 0 hours, not null, to a reader without Pay access.
+- 2026-12-14 MNU-004 Menu costing summary: done. Menu engineering shows food cost weighted by what was sold, beside the plain average, and says "not known" rather than 0 when nothing priced sold.
+- 2026-12-14 NOT-006 Checklist versioning and runs: done. Runs already kept their questions (0102). A completed run is now scored from its own copy of the questions (0207, tests in 44).
+  - Only items that can fail are scored (yes/no, number, temperature), each counting its weight, 1 by default. Text, photo and signature answers pass just by being given (0102), so counting them would flatter the score.
+  - A run with nothing scorable gets no score rather than 0 or 100.
+  - There is no screen for runs yet; that belongs with NOT-005's builder.
+- 2026-12-14 INV-006 Theoretical vs actual: done. Each product on the food cost page opens onto the sales usage and count corrections behind its figures, with the balance after each (tests/food-cost-drill.spec.ts).
+- 2026-12-14 SRF-006 Index and bulk status: done. The preparations list sorts by name, category, status and cost (costs compared as decimals; ties fall back to name, so the order is stable), and anyone who can edit can change the status of several at once. Each change goes through the detail page's own save path. Tests: engine/sub-recipe-index.test.ts and tests/sub-recipe-index.spec.ts.
+- 2026-12-14 SUP-004 Price comparison view: done. The product's suppliers panel lists every supplier, ranked by unit price. Testing the ranking found a bug, fixed in 0208: a supplier that no longer supplies still ranked first on its old price, so the panel called the preferred supplier dearer than one nobody can order from. Inactive links are now unranked (test 36).
+- 2026-12-14 PLT-009 Observability: in progress.
+  - Done: every request from the app carries an x-correlation-id. PostgREST hands it to Postgres in request.headers. The AI proxy echoes it, puts it in its log lines, and passes it to its own database calls. A crash report names the id of the last request that failed (lib/correlation.ts and its test).
+  - Waiting on yves: choosing an error-tracking provider. It would receive scrubbed crash reports, which makes it a data processor, so it is his call.
+  - Not checked: the AI proxy change was not type-checked, because there is no Deno on this machine.

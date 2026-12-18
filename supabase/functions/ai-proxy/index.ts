@@ -73,24 +73,32 @@ const PROVIDERS: Record<string, {
   },
 };
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, correlationId?: string) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(correlationId ? { "x-correlation-id": correlationId } : {}),
+    },
   });
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  // PLT-009: the browser's id for this call, or a new one. Echoed on every
+  // answer and written into every log line, and passed on to the database
+  // calls made for it, so one id finds the call in each log.
+  const cid = req.headers.get("x-correlation-id") ?? crypto.randomUUID();
+  const reply = (body: unknown, status = 200) => json(body, status, cid);
+  if (req.method !== "POST") return reply({ error: "POST only" }, 405);
 
   const auth = req.headers.get("authorization");
-  if (!auth) return json({ error: "not signed in" }, 401);
+  if (!auth) return reply({ error: "not signed in" }, 401);
 
   const { providerId, model, prompt, task, maxTokens } = await req.json()
     .catch(() => ({}));
 
   const provider = PROVIDERS[providerId];
-  if (!provider) return json({ error: `unknown provider "${providerId}"` }, 400);
+  if (!provider) return reply({ error: `unknown provider "${providerId}"` }, 400);
 
   /*
    * The key, from the environment. Absent means the platform has not been
@@ -100,7 +108,7 @@ Deno.serve(async (req) => {
    */
   const key = Deno.env.get(`AI_KEY_${providerId.toUpperCase()}`);
   if (!key) {
-    return json({
+    return reply({
       error: "the platform has no key for that provider",
       useOwnKey: true,
     }, 501);
@@ -112,21 +120,21 @@ Deno.serve(async (req) => {
   const asCaller = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { authorization: auth } } },
+    { global: { headers: { authorization: auth, "x-correlation-id": cid } } },
   );
 
   const { data: org, error: orgError } = await asCaller.rpc("auth_default_org_id");
-  if (orgError || !org) return json({ error: "no venue for this account" }, 403);
+  if (orgError || !org) return reply({ error: "no venue for this account" }, 403);
 
   const { data: claimRows, error: claimError } = await asCaller
     .rpc("claim_ai_call", { p_org: org, p_provider: providerId, p_task: task ?? null });
-  if (claimError) return json({ error: claimError.message }, 500);
+  if (claimError) return reply({ error: claimError.message }, 500);
 
   const claim = Array.isArray(claimRows) ? claimRows[0] : claimRows;
   if (!claim?.allowed) {
     // 402 rather than 429: this is not "slow down", it is "that is the
     // allowance". A client that retries a 429 would hammer a wall.
-    return json({ error: claim?.reason ?? "refused", useOwnKey: true }, 402);
+    return reply({ error: claim?.reason ?? "refused", useOwnKey: true }, 402);
   }
 
   let answer: { text: string; input: number | null; output: number | null };
@@ -146,7 +154,8 @@ Deno.serve(async (req) => {
         p_claim: claim.claim_id, p_model: model,
         p_input: null, p_output: null, p_outcome: "PROVIDER_ERROR",
       });
-      return json({ error: `the provider refused the request (${res.status})` }, 502);
+      console.error(`[ai-proxy ${cid}] provider ${providerId} answered ${res.status}`);
+      return reply({ error: `the provider refused the request (${res.status})` }, 502);
     }
     answer = provider.read(body);
   } catch (_e) {
@@ -154,7 +163,8 @@ Deno.serve(async (req) => {
       p_claim: claim.claim_id, p_model: model,
       p_input: null, p_output: null, p_outcome: "NETWORK_ERROR",
     });
-    return json({ error: "could not reach the provider" }, 504);
+    console.error(`[ai-proxy ${cid}] provider ${providerId} unreachable`);
+    return reply({ error: "could not reach the provider" }, 504);
   }
 
   await asCaller.rpc("record_ai_usage", {
@@ -162,7 +172,7 @@ Deno.serve(async (req) => {
     p_input: answer.input, p_output: answer.output, p_outcome: "OK",
   });
 
-  return json({
+  return reply({
     text: answer.text,
     model,
     inputTokens: answer.input,

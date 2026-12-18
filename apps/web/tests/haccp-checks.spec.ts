@@ -14,10 +14,14 @@ test("today's checks are listed by shift, a missed one is kept apart, and fillin
     const rows = (await response.json()) as any[];
     // Statuses forced so the run does not depend on the time of day: after
     // 15:00 the real morning checks would already be missed.
-    const shiftRows = rows.filter((r) => r.shift_name)
-      .map((r, i) => ({ ...r, status: i === 0 ? "MISSED" : "DUE", record_id: null }));
-    const byId = new Map(shiftRows.map((r) => [r.id, r]));
-    await route.fulfill({ response, json: rows.map((r) => byId.get(r.id) ?? r) });
+    // Every row is forced, not only today's: a stack left a few days
+    // without a reset has a real missed check for each day nobody filled
+    // in, and the count below would read 8 instead of 1.
+    const firstShift = rows.findIndex((r) => r.shift_name);
+    await route.fulfill({
+      response,
+      json: rows.map((r, i) => ({ ...r, status: i === firstShift ? "MISSED" : "DUE", record_id: null })),
+    });
   });
 
   await page.goto("/hygiene");

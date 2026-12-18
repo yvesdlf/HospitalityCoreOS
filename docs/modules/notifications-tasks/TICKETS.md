@@ -44,7 +44,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `NOT-005 Checklist builder: done`
 
-## [ ] NOT-006 Checklist versioning and runs
+## [x] NOT-006 Checklist versioning and runs
 - Priority: P1 | Size: M | Status: not started
 - Depends on: identity-rbac
 - Acceptance: Past runs keep questions; score

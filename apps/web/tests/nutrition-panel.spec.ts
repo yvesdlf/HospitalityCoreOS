@@ -47,7 +47,8 @@ test("a dish shows per 100 g and per portion, with % RI and the regulation's wor
 test("a preparation shows per 100 g, with % RI per 100 g", async ({ page }) => {
   await withKnownNutrition(page);
   await page.goto("/sub-recipes");
-  await page.getByRole("row").nth(1).getByRole("cell").first().click({ timeout: 15_000 });
+  // The second cell: the first is the select box for bulk changes (SRF-006).
+  await page.getByRole("row").nth(1).getByRole("cell").nth(1).click({ timeout: 15_000 });
   const table = page.getByTestId("nutrition-table");
   await expect(table).toBeVisible({ timeout: 15_000 });
   await expect(table.getByRole("columnheader")).toHaveText(["Nutrient", "Per 100 g", "% RI per 100 g"]);

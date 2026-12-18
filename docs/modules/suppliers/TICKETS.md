@@ -10,7 +10,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SUP-001 Supplier profiles: done`
 
-## [ ] SUP-002 Supplier-product links and prices
+## [x] SUP-002 Supplier-product links and prices
 - Priority: P1 | Size: L | Status: not started
 - Depends on: products
 - Acceptance: Primary flag; history; threshold alerts
@@ -26,7 +26,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `SUP-003 Catalog import: done`
 
-## [ ] SUP-004 Price comparison view
+## [x] SUP-004 Price comparison view
 - Priority: P1 | Size: S | Status: not started
 - Depends on: products
 - Acceptance: All suppliers per product
