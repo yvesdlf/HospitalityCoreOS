@@ -69,7 +69,7 @@ import { useCanWriteSection } from "@/stores/access-store";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   fetchStocktakes, fetchStocktakeLines, fetchCountLocations,
-  createStocktake, openStocktake, setStocktakeStatus, postStocktake,
+  createStocktake, openStocktake, setStocktakeStatus, postStocktake, reopenStocktake,
   type Stocktake, type StocktakeVarianceLine, type CountLocation, type CountMode,
 } from "@/data/stocktake";
 import { kvGet, kvSet } from "@/lib/offline/kv";
@@ -367,6 +367,22 @@ export function StocktakePage() {
                           }
                         >
                           Post to stock
+                        </Button>
+                      )}
+                      {canWrite && current.status === "APPROVED" && (
+                        <Button
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            const reason = window.prompt("Why is this count being reopened? Only the executive chef can.")?.trim();
+                            if (!reason) return;
+                            void act("Could not reopen", async () => {
+                              await reopenStocktake(current.id, reason);
+                              toast.success("Count reopened", { description: "It is counted, submitted and approved again." });
+                            });
+                          }}
+                        >
+                          Reopen
                         </Button>
                       )}
                     </div>

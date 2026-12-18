@@ -3174,3 +3174,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - test 185: 10 checks, falsified three ways (no approver check; trusting sent names; a decision changeable);
     - test 55 now asks and decides in two steps, as two people. Before, one insert claimed both names.
     - time-corrections.spec.
+- 2026-12-18 Stock counts: an approved count is reopened by the executive chef, and a posted count is final (0265).
+  - Defect found and fixed: the count's status trigger guarded the way into APPROVED and POSTED but not the way out. Anybody with Inventory write could set a POSTED count back to COUNTING, take it through again and post it a second time, writing every difference into stock twice. An APPROVED count could also be set back without a word.
+  - Now POSTED and CANCELLED are final. A posted count's figures are corrected through its stock movements (0263).
+  - APPROVED goes back to COUNTING only through reopen_stocktake. That needs the executive chef and a reason, and writes stocktake_reopenings (who, when, why, who had approved it). The sign-off is cleared, so the count is approved again by two people.
+  - The count screen has Reopen beside Post to stock.
+  - Proved: test 186, 13 checks, falsified two ways (exits unguarded; approver check removed). Tests 33, 34, 37, 38, 39, 104, 155 and 156 still pass, and count-reopen.spec passes.
+  - stocktake_reopenings awaits yves's sign-off.

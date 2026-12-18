@@ -203,6 +203,16 @@ export async function setStocktakeStatus(
 }
 
 /** Writes the adjustments. Returns how many movements it made. */
+/**
+ * Reopen an approved, unposted count (0265). The executive chef or deputy,
+ * with a reason; the sign-off is cleared and the count is approved again by
+ * two people. A posted count is final: correct its movements instead.
+ */
+export async function reopenStocktake(id: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("reopen_stocktake", { p_stocktake: id, p_reason: reason });
+  if (error) fail("reopenStocktake", error);
+}
+
 export async function postStocktake(id: string): Promise<number> {
   const { data, error } = await requireSupabase().rpc("post_stocktake", {
     p_stocktake: id,
