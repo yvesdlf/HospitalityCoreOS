@@ -1977,3 +1977,54 @@ export async function fetchShelfAlerts(today: string): Promise<ShelfAlert[]> {
     state: r.state,
   }));
 }
+
+// ---------------------------------------------------------------------------
+// PRO-004: what a batch actually yielded (0231)
+// ---------------------------------------------------------------------------
+
+export interface BatchYield {
+  recordId: string;
+  expectedQty: number;
+  /** Null: nobody has weighed it. Not zero, which is a burnt batch. */
+  actualQty: number | null;
+  variancePercent: number | null;
+  measuredBy: string | null;
+  /** How many times the executive chef has changed it since (0233). */
+  changes: number;
+  lastChangedAt: string | null;
+}
+
+export async function fetchBatchYields(recordIds: string[]): Promise<Map<string, BatchYield>> {
+  const out = new Map<string, BatchYield>();
+  if (recordIds.length === 0) return out;
+  const { data, error } = await requireSupabase()
+    .from("production_yield_variance")
+    .select("production_record_id, expected_qty, actual_qty, variance_percent, measured_by_email, changes, last_changed_at")
+    .in("production_record_id", recordIds);
+  if (error) fail("fetchBatchYields", error);
+  for (const r of (data ?? []) as any[]) {
+    out.set(r.production_record_id, {
+      recordId: r.production_record_id,
+      expectedQty: Number(r.expected_qty),
+      actualQty: r.actual_qty === null ? null : Number(r.actual_qty),
+      variancePercent: r.variance_percent === null ? null : Number(r.variance_percent),
+      measuredBy: r.measured_by_email ?? null,
+      changes: Number(r.changes ?? 0),
+      lastChangedAt: r.last_changed_at ?? null,
+    });
+  }
+  return out;
+}
+
+export async function recordBatchYield(recordId: string, qty: number, unit: string): Promise<void> {
+  const { error } = await requireSupabase()
+    .from("production_yields")
+    .insert({ production_record_id: recordId, yield_qty: qty, unit });
+  if (error) fail("recordBatchYield", error);
+}
+
+/** The executive chef only; the database refuses anybody else and keeps a dated history (0233). */
+export async function correctBatchYield(recordId: string, qty: number, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("correct_batch_yield", { p_record: recordId, p_qty: qty, p_reason: reason });
+  if (error) fail("correctBatchYield", error);
+}

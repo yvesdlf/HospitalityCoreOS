@@ -2779,3 +2779,52 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
     - The UAE mandatory list and order follow secondary sources, not the GSO 2233 text itself.
     - The Arabic names need checking by a native speaker before print.
     - Vitamins and minerals are not on either label.
+- 2026-12-15 INV-007 Valuation report: done.
+  - Inventory has a new Valuation tab: stock at the end of any day, in the venue's own time zone, valued at the weighted average cost of what had been received by then. It has a CSV export.
+  - 0230: stock_valuation and stock_valuation_on read the append-only ledger, so a past date does not drift when somebody corrects something today.
+  - What it will not fake:
+    - stock with no costed receipt has no value, not 0;
+    - negative stock is shown and not valued;
+    - a product moved in two units is not added up across them;
+    - the total says how many lines it leaves out.
+  - Cost follows COSTS: a cook who reads stock sees quantities only.
+  - Proved:
+    - test 158: 9 checks, falsified without the COSTS check, valuing negative stock, ignoring the date, and using UTC days;
+    - stock-valuation.spec checks the screen against the database.
+- 2026-12-15 PRO-004 Yield variance: done.
+  - Production > Made today now has a Yielded column. A batch is weighed once, after it has cooled, and its yield shows against batches × batch yield as a percentage: amber over 5 %, red over 10 %.
+  - 0231 adds production_yields: insert-only, one per batch, in the batch's own unit, stamped with who weighed it. A zero yield (a burnt batch) is allowed. A wrong weighing is put right by correcting the batch.
+  - production_yield_variance reads only effective batches.
+  - Proved:
+    - test 159: 9 checks, falsified by dropping the guard trigger and by granting update/delete;
+    - batch-yield.spec: weighed on screen, and refused twice.
+  - Gaps:
+    - "weigh the correction, not the corrected batch" is enforced but has no check of its own;
+    - the spec leaves one batch a run in the local demo database, because the ledger has no delete.
+- 2026-12-15 PRD-007 Export: done.
+  - Products has a new "Print / PDF" button beside "Export CSV". Both use the filtered list.
+  - The printed list says what filter made it, including "archived products left out", and how many products are on it. It follows "Fields shown". An allergen list that still needs checking is marked; an empty one reads "None declared", never "allergen-free".
+  - PDF comes from the browser's own print dialog ("Save as PDF"), so there is no new dependency. lib/print.ts is shared with the nutrition label.
+  - Bug fixed: for somebody without Costs, the CSV exported every unit cost as 0, because that is how a hidden cost arrives. It is blank now, so the file cannot put a zero price back through the importer.
+  - Proved:
+    - product-report.test: 11 tests, falsified by printing costs to everyone, by dropping the archived note, and by not escaping;
+    - product-export.spec: the printout and the CSV have the same row count as the screen. It goes red when the full list is printed.
+- 2026-12-15 NUT-004 Claims validation: done.
+  - The label dialog now lists 17 nutrition claims from Regulation 1924/2006, Annex. Each is "May claim", "May not claim" or "Cannot tell", with the figures and the limit.
+  - It uses the label's own inputs, plus optional trans fat, fibre and a "this is a drink" switch.
+  - "May claim" is given only on complete data and a weighed portion:
+    - a minimum (incomplete ingredients) can disprove a "low" but never prove one;
+    - a raw weight proves nothing per 100 g either way;
+    - low saturated fat needs trans fat, because the limit is on both.
+  - "No added sugars/salt", "reduced/light" and vitamin claims are named as not checked.
+  - Proved:
+    - nutrition-claims.test: 21 tests at the Annex edges, falsified by ≥ for >, and by ignoring incomplete data, an estimated weight, and trans fat;
+    - nutrition-label.spec: checks the verdicts on a real dish.
+  - Gaps:
+    - the UAE is assumed to use the same conditions via Codex CAC/GL 23; that needs a check against the UAE list;
+    - fibre and trans fat are typed in per dish; products do not record them.
+- 2026-12-15 PRO-004 follow-up (yves): a weighed yield can now be changed, but only by the executive chef and with a reason. Every change is kept with the old figure, the new one, why, who and when, and the screen shows "changed once, last …".
+  - 0233 adds kitchen_approver_ok, correct_batch_yield and production_yield_changes (read with Production, no write grant).
+  - Proved:
+    - test 160: 11 checks. Falsified by approving everyone, by dropping the history trigger, by granting update, and by kitchen_approver_ok returning null for a non-member;
+    - batch-yield.spec: the owner is refused until they are made the kitchen's approver, and then the change is shown with its date.

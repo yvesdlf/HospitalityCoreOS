@@ -51,8 +51,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PRD-006 Search and barcode lookup: done`
 
-## [ ] PRD-007 Export
-- Priority: P2 | Size: S | Status: not started
+## [x] PRD-007 Export
+- Priority: P2 | Size: S | Status: done
 - Depends on: platform-foundation, identity-rbac
 - Acceptance: CSV and PDF with filters
 - Tests: unit tests; RLS tests if a table is touched

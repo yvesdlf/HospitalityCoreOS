@@ -53,6 +53,23 @@ test("a label is rounded by the format's rules, and is not printed while anythin
   await expect(row(/of which sugars/)).toContainText("0.9 g");
   await expect(page.getByText("*Reference intake of an average adult (8 400 kJ/2 000 kcal)")).toBeVisible();
 
+  // NUT-004, from the same figures per 100 g as served: fat 11.3 g is over
+  // 3 g; sugars 0.3 g is under 0.5 g; protein is 27.2 × 4 of 686.8 kcal, 15.8 %:
+  // a source (12 %) and not high (20 %). Saturates are 4 g per 100 g, over
+  // the 1.5 g limit on their own, so trans fat is not needed to say no; with
+  // no fibre recorded, fibre claims cannot be decided.
+  const claims = page.getByTestId("nutrition-claims");
+  await claims.locator("summary").click();
+  const claim = (key: string) => claims.locator(`[data-claim="${key}"]`);
+  await expect(claim("LOW_FAT")).toContainText("May not claim");
+  await expect(claim("SUGARS_FREE")).toContainText("May claim");
+  await expect(claim("SOURCE_OF_PROTEIN")).toContainText("May claim");
+  await expect(claim("HIGH_PROTEIN")).toContainText("May not claim");
+  await expect(claim("HIGH_PROTEIN")).toContainText("15.8 %");
+  await expect(claim("LOW_SATURATED_FAT")).toContainText("May not claim");
+  await expect(claim("LOW_SATURATED_FAT")).toContainText("4 g saturates per 100 g alone");
+  await expect(claim("HIGH_FIBRE")).toContainText("Cannot tell");
+
   // The UAE format: names in Arabic too, % DV.
   await page.getByLabel("Format").selectOption("UAE_GSO_2233");
   await expect(label).toContainText("الحقائق التغذوية");

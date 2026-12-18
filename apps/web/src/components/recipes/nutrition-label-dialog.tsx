@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { useMemo, useState } from "react";
+import { escapeHtml, printHtml } from "@/lib/print";
 import { Printer, Tag, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { buildLabel, type Label, type LabelFormat } from "@/engine/nutrition-label";
 import { saltGrams } from "@/engine/nutrition-reference";
+import { evaluateClaims, NOT_CHECKED, type ClaimResult } from "@/engine/nutrition-claims";
 import type { NutritionPer100g } from "@/engine/nutrition-engine";
 
 const FORMATS: { code: LabelFormat; name: string }[] = [
@@ -57,6 +59,9 @@ export function NutritionLabelButton({
   const [served, setServed] = useState("");
   const [saturates, setSaturates] = useState("");
   const [sugars, setSugars] = useState("");
+  const [trans, setTrans] = useState("");
+  const [fibre, setFibre] = useState("");
+  const [liquid, setLiquid] = useState(false);
 
   const weighed = num(served);
   const grams = weighed ?? gramsFromIngredients;
@@ -73,6 +78,24 @@ export function NutritionLabelButton({
       { weightFromIngredients: weighed === null },
     );
   }, [format, perPortion, grams, weighed, saturates, sugars]);
+
+  // NUT-004: what this dish may say about itself on a menu, per 100 g as
+  // served. Same inputs as the label, so the two cannot disagree.
+  const claims: ClaimResult[] | null = useMemo(() => {
+    if (!grams || !(grams > 0)) return null;
+    const k = 100 / grams;
+    const per = (v: number | null) => (v === null ? null : v * k);
+    return evaluateClaims(
+      {
+        fatG: perPortion.fatG * k, carbsG: perPortion.carbsG * k, proteinG: perPortion.proteinG * k,
+        saltG: saltGrams(perPortion.sodiumMg) * k,
+        saturatesG: per(num(saturates)), sugarsG: per(num(sugars)),
+        transG: per(num(trans)), fibreG: per(num(fibre)),
+        liquid,
+      },
+      { incomplete, weightEstimated: weighed === null },
+    );
+  }, [perPortion, grams, weighed, saturates, sugars, trans, fibre, liquid, incomplete]);
 
   const blockers = [
     ...(incomplete ? ["some ingredients carry no nutrition data, so every figure is a minimum"] : []),
@@ -117,9 +140,23 @@ export function NutritionLabelButton({
               <FieldLabel htmlFor="nl-sug">Sugars per portion, g (from a specification)</FieldLabel>
               <Input id="nl-sug" inputMode="decimal" value={sugars} onChange={(e) => setSugars(e.target.value)} />
             </div>
+            <div className="space-y-1">
+              <FieldLabel htmlFor="nl-trans">Trans fat per portion, g (for saturated-fat claims)</FieldLabel>
+              <Input id="nl-trans" inputMode="decimal" value={trans} onChange={(e) => setTrans(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <FieldLabel htmlFor="nl-fibre">Fibre per portion, g (for fibre claims)</FieldLabel>
+              <Input id="nl-fibre" inputMode="decimal" value={fibre} onChange={(e) => setFibre(e.target.value)} />
+            </div>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" checked={liquid} onChange={(e) => setLiquid(e.target.checked)} />
+              This is a drink (claims are then per 100 ml, with lower limits)
+            </label>
           </div>
 
           {label && <LabelTable label={label} grams={grams!} />}
+
+          {claims && <ClaimsTable claims={claims} />}
 
           {blockers.length > 0 ? (
             <p role="alert" data-testid="label-not-ready" className="flex items-start gap-2 rounded-lg border border-status-warning bg-status-warning-soft p-3 text-sm">
@@ -172,18 +209,41 @@ function LabelTable({ label, grams }: { label: Label; grams: number }) {
   );
 }
 
-function escape(s: string): string {
-  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-}
+const escape = escapeHtml;
 
 function printLabel(label: Label, grams: number) {
-  const w = window.open("", "_blank", "width=480,height=640");
-  if (!w) return;
   const rows = label.rows.map((r) => `<tr><th style="text-align:left;font-weight:normal;padding-left:${r.sub ? "1.2em" : "0"}">${escape(r.label)}${r.arabic ? ` <span dir="rtl" lang="ar">${escape(r.arabic)}</span>` : ""}</th><td>${escape(r.per100g ?? "")}</td><td>${escape(r.perPortion ?? "")}</td><td>${escape(r.percent ?? "")}</td></tr>`).join("");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(label.title)}</title>
+  printHtml(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(label.title)}</title>
 <style>body{font:12px/1.4 Arial,sans-serif;margin:12px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #000;padding:3px 4px}td{text-align:right}caption{font-weight:bold;text-align:left;padding-bottom:4px}</style></head>
-<body><table><caption>${escape(label.title)}</caption><thead><tr><th></th><td><b>Per 100 g</b></td><td><b>Per portion (${Math.round(grams)} g)</b></td><td><b>${escape(label.percentHeading)}</b></td></tr></thead><tbody>${rows}</tbody></table><p style="font-size:10px">${escape(label.footnote)}</p></body></html>`);
-  w.document.close();
-  w.focus();
-  w.print();
+<body><table><caption>${escape(label.title)}</caption><thead><tr><th></th><td><b>Per 100 g</b></td><td><b>Per portion (${Math.round(grams)} g)</b></td><td><b>${escape(label.percentHeading)}</b></td></tr></thead><tbody>${rows}</tbody></table><p style="font-size:10px">${escape(label.footnote)}</p></body></html>`, "width=480,height=640");
+}
+
+const VERDICT: Record<ClaimResult["verdict"], { text: string; tone: string }> = {
+  MET: { text: "May claim", tone: "text-status-success" },
+  NOT_MET: { text: "May not claim", tone: "text-status-danger" },
+  UNKNOWN: { text: "Cannot tell", tone: "text-status-warning" },
+};
+
+function ClaimsTable({ claims }: { claims: ClaimResult[] }) {
+  return (
+    <details className="rounded-lg border p-2 text-sm" data-testid="nutrition-claims">
+      <summary className="cursor-pointer font-medium">
+        Claims this dish may make ({claims.filter((c) => c.verdict === "MET").length} of {claims.length}), Regulation 1924/2006
+      </summary>
+      <table className="mt-2 w-full">
+        <tbody>
+          {claims.map((c) => (
+            <tr key={c.key} className="border-t align-top" data-claim={c.key}>
+              <th scope="row" className="py-1 pr-2 text-left font-normal">{c.claim}</th>
+              <td className={`py-1 pr-2 whitespace-nowrap font-medium ${VERDICT[c.verdict].tone}`}>{VERDICT[c.verdict].text}</td>
+              <td className="py-1 text-muted-foreground">{c.reason}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Not checked, because the figures cannot show them: {NOT_CHECKED.join("; ").toLowerCase()}.
+      </p>
+    </details>
+  );
 }
