@@ -430,3 +430,9 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - yves, on the open-PR list: "everything marked as needed please add as needed", and on PR 101 "add as needed".
 - Read as sign-off of every data-model and auth item that was marked "awaiting yves's sign-off" in PRs 50, 52, 53, 75, 82, 84, 85, 89, 91, 92, 93, 94, 95, 96, 98, 99, 101, 104, 105, 106, 107, built as described in each PR, with yves's later changes applied: kiosk PINs given by HR (PR 107), 30-day two-step cycle (PR 84), default payroll rules kept (PR 106), and PR 109's depreciation defaults, disposal history and critical-control alerts.
 - Still open on PR 84, because they are not design choices this code can make: how a sole owner recovers after losing their phone, and turning on TOTP in the hosted Supabase project.
+
+## 2026-12-20 Fixes from yves's first sandbox test (decided on yves's behalf)
+- Recipe approval notices (0277): a dish sent for approval notifies the kitchen's named approver and deputy, or every admin and owner where none is named; the sender hears approved or sent back with the note. Sending back requires a note. A revision (UPDATE) is published straight by the approver and raises neither notice.
+- First-run set-up is a checklist on the dashboard for owners and admins, not the spotlight tour DOC4 9.4 describes: the order of set-up is what a new owner lacks. Steps the database can answer are read from it; three with defaults are confirmed on the device and control nothing.
+- Documents: a venue-wide register at /documents. Malware scanning stays undone: it means sending venue files to a third party, which is yves's call.
+- Ref% is shown as "Trim %"; the database column keeps its name.
