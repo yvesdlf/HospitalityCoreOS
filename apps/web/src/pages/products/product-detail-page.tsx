@@ -1138,8 +1138,8 @@ function ProductDetailForm() {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Save the product first, then its barcodes can be recorded
-              against it.
+              Save the product first, then its barcodes and documents can be
+              recorded against it.
             </p>
           )}
         </TabsContent>

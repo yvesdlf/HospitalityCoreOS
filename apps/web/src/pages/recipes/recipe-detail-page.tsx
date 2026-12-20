@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { RecordDocuments } from "@/components/shared/record-documents";
+import { RecordDocuments, RecordDocumentsUnsaved } from "@/components/shared/record-documents";
 import { useCanWriteSection } from "@/stores/access-store";
 import { venue } from "@/lib/venue";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -558,7 +558,7 @@ function RecipeDetailForm() {
           <AllergenReviewNotice reviews={allergenReviews} />
           {!isNew && id && <StatusHistory recipeId={id} />}
           {!isNew && id && <CommentsThread entityType="RECIPE" entityId={id} />}
-          {!isNew && id && <RecordDocuments parentType="RECIPE" parentId={id} canWrite={canWriteRecipeDocs} />}
+          {!isNew && id ? <RecordDocuments parentType="RECIPE" parentId={id} canWrite={canWriteRecipeDocs} /> : <RecordDocumentsUnsaved what="recipe" />}
           {!isNew && id && existing && (
             <VersionCompare entity="recipes" entityId={id} extra={(from, to, latest) => (
               <RestoreVersionButton from={from} to={to} latest={latest} onRestore={(v) => {

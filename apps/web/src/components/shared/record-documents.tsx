@@ -36,6 +36,20 @@ const STATE: Record<DocumentState, { label: string; tone: "success" | "warning" 
 };
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/**
+ * Shown where the record is not saved yet. A document is a row pointing at
+ * its record and there is nothing to point at, but hiding the panel left
+ * people thinking recipes had no documents at all (yves's fix list).
+ */
+export function RecordDocumentsUnsaved({ what }: { what: string }) {
+  return (
+    <Card size="sm" data-testid="documents-unsaved">
+      <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FileText className="size-4" aria-hidden="true" />Documents</CardTitle></CardHeader>
+      <CardContent><p className="text-sm text-muted-foreground">Save the {what} first, then file its specification, certificate or method here.</p></CardContent>
+    </Card>
+  );
+}
+
 export function RecordDocuments({ parentType, parentId, canWrite }: { parentType: DocumentParent; parentId: string; canWrite: boolean }) {
   const [docs, setDocs] = useState<RecordDocument[]>([]);
   const [file, setFile] = useState<File | null>(null);

@@ -34,6 +34,7 @@ import {
   BarChart3,
   BookOpenText,
   ScanSearch,
+  FileText,
 } from "lucide-react";
 import { Sidebar, SidebarRail } from "@/components/ui/sidebar";
 import { HcosMark } from "@/components/brand/hcos-mark";
@@ -100,6 +101,7 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Purchasing", to: "/purchasing", icon: ShoppingCart },
       { title: "Suppliers", to: "/suppliers", icon: Truck },
+      { title: "Documents", to: "/documents", icon: FileText },
       { title: "Inventory", to: "/inventory", icon: Warehouse },
       { title: "Stocktake", to: "/stocktake", icon: ClipboardCheck },
       { title: "Sales", to: "/sales", icon: Receipt },
