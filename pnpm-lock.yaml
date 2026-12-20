@@ -26,7 +26,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/cost-engine
       '@supabase/supabase-js':
-        specifier: ^2.45.0
+        specifier: ^2.105.0
         version: 2.110.8
       barcode-detector:
         specifier: 3.2.6

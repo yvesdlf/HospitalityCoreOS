@@ -436,3 +436,12 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - First-run set-up is a checklist on the dashboard for owners and admins, not the spotlight tour DOC4 9.4 describes: the order of set-up is what a new owner lacks. Steps the database can answer are read from it; three with defaults are confirmed on the device and control nothing.
 - Documents: a venue-wide register at /documents. Malware scanning stays undone: it means sending venue files to a third party, which is yves's call.
 - Ref% is shown as "Trim %"; the database column keeps its name.
+
+## 2026-12-20 IAM-010 sign-in: confirm email, a code first, then face or fingerprint (yves; details decided on yves's behalf)
+- yves: "after the set-up, initial two-step authentication, email confirmation etc, and the other log in after be with biometrics ie face recognition or finger scan".
+- New accounts confirm their email before they can sign in (Supabase Auth; config.toml locally, the hosted "Confirm email" switch).
+- Every member sets up an authenticator app at their first sign-in (the app asks at once). The database holds everyone to it from the venue's deadline (0278; it used to be owners and admins only). The deadline stays thirty days from creation, because making it immediate would lock out every existing test and API caller at once. The demo venue (is_demo) is not asked at first sign-in, so shared demo and test logins keep working.
+- After a code, the person is offered face or fingerprint (a passkey, WebAuthn). A passkey sign-in then stands in for password and code, on the same thirty-day cycle.
+- A passkey counts only if it was added from a session that had just used the code (trust_passkey). Supabase Auth lets a password-only session register a passkey, and without this a stolen password could add one and skip the code for good. If any of a person's passkeys was not added that way, none of them count until it is removed.
+- Known limit: Supabase asks for user verification as "preferred". Phones and laptops always check the face, finger or PIN. A bare security key may only be touched.
+- Passkeys are a Supabase beta (experimental flag, supabase-js 2.105 or later). Hosted set-up: Authentication > Passkeys on, with the relying party set to the app's domain. Set it once, because changing it invalidates every passkey.

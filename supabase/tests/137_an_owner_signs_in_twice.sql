@@ -131,13 +131,13 @@ set local role authenticated;
 select t.expect_value($$select public.auth_can_write((select id from organizations where name = 'Demo Kitchen'))::text$$,
   'an aal2 token that does not say when the code was entered is not taken on trust', 'false');
 
-select '── cooks and chefs are not asked ──────────────────────────────';
+select '── since 0278 cooks and chefs are asked too ───────────────────';
 
 reset role;
 select pg_temp.act_with('a0000000-0000-0000-0000-000000000002', 'chef@test.local', 'aal1');
 set local role authenticated;
 select t.expect_value($$select public.can_write_section('RECIPES', (select id from organizations where name = 'Demo Kitchen'))::text
-                         || ':' || (select required::text from public.my_mfa_requirement((select id from organizations where name = 'Demo Kitchen')))$$,
-  'a chef with a password writes as before, and is not asked for a second step', 'true:false');
+                         || ':' || (select required::text || '/' || pending::text from public.my_mfa_requirement((select id from organizations where name = 'Demo Kitchen')))$$,
+  'a chef with a password alone, past the deadline, reads but does not write, and is asked', 'false:true/true');
 
 rollback;

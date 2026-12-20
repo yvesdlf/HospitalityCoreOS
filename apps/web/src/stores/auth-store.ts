@@ -47,7 +47,8 @@ interface AuthState {
    */
   switchVenue: (orgId: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, orgName?: string) => Promise<void>;
+  /** Resolves true when the account must confirm its email before signing in. */
+  signUp: (email: string, password: string, orgName?: string) => Promise<boolean>;
   /** One-time sign-in link to an existing account; never creates one. */
   sendSignInLink: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -172,16 +173,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signUp: async (email, password, orgName) => {
     set({ loading: true, error: null });
-    const { error } = await supabase!.auth.signUp({
+    const { data, error } = await supabase!.auth.signUp({
       email,
       password,
       // Read by the handle_new_user() trigger when naming the organization.
-      options: { data: orgName ? { organization_name: orgName } : {} },
+      // The confirmation link comes back to wherever the person signed up.
+      options: { data: orgName ? { organization_name: orgName } : {}, emailRedirectTo: window.location.origin },
     });
     if (error) {
       set({ loading: false, error: error.message });
       throw new Error(error.message);
     }
+    // With confirmation on (yves, 2026-12-20) there is no session until the
+    // link in the email is followed.
+    set({ loading: false });
+    return !data.session;
   },
 
   sendSignInLink: async (email) => {

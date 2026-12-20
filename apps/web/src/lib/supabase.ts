@@ -34,6 +34,9 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        // Face or fingerprint sign-in (yves, 2026-12-20). Supabase marks the
+        // passkey API experimental; it needs supabase-js 2.105 or later.
+        experimental: { passkey: true },
       },
       // PLT-009: one id per request, so a failure can be found in each log.
       global: { fetch: correlatedFetch() },

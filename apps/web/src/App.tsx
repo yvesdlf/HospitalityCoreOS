@@ -12,7 +12,7 @@ import { useAuthStore, useIsAuthenticated } from "@/stores/auth-store";
 import { fetchMyProfile, type MyProfile } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { mfaState, type MfaState } from "@/data/mfa";
-import { ChallengeScreen, RequiredEnrolmentScreen } from "@/components/auth/two-step";
+import { ChallengeScreen, PasskeyOfferScreen, RequiredEnrolmentScreen, passkeyOfferPending } from "@/components/auth/two-step";
 
 /*
  * Secondary routes load on demand.
@@ -147,6 +147,7 @@ export function App() {
 
   if (mfa === "challenge") return <ChallengeScreen />;
   if (mfa === "enrol") return <RequiredEnrolmentScreen />;
+  if (mfa === "ok" && session && passkeyOfferPending()) return <PasskeyOfferScreen />;
 
   // Waiting on the answer, not on the data behind it.
   if (profile === undefined || mfa === undefined) {

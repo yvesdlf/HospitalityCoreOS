@@ -3276,3 +3276,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Set-up steps on the dashboard for owners and admins; Settings and Administration open a tab from ?tab=.
 - Investigated, not changed: "House" (only "Back of house", a default location, and "Front of House", a default department, match in the sandbox); "cannot create a category" (recipe and product categories are fixed lists in code, 12 each, with no way to add one).
 - Not run: the full database suite and seeded e2e, because the local database is yves's sandbox. Test 196 was run in a rolled-back transaction against it.
+
+## 2026-12-20 Email confirmation, first-sign-in code, passkeys (0278, gaps/batch-27)
+- config.toml: email confirmations on, site_url localhost:5173, passkeys on (rp_id localhost). The local stack was restarted with its data kept.
+- 0278: auth_mfa_pending covers every member and accepts a vouched-for passkey (amr 'passkey'; Supabase issues aal1). New: trusted_passkeys, trust_passkey, auth_passkey_second_step. Test 197: 10 checks, three falsifications red. Test 137 updated: cooks and chefs are now asked.
+- Gap found, not caused here: test 137 "nobody is granted access" fails with the pre-0278 functions too. The member_access policy refuses before the Administration check does, so the refusal reason differs. Left red for whoever reruns the suite.
+- e2e two-step.spec: sign-up confirms through the mail viewer. A new test proves the whole path with a simulated fingerprint reader: confirm, code at first sign-in, add a passkey, then sign in with it straight to the dashboard. Forcing the app to ignore passkeys turns it red. 'Sign in' locators made exact in three specs, now that a second Sign in… button exists.
+- Not run: the full DB suite and seeded e2e (yves's sandbox). The two-step spec ran against the sandbox and its test accounts were deleted afterwards.

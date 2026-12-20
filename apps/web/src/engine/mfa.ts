@@ -12,11 +12,24 @@
  */
 export type MfaState = "ok" | "challenge" | "enrol";
 
-export function decideMfaState(current: string | null, next: string | null, pending: boolean | null): MfaState {
-  // An aal2 session whose code is more than thirty days old (0204's cycle):
-  // the database says pending, and the answer is the code again, not a new app.
+export interface MfaContext {
+  /** The session signed in with a passkey (amr 'passkey'; Supabase issues it as aal1). */
+  usedPasskey?: boolean;
+  /**
+   * The person belongs to a venue. Since yves's 2026-12-20 ask every member
+   * sets up the second step at their first sign-in, whatever the venue's
+   * deadline; the database holds them to it from the deadline (0278).
+   */
+  member?: boolean;
+}
+
+export function decideMfaState(current: string | null, next: string | null, pending: boolean | null, ctx: MfaContext = {}): MfaState {
+  // A passkey stands in for the code only where the database agrees it does
+  // (0278: vouched for from a session that had the code). It answers that in
+  // `pending`, so a passkey the database does not count meets the code.
+  if (ctx.usedPasskey && current !== "aal2" && pending !== true) return "ok";
   if (current === "aal2" && pending === true) return "challenge";
   if (current === "aal2") return "ok";
   if (next === "aal2") return "challenge";
-  return pending ? "enrol" : "ok";
+  return pending || ctx.member ? "enrol" : "ok";
 }
