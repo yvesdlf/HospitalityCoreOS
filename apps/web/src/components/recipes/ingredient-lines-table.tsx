@@ -24,6 +24,7 @@ import {
   IngredientAutocomplete,
   type IngredientSelection,
 } from "./ingredient-autocomplete";
+import { NumberInput } from "@/components/shared/number-input";
 
 interface IngredientLinesTableProps {
   lines: IngredientLine[];
@@ -224,14 +225,12 @@ export function IngredientLinesTable({
                   {readOnly ? (
                     formatNumber(line.nettQty)
                   ) : (
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
-                      step="any"
-                      value={line.nettQty || ""}
-                      onChange={(e) =>
+                      value={line.nettQty} blankWhenZero
+                      onValueChange={(n) =>
                         updateLine(index, {
-                          nettQty: parseFloat(e.target.value) || 0,
+                          nettQty: n,
                         })
                       }
                       aria-label={`Nett quantity for ${getIngredientName(line)}`}
@@ -246,15 +245,13 @@ export function IngredientLinesTable({
                   {readOnly ? (
                     `${line.refPercent}%`
                   ) : (
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
                       max={99}
-                      step="any"
-                      value={line.refPercent || ""}
-                      onChange={(e) =>
+                      value={line.refPercent} blankWhenZero
+                      onValueChange={(n) =>
                         updateLine(index, {
-                          refPercent: parseFloat(e.target.value) || 0,
+                          refPercent: n,
                         })
                       }
                       aria-label={`Waste reference percent for ${getIngredientName(line)}`}

@@ -72,6 +72,7 @@ import { canDeleteRecipe } from "@/engine/deletion";
 import { fetchCollections } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { Collection } from "@ccos/shared";
+import { NumberInput } from "@/components/shared/number-input";
 
 function RecipeDetailForm() {
   const { id } = useParams();
@@ -413,13 +414,12 @@ function RecipeDetailForm() {
             <div className="space-y-1">
               <Label htmlFor="yield-qty">Yield</Label>
               <div className="flex items-center gap-1.5">
-                <Input
+                <NumberInput
                   id="yield-qty"
-                  type="number"
                   min={1}
                   value={yieldQty}
-                  onChange={(e) =>
-                    setYieldQty(parseFloat(e.target.value) || 1)
+                  onValueChange={(n) =>
+                    setYieldQty(n)
                   }
                   className="w-16"
                 />
@@ -439,14 +439,13 @@ function RecipeDetailForm() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="menu-price">Menu Price (excl. tax)</Label>
-              <Input
+              <NumberInput
                 id="menu-price"
-                type="number"
                 min={0}
                 step="0.01"
-                value={menuPrice || ""}
-                onChange={(e) =>
-                  setMenuPrice(parseFloat(e.target.value) || 0)
+                value={menuPrice} blankWhenZero
+                onValueChange={(n) =>
+                  setMenuPrice(n)
                 }
               />
             </div>
@@ -462,40 +461,37 @@ function RecipeDetailForm() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="space-y-1">
               <Label htmlFor="recipe-waste">Waste %</Label>
-              <Input
+              <NumberInput
                 id="recipe-waste"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={wastePercent}
-                onChange={(e) => setWastePercent(parseFloat(e.target.value) || 0)}
+                onValueChange={(n) => setWastePercent(n)}
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="recipe-inflation">Inflation %</Label>
-              <Input
+              <NumberInput
                 id="recipe-inflation"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={inflationPercent}
-                onChange={(e) =>
-                  setInflationPercent(parseFloat(e.target.value) || 0)
+                onValueChange={(n) =>
+                  setInflationPercent(n)
                 }
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="recipe-tax">Tax &amp; service %</Label>
-              <Input
+              <NumberInput
                 id="recipe-tax"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={taxPercent}
-                onChange={(e) => setTaxPercent(parseFloat(e.target.value) || 0)}
+                onValueChange={(n) => setTaxPercent(n)}
               />
             </div>
             <div className="space-y-1 sm:col-span-2">

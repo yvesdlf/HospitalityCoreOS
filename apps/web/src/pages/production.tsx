@@ -93,6 +93,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { ForecastFill } from "@/components/production/forecast-fill";
 import { venueToday } from "@/lib/today";
 import { useAuthStore } from "@/stores/auth-store";
+import { NumberInput } from "@/components/shared/number-input";
 
 /**
  * Covers survive a reload — a service plan is not worth retyping. Kept per
@@ -411,13 +412,12 @@ export function ProductionPage() {
                 {plannedRecipes.map((r) => (
                   <li key={r.id} className="flex items-center gap-2">
                     <span className="flex-1 truncate text-sm">{r.name}</span>
-                    <Input
-                      type="number"
-                      min="0"
+                    <NumberInput
+                      min={0}
                       className="w-20 text-right"
                       aria-label={`Covers for ${r.name}`}
-                      value={covers[r.id] ?? ""}
-                      onChange={(e) => setCover(r.id, Number(e.target.value) || 0)}
+                      value={covers[r.id]}
+                      onValueChange={(n) => setCover(r.id, n)}
                     />
                     <Button
                       size="sm"
