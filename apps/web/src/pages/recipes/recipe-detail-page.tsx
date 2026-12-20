@@ -5,7 +5,7 @@ import { venue } from "@/lib/venue";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { CommentsThread } from "@/components/shared/comments-thread";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Printer, Copy, Columns2 } from "lucide-react";
+import { ArrowLeft, Save, Printer, Copy, Columns2, History } from "lucide-react";
 import { duplicateRecipe } from "@/engine/recipe-compare";
 import type { IngredientLine, RecipeStatus, Preparation, Recipe } from "@ccos/shared";
 import { EMPTY_PREPARATION } from "@ccos/shared";
@@ -294,7 +294,15 @@ function RecipeDetailForm() {
             render={<Link to={`/recipes/compare?a=${existing.id}`} />}
           >
             <Columns2 className="mr-1 size-4" aria-hidden="true" />
-            Compare
+            Compare dishes
+          </Button>
+        )}
+        {/* yves's fix list: comparing two saved versions of this dish was
+            possible, in a card at the foot of the page nobody found. */}
+        {!isNew && existing && (
+          <Button variant="outline" nativeButton={false} render={<a href="#versions" />}>
+            <History className="mr-1 size-4" aria-hidden="true" />
+            Versions
           </Button>
         )}
         {!isNew && lines.length > 0 && (
@@ -313,8 +321,13 @@ function RecipeDetailForm() {
                   const copy = await createRecipe(
                     duplicateRecipe(existing, useRecipeStore.getState().recipes.map((r) => r.name)),
                   );
+                  // The copy is how a variation is tried without touching the
+                  // dish on the menu; the comparison is the point of making
+                  // it, so it is one click away rather than a search.
                   toast.success(`${copy.name} created`, {
-                    description: "A new draft. Change it, then compare it with the original.",
+                    description: "A new draft, so the original on the menu is untouched. Change the copy, then compare the two.",
+                    action: { label: "Compare", onClick: () => navigate(`/recipes/compare?a=${existing.id}&b=${copy.id}`) },
+                    duration: 10000,
                   });
                   navigate(`/recipes/${copy.id}`);
                 } catch (err) {
