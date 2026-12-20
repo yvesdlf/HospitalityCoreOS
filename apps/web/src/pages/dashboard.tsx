@@ -21,6 +21,7 @@ import type { Recipe } from "@ccos/shared";
 import type Decimal from "decimal.js";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { SetupSteps } from "@/components/dashboard/setup-steps";
 import { VenueLine, UnitTiles } from "@/components/shared/overview-tiles";
 import { FinancialComparison } from "@/components/shared/financial-comparison";
 import { SalesPace } from "@/components/shared/sales-pace";
@@ -513,6 +514,7 @@ export function DashboardPage() {
         title="Dashboard"
         description="Every department, today. Below it, food cost across the menu."
       />
+      <SetupSteps />
 
       {/*
         * The whole venue first, then a tile per department, then the food-cost

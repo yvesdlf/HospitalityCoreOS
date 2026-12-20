@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 // ---------------------------------------------------------------------------
 // Settings — who has access, and what the venue's rules are
 // ---------------------------------------------------------------------------
@@ -65,6 +66,9 @@ const ROLES: { value: OrgRole; label: string; can: string }[] = [
 ];
 
 export function SettingsPage() {
+  // ?tab= opens a tab directly, so the set-up steps can link to the place
+  // each one is done.
+  const tabParam = new URLSearchParams(useLocation().search).get("tab");
   // Held still while the page is open; see lib/today for why that is a choice.
   const now = useNow();
   const [people, setPeople] = useState<OrgPerson[]>([]);
@@ -163,7 +167,7 @@ export function SettingsPage() {
         </div>
       )}
 
-      <Tabs defaultValue="people">
+      <Tabs defaultValue={tabParam ?? "people"}>
         <TabsList>
           <TabsTrigger value="people">
             <ShieldCheck className="size-4" />People ({people.length})
