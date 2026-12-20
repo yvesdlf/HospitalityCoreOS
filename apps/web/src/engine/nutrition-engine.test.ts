@@ -82,7 +82,9 @@ describe("a dish", () => {
     const lines = [line("beef", 0.09, "KG"), line("rice", 1, "PORTION"), line("salt", 0.005, "KG")];
     expect(deriveRecipeNutrition(lines, 1, sources()).kcal).toBeCloseTo(153);
     // Beef counts; rice has data but no weight; salt has no data.
-    expect(nutritionCoverage(lines, sources())).toEqual({ withData: 1, total: 3, unmeasured: 1 });
+    const c = nutritionCoverage(lines, sources());
+    expect({ ...c, gaps: c.gaps.map((g) => `${g.line.productId}:${g.reason}`) })
+      .toEqual({ withData: 1, total: 3, unmeasured: 1, gaps: ["rice:NO_WEIGHT", "salt:NO_DATA"] });
   });
 });
 

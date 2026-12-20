@@ -9,6 +9,7 @@ import {
   deriveRecipeNutrition,
   deriveSubRecipeNutrition,
   nutritionCoverage,
+  type NutritionGap,
 } from "@/engine/nutrition-engine";
 import { formatNumber } from "@/lib/format";
 import { NutritionLabelButton } from "@/components/recipes/nutrition-label-dialog";
@@ -68,6 +69,8 @@ export function NutritionPanel({
    * nobody filled in its allergens, and it is worse here than showing nothing,
    * because a zero looks like an answer.
    */
+  const nameOf = (l: IngredientLine) =>
+    (l.productId ? getProduct(l.productId)?.name : l.subRecipeId ? getSubRecipe(l.subRecipeId)?.name : undefined) ?? "An ingredient";
   const coverage = useMemo(
     () => nutritionCoverage(lines, { getProduct, getSubRecipe }),
     [lines, getProduct, getSubRecipe],
@@ -106,6 +109,7 @@ export function NutritionPanel({
             {coverage.total === 0
               ? "Add ingredients to see nutrition."
               : "Not recorded. None of these ingredients carry nutrition data, so there is nothing to total — this is not a claim that the dish has none."}
+            {coverage.total > 0 && <NutritionGaps gaps={coverage.gaps} nameOf={nameOf} />}
           </p>
         ) : (
           <>
@@ -120,6 +124,7 @@ export function NutritionPanel({
                 {coverage.total - coverage.withData - coverage.unmeasured > 0 &&
                   `${coverage.total - coverage.withData - coverage.unmeasured} ${coverage.total - coverage.withData - coverage.unmeasured === 1 ? "has" : "have"} no nutrition data. `}
                 These figures are a minimum.
+                <NutritionGaps gaps={coverage.gaps} nameOf={nameOf} />
               </p>
             )}
 
@@ -287,5 +292,18 @@ function NutritionTable({
       </table>
       <p className="mt-1 text-xs text-muted-foreground">{reference.footnote}</p>
     </div>
+  );
+}
+
+/** Which ingredients to go and fill in, and what each one lacks. */
+function NutritionGaps({ gaps, nameOf }: { gaps: NutritionGap<IngredientLine>[]; nameOf: (l: IngredientLine) => string }) {
+  if (gaps.length === 0) return null;
+  const noData = gaps.filter((g) => g.reason === "NO_DATA").map((g) => nameOf(g.line));
+  const noWeight = gaps.filter((g) => g.reason === "NO_WEIGHT").map((g) => `${nameOf(g.line)} (${g.line.nettUnit})`);
+  return (
+    <span className="mt-1 block text-left" data-testid="nutrition-gaps">
+      {noData.length > 0 && <span className="block">No nutrition entered: {noData.join(", ")}. Add it on the product.</span>}
+      {noWeight.length > 0 && <span className="block">Measured without a weight: {noWeight.join(", ")}. Enter these in g or kg to count them.</span>}
+    </span>
   );
 }
