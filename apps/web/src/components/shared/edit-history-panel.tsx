@@ -48,7 +48,7 @@ import {
  */
 const LABELS: Record<string, string> = {
   "products.buying_price_per_pack": "Buying price (per pack, as entered)",
-  "products.ref_percent": "Ref %",
+  "products.ref_percent": "Trim %",
   "products.yield_percent": "Yield %",
   "products.par_level": "Par level",
   "products.supplier_id": "Supplier",

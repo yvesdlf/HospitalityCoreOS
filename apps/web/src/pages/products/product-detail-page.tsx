@@ -385,14 +385,14 @@ function ProductDetailForm() {
       const after = data.yield_?.refPercent;
       if (refPercentChanged(before, after)) {
         const asked = askChangeReason(
-          `Ref% for ${form.name.trim()} goes from ${before ?? 0}% to ${after ?? 0}%. ` +
+          `Trim % for ${form.name.trim()} goes from ${before ?? 0}% to ${after ?? 0}%. ` +
             "Every new recipe line that uses it starts from this figure; lines already in dishes keep their own." +
             (refPercentWarning(after) ? ` ${refPercentWarning(after)}` : ""),
           undefined,
           "the product's waste factor history",
         );
         if (!asked) {
-          toast.error("Not saved: a change to Ref% needs a reason");
+          toast.error("Not saved: a change to Trim % needs a reason");
           return;
         }
         refReason = asked;
@@ -885,7 +885,7 @@ function ProductDetailForm() {
                 <Separator className="my-4" />
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField label="Ref % (waste %)">
+                  <FormField label="Trim % (Ref%)">
                     <NumberInput
                       min={0}
                       max={100}
