@@ -90,6 +90,7 @@ export function RecipesPage() {
     () => params.get("category") ?? "all",
   );
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const pending = useMemo(() => recipes.filter((r) => r.status === "PENDING"), [recipes]);
   // SRS RCP-FUNC-006 AC5: hidden by default, reachable on request.
   const [showArchived, setShowArchived] = useState(false);
 
@@ -193,6 +194,22 @@ export function RecipesPage() {
           </Button>
         </PermissionGate>
       </PageHeader>
+
+      {/* yves's fix list: a dish sent for approval sat in the list looking like
+          every other row. The approver is notified (0277); this is the queue
+          they open from it, one click to the dishes waiting. */}
+      {pending.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-status-warning/40 bg-status-warning-soft px-3 py-2 text-sm" data-testid="waiting-for-approval">
+          <strong className="font-medium">Waiting for approval ({pending.length}):</strong>
+          {pending.slice(0, 6).map((r) => (
+            <Link key={r.id} to={`/recipes/${r.id}`} className="underline underline-offset-4">{r.name}</Link>
+          ))}
+          {pending.length > 6 && <span className="text-muted-foreground">and {pending.length - 6} more</span>}
+          {statusFilter !== "PENDING" && (
+            <Button variant="outline" size="sm" className="ml-auto h-7" onClick={() => setStatusFilter("PENDING")}>Show only these</Button>
+          )}
+        </div>
+      )}
 
       {/* Filter bar */}
       <div className="flex flex-wrap items-center gap-2 pb-4">

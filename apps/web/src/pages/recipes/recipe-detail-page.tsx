@@ -170,7 +170,7 @@ function RecipeDetailForm() {
     pricing: { ...(existing?.pricing ?? {}), menuPrice: String(menuPrice) },
   } as Partial<Recipe>;
 
-  async function handleStatusChange(to: RecipeStatus) {
+  async function handleStatusChange(to: RecipeStatus, note?: string) {
     const from = status;
     setStatus(to);
     if (!id) return;
@@ -183,7 +183,7 @@ function RecipeDetailForm() {
     // approval by the person who sent it, and the screen must not show a
     // status that was never saved.
     try {
-      await setRecipeStatus(id, to);
+      await setRecipeStatus(id, to, note);
       useRecipeStore.getState().update(id, { status: to });
       toast.success(`Status: ${statusLabel(to)}`);
     } catch (err) {
