@@ -44,14 +44,14 @@ test.describe("the waste factor", () => {
       await page.goto(`/products/${p.id}`);
       await ready(page, "Edit Product");
       await page.getByRole("tab", { name: "Cost & Yield" }).click();
-      const ref = page.locator("div.space-y-1\\.5", { hasText: "Ref % (waste %)" }).locator("input");
+      const ref = page.locator("div.space-y-1\\.5", { hasText: "Trim % (Ref%)" }).locator("input");
       await ref.fill("70");
       await expect(page.getByText(/only 30% of what is bought reaches the plate/)).toBeVisible();
 
       // Cancelled: nothing is written and the page stays.
       page.once("dialog", (d) => d.dismiss());
       await page.getByRole("button", { name: /save/i }).click();
-      await expect(page.getByText("Not saved: a change to Ref% needs a reason")).toBeVisible();
+      await expect(page.getByText("Not saved: a change to Trim % needs a reason")).toBeVisible();
       await expect(page).toHaveURL(new RegExp(`/products/${p.id}`));
 
       page.once("dialog", (d) => d.accept(reason));

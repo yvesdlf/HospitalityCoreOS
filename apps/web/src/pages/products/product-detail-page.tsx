@@ -61,6 +61,7 @@ import {
 } from "@/engine/cost-engine";
 import { askChangeReason } from "@/lib/change-reason";
 import { PRODUCT_CATEGORIES, PRODUCT_STATUSES, UNITS } from "@/lib/constants";
+import { NumberInput } from "@/components/shared/number-input";
 
 // ── Empty product template ───────────────────────────────────────────────────
 
@@ -384,14 +385,14 @@ function ProductDetailForm() {
       const after = data.yield_?.refPercent;
       if (refPercentChanged(before, after)) {
         const asked = askChangeReason(
-          `Ref% for ${form.name.trim()} goes from ${before ?? 0}% to ${after ?? 0}%. ` +
+          `Trim % for ${form.name.trim()} goes from ${before ?? 0}% to ${after ?? 0}%. ` +
             "Every new recipe line that uses it starts from this figure; lines already in dishes keep their own." +
             (refPercentWarning(after) ? ` ${refPercentWarning(after)}` : ""),
           undefined,
           "the product's waste factor history",
         );
         if (!asked) {
-          toast.error("Not saved: a change to Ref% needs a reason");
+          toast.error("Not saved: a change to Trim % needs a reason");
           return;
         }
         refReason = asked;
@@ -640,12 +641,11 @@ function ProductDetailForm() {
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-3">
                 <FormField label="Pack Qty">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     value={form.packing.packQty}
-                    onChange={(e) =>
-                      setPacking("packQty", parseFloat(e.target.value) || 0)
+                    onValueChange={(n) =>
+                      setPacking("packQty", n)
                     }
                   />
                 </FormField>
@@ -671,14 +671,13 @@ function ProductDetailForm() {
                 </FormField>
 
                 <FormField label="Units Per Pack">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     value={form.packing.unitsPerPack}
-                    onChange={(e) =>
+                    onValueChange={(n) =>
                       setPacking(
                         "unitsPerPack",
-                        parseFloat(e.target.value) || 0,
+                        n,
                       )
                     }
                   />
@@ -800,12 +799,11 @@ function ProductDetailForm() {
               <CardContent>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <FormField label="Gross Qty">
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
                       value={form.yield_.grossQty}
-                      onChange={(e) =>
-                        setYield("grossQty", parseFloat(e.target.value) || 0)
+                      onValueChange={(n) =>
+                        setYield("grossQty", n)
                       }
                     />
                   </FormField>
@@ -829,12 +827,11 @@ function ProductDetailForm() {
                   </FormField>
 
                   <FormField label="Waste Qty">
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
                       value={form.yield_.wasteQty}
-                      onChange={(e) =>
-                        setYield("wasteQty", parseFloat(e.target.value) || 0)
+                      onValueChange={(n) =>
+                        setYield("wasteQty", n)
                       }
                     />
                   </FormField>
@@ -888,17 +885,16 @@ function ProductDetailForm() {
                 <Separator className="my-4" />
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField label="Ref % (waste %)">
-                    <Input
-                      type="number"
+                  <FormField label="Trim % (Ref%)">
+                    <NumberInput
                       min={0}
                       max={100}
                       step="0.1"
                       value={form.yield_.refPercent}
-                      onChange={(e) =>
+                      onValueChange={(n) =>
                         setYield(
                           "refPercent",
-                          parseFloat(e.target.value) || 0,
+                          n,
                         )
                       }
                       aria-describedby={refPercentWarning(form.yield_.refPercent) ? "ref-percent-warning" : undefined}
@@ -916,16 +912,15 @@ function ProductDetailForm() {
                   </FormField>
 
                   <FormField label="Yield %">
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
                       max={100}
                       step="0.1"
                       value={form.yield_.yieldPercent}
-                      onChange={(e) =>
+                      onValueChange={(n) =>
                         setYield(
                           "yieldPercent",
-                          parseFloat(e.target.value) || 0,
+                          n,
                         )
                       }
                     />
@@ -947,40 +942,23 @@ function ProductDetailForm() {
                 </p>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <FormField label="Par Level">
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
-                      value={form.parLevel ?? ""}
+                      value={form.parLevel}
                       placeholder="Not tracked"
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          // Blank means untracked, which is different from a
-                          // par of zero — hence null rather than 0.
-                          parLevel:
-                            e.target.value === ""
-                              ? null
-                              : parseFloat(e.target.value) || 0,
-                        }))
-                      }
+                      onValueChange={(n) => setForm((f) => ({ ...f, parLevel: n }))}
+                      onBlank={() => setForm((f) => ({ ...f, parLevel: null }))}
+                      // Blank means untracked, which is different from a par of zero.
                     />
                   </FormField>
 
                   <FormField label="Reorder Point">
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
-                      value={form.reorderPoint ?? ""}
+                      value={form.reorderPoint}
                       placeholder="Half of par"
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          reorderPoint:
-                            e.target.value === ""
-                              ? null
-                              : parseFloat(e.target.value) || 0,
-                        }))
-                      }
+                      onValueChange={(n) => setForm((f) => ({ ...f, reorderPoint: n }))}
+                      onBlank={() => setForm((f) => ({ ...f, reorderPoint: null }))}
                     />
                   </FormField>
 
@@ -1041,105 +1019,97 @@ function ProductDetailForm() {
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-3">
                 <FormField label="Fat (g)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.1"
                     value={form.nutrition.fatG}
-                    onChange={(e) =>
-                      setNutrition("fatG", parseFloat(e.target.value) || 0)
+                    onValueChange={(n) =>
+                      setNutrition("fatG", n)
                     }
                   />
                 </FormField>
 
                 <FormField label="Carbs (g)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.1"
                     value={form.nutrition.carbsG}
-                    onChange={(e) =>
-                      setNutrition("carbsG", parseFloat(e.target.value) || 0)
+                    onValueChange={(n) =>
+                      setNutrition("carbsG", n)
                     }
                   />
                 </FormField>
 
                 <FormField label="Protein (g)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.1"
                     value={form.nutrition.proteinG}
-                    onChange={(e) =>
+                    onValueChange={(n) =>
                       setNutrition(
                         "proteinG",
-                        parseFloat(e.target.value) || 0,
+                        n,
                       )
                     }
                   />
                 </FormField>
 
                 <FormField label="Vitamin A (mg)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.01"
                     value={form.nutrition.vitAMg}
-                    onChange={(e) =>
-                      setNutrition("vitAMg", parseFloat(e.target.value) || 0)
+                    onValueChange={(n) =>
+                      setNutrition("vitAMg", n)
                     }
                   />
                 </FormField>
 
                 <FormField label="Vitamin C (mg)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.01"
                     value={form.nutrition.vitCMg}
-                    onChange={(e) =>
-                      setNutrition("vitCMg", parseFloat(e.target.value) || 0)
+                    onValueChange={(n) =>
+                      setNutrition("vitCMg", n)
                     }
                   />
                 </FormField>
 
                 <FormField label="Calcium (mg)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.1"
                     value={form.nutrition.calciumMg}
-                    onChange={(e) =>
+                    onValueChange={(n) =>
                       setNutrition(
                         "calciumMg",
-                        parseFloat(e.target.value) || 0,
+                        n,
                       )
                     }
                   />
                 </FormField>
 
                 <FormField label="Iron (mg)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.01"
                     value={form.nutrition.ironMg}
-                    onChange={(e) =>
-                      setNutrition("ironMg", parseFloat(e.target.value) || 0)
+                    onValueChange={(n) =>
+                      setNutrition("ironMg", n)
                     }
                   />
                 </FormField>
 
                 <FormField label="Sodium (mg)">
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.1"
                     value={form.nutrition.sodiumMg}
-                    onChange={(e) =>
+                    onValueChange={(n) =>
                       setNutrition(
                         "sodiumMg",
-                        parseFloat(e.target.value) || 0,
+                        n,
                       )
                     }
                   />
@@ -1168,8 +1138,8 @@ function ProductDetailForm() {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Save the product first, then its barcodes can be recorded
-              against it.
+              Save the product first, then its barcodes and documents can be
+              recorded against it.
             </p>
           )}
         </TabsContent>

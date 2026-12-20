@@ -24,6 +24,7 @@ import {
   IngredientAutocomplete,
   type IngredientSelection,
 } from "./ingredient-autocomplete";
+import { NumberInput } from "@/components/shared/number-input";
 
 interface IngredientLinesTableProps {
   lines: IngredientLine[];
@@ -136,7 +137,14 @@ export function IngredientLinesTable({
             <TableHead className="min-w-[180px]">Ingredient</TableHead>
             <TableHead className="w-24">Nett Qty</TableHead>
             <TableHead className="w-16">Unit</TableHead>
-            <TableHead className="w-20">Ref%</TableHead>
+            {/* Called Ref% in the COGS workbook this came from. It is the
+                share of the bought weight lost in prep, and Gross = Nett ÷
+                (1 − Trim %): 220 g nett at 20 % is 275 g to buy. */}
+            <TableHead className="w-20">
+              <span title="Trim %: the share of the bought weight lost in prep (peel, bone, trim). Gross = Nett ÷ (1 − Trim %), so 220 g nett at 20 % is 275 g to buy. Called Ref% in the old workbook.">
+                Trim %
+              </span>
+            </TableHead>
             <TableHead className="w-24">Gross Qty</TableHead>
             <TableHead className="w-24">Cost/Unit</TableHead>
             <TableHead className="w-24 text-right">Cost</TableHead>
@@ -202,20 +210,25 @@ export function IngredientLinesTable({
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="font-medium">
-                  {getIngredientName(line)}
-                  {line.subRecipeId && (
-                    <span className="ml-1.5 text-xs text-muted-foreground">
-                      (sub)
-                    </span>
-                  )}
+                <TableCell className="min-w-48 font-medium">
+                  {/* The group box sits under the name, in its own row of the
+                      cell. Inline beside the name it ran across the Nett Qty
+                      box (yves's fix list, 20 Dec). */}
+                  <div>
+                    {getIngredientName(line)}
+                    {line.subRecipeId && (
+                      <span className="ml-1.5 text-xs text-muted-foreground">
+                        (sub)
+                      </span>
+                    )}
+                  </div>
                   {!readOnly && (
                     <Input
                       value={line.groupLabel ?? ""}
                       maxLength={GROUP_LABEL_MAX}
                       placeholder="Group, e.g. Sauce"
                       aria-label={`Group for ${getIngredientName(line)}`}
-                      className="mt-1 h-7 text-xs font-normal"
+                      className="mt-1 block h-7 w-full max-w-48 text-xs font-normal"
                       onChange={(e) => onChange(lines.map((l, i) => (i === index ? { ...l, groupLabel: e.target.value } : l)))}
                     />
                   )}
@@ -224,14 +237,12 @@ export function IngredientLinesTable({
                   {readOnly ? (
                     formatNumber(line.nettQty)
                   ) : (
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
-                      step="any"
-                      value={line.nettQty || ""}
-                      onChange={(e) =>
+                      value={line.nettQty} blankWhenZero
+                      onValueChange={(n) =>
                         updateLine(index, {
-                          nettQty: parseFloat(e.target.value) || 0,
+                          nettQty: n,
                         })
                       }
                       aria-label={`Nett quantity for ${getIngredientName(line)}`}
@@ -246,18 +257,16 @@ export function IngredientLinesTable({
                   {readOnly ? (
                     `${line.refPercent}%`
                   ) : (
-                    <Input
-                      type="number"
+                    <NumberInput
                       min={0}
                       max={99}
-                      step="any"
-                      value={line.refPercent || ""}
-                      onChange={(e) =>
+                      value={line.refPercent} blankWhenZero
+                      onValueChange={(n) =>
                         updateLine(index, {
-                          refPercent: parseFloat(e.target.value) || 0,
+                          refPercent: n,
                         })
                       }
-                      aria-label={`Waste reference percent for ${getIngredientName(line)}`}
+                      aria-label={`Trim percent for ${getIngredientName(line)}`}
                       className="h-7 w-16 tabular-nums"
                     />
                   )}

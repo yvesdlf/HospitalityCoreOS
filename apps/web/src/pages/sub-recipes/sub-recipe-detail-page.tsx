@@ -52,6 +52,7 @@ import {
   withDeclared,
 } from "@/engine/nutrition-engine";
 import { useProductStore } from "@/stores/product-store";
+import { NumberInput } from "@/components/shared/number-input";
 
 const SUB_RECIPE_CATEGORIES = [
   "Sauce",
@@ -329,13 +330,12 @@ function SubRecipeDetailForm() {
               <Label htmlFor="batch-yield">Batch Yield</Label>
               <div className="flex items-center gap-1.5">
                 {/* Batch yields run to 4-5 digits, so w-20 would clip them. */}
-                <Input
+                <NumberInput
                   id="batch-yield"
-                  type="number"
-                  min={1}
+                  min={0.001}
                   value={batchYieldQty}
-                  onChange={(e) =>
-                    setBatchYieldQty(parseFloat(e.target.value) || 1)
+                  onValueChange={(n) =>
+                    setBatchYieldQty(n)
                   }
                   className="w-28"
                 />
@@ -368,40 +368,37 @@ function SubRecipeDetailForm() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="waste-percent">Waste %</Label>
-              <Input
+              <NumberInput
                 id="waste-percent"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={wastePercent}
-                onChange={(e) => setWastePercent(parseFloat(e.target.value) || 0)}
+                onValueChange={(n) => setWastePercent(n)}
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="inflation-percent">Inflation %</Label>
-              <Input
+              <NumberInput
                 id="inflation-percent"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={inflationPercent}
-                onChange={(e) =>
-                  setInflationPercent(parseFloat(e.target.value) || 0)
+                onValueChange={(n) =>
+                  setInflationPercent(n)
                 }
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="tax-percent">Tax %</Label>
-              <Input
+              <NumberInput
                 id="tax-percent"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={taxPercent}
-                onChange={(e) => setTaxPercent(parseFloat(e.target.value) || 0)}
+                onValueChange={(n) => setTaxPercent(n)}
               />
             </div>
           </div>

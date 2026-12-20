@@ -15,6 +15,7 @@ import { Check, Lock, TriangleAlert } from "lucide-react";
 import type { Recipe, RecipeStatus } from "@ccos/shared";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuthStore } from "@/stores/auth-store";
 import { canTransition, nextStatuses, label, type KitchenApprovers } from "@/engine/status-workflow";
@@ -22,8 +23,12 @@ import { fetchRecipeApprovers } from "@/data/repository";
 
 interface Props {
   recipe: Recipe;
-  /** Called with the new status once the workflow has allowed it. */
-  onChange: (to: RecipeStatus) => void;
+  /**
+   * Called with the new status once the workflow has allowed it, and the note
+   * that goes with it: optional when sending for approval, required when
+   * sending back, so the cook knows what to change (0277 tells them).
+   */
+  onChange: (to: RecipeStatus, note?: string) => void;
 }
 
 export function StatusControl({ recipe, onChange }: Props) {
@@ -34,6 +39,10 @@ export function StatusControl({ recipe, onChange }: Props) {
   const role = session ? activeOrg?.role : "OWNER";
   const [expanded, setExpanded] = useState(false);
   const [kitchen, setKitchen] = useState<KitchenApprovers | undefined>(undefined);
+  const [asking, setAsking] = useState<RecipeStatus | null>(null);
+  const [note, setNote] = useState("");
+  const needsNote = (to: RecipeStatus) => to === "PENDING" || (recipe.status === "PENDING" && to === "NEW");
+  const noteRequired = (to: RecipeStatus) => recipe.status === "PENDING" && to === "NEW";
   const me = session?.user?.email ?? null;
 
   useEffect(() => {
@@ -69,7 +78,10 @@ export function StatusControl({ recipe, onChange }: Props) {
               key={to}
               variant={to === "ACTUAL" ? "default" : "outline"}
               size="sm"
-              onClick={() => onChange(to)}
+              onClick={() => {
+                if (needsNote(to)) { setAsking(asking === to ? null : to); setNote(""); }
+                else onChange(to);
+              }}
             >
               {to === "ACTUAL" && <Check className="mr-1 size-4" aria-hidden="true" />}
               {/* The action, not the destination: "Approve" is what someone
@@ -78,6 +90,38 @@ export function StatusControl({ recipe, onChange }: Props) {
             </Button>
           ))}
       </div>
+
+      {asking && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (noteRequired(asking) && !note.trim()) return;
+            onChange(asking, note.trim() || undefined);
+            setAsking(null);
+          }}
+        >
+          <Input
+            aria-label={noteRequired(asking) ? "What needs changing" : "Note for the approver"}
+            placeholder={noteRequired(asking) ? "What needs changing (required)" : "Note for the approver (optional)"}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="h-8 min-w-56 flex-1"
+            autoFocus
+          />
+          <Button size="sm" type="submit" disabled={noteRequired(asking) && !note.trim()}>
+            {actionLabel(recipe.status, asking)}
+          </Button>
+        </form>
+      )}
+
+      {session && (recipe.status === "NEW" || recipe.status === "UPDATE" || recipe.status === "PENDING") && kitchen && (
+        <p className="text-xs text-muted-foreground" data-testid="approval-route">
+          {kitchen.approverEmail
+            ? `Approved by the executive chef, ${kitchen.approverEmail}${kitchen.deputyEmail ? `, or their deputy, ${kitchen.deputyEmail}` : ""}. They are notified when it is sent.`
+            : "No executive chef is named, so any admin or owner can approve, and they are all notified. Name one under Administration."}
+        </p>
+      )}
 
       {blocked.length > 0 && (
         <div>

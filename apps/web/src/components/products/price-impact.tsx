@@ -19,7 +19,6 @@ import { TrendingUp } from "lucide-react";
 import type { Product } from "@ccos/shared";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { formatPercent } from "@/lib/format";
@@ -31,6 +30,7 @@ import { useRecipeStore } from "@/stores/recipe-store";
 import { useSubRecipeStore } from "@/stores/sub-recipe-store";
 import {
 } from "@/lib/constants";
+import { NumberInput } from "@/components/shared/number-input";
 
 const PRESETS = [-10, -5, 5, 10, 25];
 
@@ -128,10 +128,9 @@ export function PriceImpact({ product }: { product: Product }) {
           ))}
           <label className="flex items-center gap-2 text-sm">
             <span className="sr-only">Custom percentage change</span>
-            <Input
-              type="number"
+            <NumberInput
               value={percent}
-              onChange={(e) => setPercent(Number(e.target.value) || 0)}
+              onValueChange={(n) => setPercent(n)}
               className="w-20"
               aria-label="Percentage change"
             />

@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 // ---------------------------------------------------------------------------
 // Administration — accounts, access, the numbers, and who signs a hire
 // ---------------------------------------------------------------------------
@@ -145,6 +146,9 @@ function LevelPicker({
 }
 
 export function AdministrationPage() {
+  // ?tab= opens a tab directly, so the set-up steps can link to the place
+  // each one is done.
+  const tabParam = new URLSearchParams(useLocation().search).get("tab");
   const [sections, setSections] = useState<AppSection[]>([]);
   const [grid, setGrid] = useState<AccessRow[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -302,7 +306,7 @@ export function AdministrationPage() {
         </div>
       )}
 
-      <Tabs defaultValue="access">
+      <Tabs defaultValue={tabParam ?? "access"}>
         <TabsList>
           <TabsTrigger value="access">
             <ShieldCheck aria-hidden="true" /> Access

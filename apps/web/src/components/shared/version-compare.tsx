@@ -46,12 +46,12 @@ export function VersionCompare({ entity, entityId, extra }: {
   const when = (v: EntityVersion) => `v${v.versionNo} · ${v.savedAt.slice(0, 16).replace("T", " ")}${v.savedByEmail ? ` · ${v.savedByEmail}` : ""}`;
 
   return (
-    <Card data-testid="version-compare">
+    <Card data-testid="version-compare" id="versions" className="scroll-mt-20">
       <CardHeader><CardTitle className="text-base">Compare versions</CardTitle></CardHeader>
       <CardContent>
         {versions.length < 2 ? (
           <p className="text-sm text-muted-foreground">
-            {versions.length === 0 ? "No saved versions yet." : "Saved once so far; a comparison needs two versions."}
+            {versions.length === 0 ? "No saved versions yet." : "Saved once so far. Each save keeps a version; after the next one, any two can be compared here."}
           </p>
         ) : (
           <>

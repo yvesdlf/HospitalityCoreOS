@@ -111,11 +111,12 @@ export function LoginPage() {
         <div className="flex-1" />
         <div className="relative max-w-md">
           <p className="text-4xl font-semibold leading-tight tracking-tight">
-            The whole house, from pass to pillow.
+            Every cost, every service, every department: one view of the whole operation.
           </p>
           <p className="mt-4 text-base leading-relaxed text-sidebar-muted">
-            Recipes, costs, purchasing, hygiene, rooms and rota for restaurants
-            and small hotels, in one place.
+            Complete financial oversight and a live pulse on recipes,
+            purchasing, stock, hygiene, rooms and rota, for restaurants and
+            hotels.
           </p>
         </div>
       </section>

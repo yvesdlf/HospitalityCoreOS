@@ -165,7 +165,8 @@ describe("nutrition coverage", () => {
       [nline({ productId: "a" }), nline({ productId: "b" })],
       sources({ a: 0, b: 0 }),
     );
-    expect(out).toEqual({ withData: 0, total: 2, unmeasured: 0 });
+    expect({ ...out, gaps: out.gaps.map((g) => `${g.line.productId}:${g.reason}`) })
+      .toEqual({ withData: 0, total: 2, unmeasured: 0, gaps: ["a:NO_DATA", "b:NO_DATA"] });
   });
 
   it("counts partial coverage rather than rounding it to all or nothing", () => {
@@ -173,7 +174,16 @@ describe("nutrition coverage", () => {
       [nline({ productId: "a" }), nline({ productId: "b" }), nline({ productId: "c" })],
       sources({ a: 250, b: 0, c: 0 }),
     );
-    expect(out).toEqual({ withData: 1, total: 3, unmeasured: 0 });
+    expect({ ...out, gaps: out.gaps.map((g) => `${g.line.productId}:${g.reason}`) })
+      .toEqual({ withData: 1, total: 3, unmeasured: 0, gaps: ["b:NO_DATA", "c:NO_DATA"] });
+  });
+
+  it("names a line with data but no weight apart from one with no data", () => {
+    const out = nutritionCoverage(
+      [{ ...nline({ productId: "a" }), nettUnit: "ml" }, { ...nline({ productId: "b" }), nettUnit: "g" }],
+      sources({ a: 250, b: 0 }),
+    );
+    expect(out.gaps.map((g) => `${g.line.productId}:${g.reason}`)).toEqual(["a:NO_WEIGHT", "b:NO_DATA"]);
   });
 
   it("counts a row with macros but no kcal — kcal is derived from them", () => {

@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
-import { RecordDocuments } from "@/components/shared/record-documents";
+import { RecordDocuments, RecordDocumentsUnsaved } from "@/components/shared/record-documents";
 import { useCanWriteSection } from "@/stores/access-store";
 import { venue } from "@/lib/venue";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { CommentsThread } from "@/components/shared/comments-thread";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Printer, Copy, Columns2 } from "lucide-react";
+import { ArrowLeft, Save, Printer, Copy, Columns2, History } from "lucide-react";
 import { duplicateRecipe } from "@/engine/recipe-compare";
 import type { IngredientLine, RecipeStatus, Preparation, Recipe } from "@ccos/shared";
 import { EMPTY_PREPARATION } from "@ccos/shared";
@@ -72,6 +72,7 @@ import { canDeleteRecipe } from "@/engine/deletion";
 import { fetchCollections } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { Collection } from "@ccos/shared";
+import { NumberInput } from "@/components/shared/number-input";
 
 function RecipeDetailForm() {
   const { id } = useParams();
@@ -169,7 +170,7 @@ function RecipeDetailForm() {
     pricing: { ...(existing?.pricing ?? {}), menuPrice: String(menuPrice) },
   } as Partial<Recipe>;
 
-  async function handleStatusChange(to: RecipeStatus) {
+  async function handleStatusChange(to: RecipeStatus, note?: string) {
     const from = status;
     setStatus(to);
     if (!id) return;
@@ -182,7 +183,7 @@ function RecipeDetailForm() {
     // approval by the person who sent it, and the screen must not show a
     // status that was never saved.
     try {
-      await setRecipeStatus(id, to);
+      await setRecipeStatus(id, to, note);
       useRecipeStore.getState().update(id, { status: to });
       toast.success(`Status: ${statusLabel(to)}`);
     } catch (err) {
@@ -293,7 +294,15 @@ function RecipeDetailForm() {
             render={<Link to={`/recipes/compare?a=${existing.id}`} />}
           >
             <Columns2 className="mr-1 size-4" aria-hidden="true" />
-            Compare
+            Compare dishes
+          </Button>
+        )}
+        {/* yves's fix list: comparing two saved versions of this dish was
+            possible, in a card at the foot of the page nobody found. */}
+        {!isNew && existing && (
+          <Button variant="outline" nativeButton={false} render={<a href="#versions" />}>
+            <History className="mr-1 size-4" aria-hidden="true" />
+            Versions
           </Button>
         )}
         {!isNew && lines.length > 0 && (
@@ -312,8 +321,13 @@ function RecipeDetailForm() {
                   const copy = await createRecipe(
                     duplicateRecipe(existing, useRecipeStore.getState().recipes.map((r) => r.name)),
                   );
+                  // The copy is how a variation is tried without touching the
+                  // dish on the menu; the comparison is the point of making
+                  // it, so it is one click away rather than a search.
                   toast.success(`${copy.name} created`, {
-                    description: "A new draft. Change it, then compare it with the original.",
+                    description: "A new draft, so the original on the menu is untouched. Change the copy, then compare the two.",
+                    action: { label: "Compare", onClick: () => navigate(`/recipes/compare?a=${existing.id}&b=${copy.id}`) },
+                    duration: 10000,
                   });
                   navigate(`/recipes/${copy.id}`);
                 } catch (err) {
@@ -413,13 +427,12 @@ function RecipeDetailForm() {
             <div className="space-y-1">
               <Label htmlFor="yield-qty">Yield</Label>
               <div className="flex items-center gap-1.5">
-                <Input
+                <NumberInput
                   id="yield-qty"
-                  type="number"
                   min={1}
                   value={yieldQty}
-                  onChange={(e) =>
-                    setYieldQty(parseFloat(e.target.value) || 1)
+                  onValueChange={(n) =>
+                    setYieldQty(n)
                   }
                   className="w-16"
                 />
@@ -439,14 +452,13 @@ function RecipeDetailForm() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="menu-price">Menu Price (excl. tax)</Label>
-              <Input
+              <NumberInput
                 id="menu-price"
-                type="number"
                 min={0}
                 step="0.01"
-                value={menuPrice || ""}
-                onChange={(e) =>
-                  setMenuPrice(parseFloat(e.target.value) || 0)
+                value={menuPrice} blankWhenZero
+                onValueChange={(n) =>
+                  setMenuPrice(n)
                 }
               />
             </div>
@@ -462,40 +474,37 @@ function RecipeDetailForm() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="space-y-1">
               <Label htmlFor="recipe-waste">Waste %</Label>
-              <Input
+              <NumberInput
                 id="recipe-waste"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={wastePercent}
-                onChange={(e) => setWastePercent(parseFloat(e.target.value) || 0)}
+                onValueChange={(n) => setWastePercent(n)}
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="recipe-inflation">Inflation %</Label>
-              <Input
+              <NumberInput
                 id="recipe-inflation"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={inflationPercent}
-                onChange={(e) =>
-                  setInflationPercent(parseFloat(e.target.value) || 0)
+                onValueChange={(n) =>
+                  setInflationPercent(n)
                 }
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="recipe-tax">Tax &amp; service %</Label>
-              <Input
+              <NumberInput
                 id="recipe-tax"
-                type="number"
                 min={0}
                 max={100}
                 step="0.5"
                 value={taxPercent}
-                onChange={(e) => setTaxPercent(parseFloat(e.target.value) || 0)}
+                onValueChange={(n) => setTaxPercent(n)}
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
@@ -549,7 +558,7 @@ function RecipeDetailForm() {
           <AllergenReviewNotice reviews={allergenReviews} />
           {!isNew && id && <StatusHistory recipeId={id} />}
           {!isNew && id && <CommentsThread entityType="RECIPE" entityId={id} />}
-          {!isNew && id && <RecordDocuments parentType="RECIPE" parentId={id} canWrite={canWriteRecipeDocs} />}
+          {!isNew && id ? <RecordDocuments parentType="RECIPE" parentId={id} canWrite={canWriteRecipeDocs} /> : <RecordDocumentsUnsaved what="recipe" />}
           {!isNew && id && existing && (
             <VersionCompare entity="recipes" entityId={id} extra={(from, to, latest) => (
               <RestoreVersionButton from={from} to={to} latest={latest} onRestore={(v) => {

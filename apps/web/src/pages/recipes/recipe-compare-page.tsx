@@ -52,12 +52,19 @@ export function RecipeComparePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Compare dishes" description="Per portion: what changes between two dishes.">
+      <PageHeader title="Compare dishes" description="Per portion: what changes between two dishes, usually a dish and the copy made with Duplicate to try a change. For two saved versions of one dish, open it and use Versions.">
         <Button variant="outline" nativeButton={false} render={<Link to="/recipes" />}>
           <ArrowLeft className="mr-1 size-4" />
           Back
         </Button>
       </PageHeader>
+
+      {a && b && a.id === b.id && (
+        <p className="rounded-md bg-muted px-3 py-2 text-sm">
+          That is the same dish twice. To see what changed between two of its saves,{" "}
+          <Link to={`/recipes/${a.id}#versions`} className="underline underline-offset-4">open its versions</Link>.
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {(["a", "b"] as const).map((side) => (

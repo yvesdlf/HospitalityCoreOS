@@ -29,6 +29,36 @@ export async function fetchRecordDocuments(parentType: DocumentParent, parentId:
   }));
 }
 
+/**
+ * Every document the caller can see, across suppliers, products and recipes,
+ * with the name of the record it is on. The read policy already limits it to
+ * records the caller can see, so this needs no filter of its own (0262).
+ */
+export interface DocumentRegisterRow extends RecordDocument {
+  parentType: DocumentParent; parentId: string; parentName: string | null;
+}
+
+export async function fetchDocumentRegister(): Promise<DocumentRegisterRow[]> {
+  const db = requireSupabase();
+  const { data, error } = await db.from("documents").select("*").order("expires_on", { ascending: true, nullsFirst: false });
+  if (error) fail("fetchDocumentRegister", error);
+  const rows = (data ?? []) as any[];
+  const ids = (t: string) => [...new Set(rows.filter((r) => r.parent_type === t).map((r) => r.parent_id))];
+  const names = new Map<string, string>();
+  for (const [t, table] of [["SUPPLIER", "suppliers"], ["PRODUCT", "products"], ["RECIPE", "recipes"]] as const) {
+    const want = ids(t);
+    if (want.length === 0) continue;
+    const { data: named } = await db.from(table).select("id, name").in("id", want);
+    for (const n of (named ?? []) as any[]) names.set(n.id, n.name);
+  }
+  return rows.map((r) => ({
+    id: r.id, kind: r.kind, title: r.title, fileName: r.file_name, objectPath: r.object_path,
+    expiresOn: r.expires_on ?? null, uploadedByEmail: r.uploaded_by_email ?? null, uploadedAt: r.uploaded_at,
+    changedByEmail: r.changed_by_email ?? null, changedAt: r.changed_at ?? null,
+    parentType: r.parent_type, parentId: r.parent_id, parentName: names.get(r.parent_id) ?? null,
+  }));
+}
+
 export async function fileRecordDocument(input: {
   parentType: DocumentParent; parentId: string; file: File;
   kind: DocumentKind; title: string; expiresOn: string | null;

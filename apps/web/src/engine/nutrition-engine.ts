@@ -168,6 +168,24 @@ export function calculateTotalNutrition(
 }
 
 /**
+ * A line left out of the totals, and why: its ingredient has no nutrition
+ * entered, or its quantity is a volume or count with no weight to read. The
+ * panel names them (yves's fix list, 20 Dec: a count alone did not say which
+ * ingredient to go and fill in).
+ */
+export interface NutritionGap<L extends NutritionLine = NutritionLine> {
+  line: L;
+  reason: "NO_DATA" | "NO_WEIGHT";
+}
+
+export interface NutritionCoverage<L extends NutritionLine = NutritionLine> {
+  withData: number;
+  total: number;
+  unmeasured: number;
+  gaps: NutritionGap<L>[];
+}
+
+/**
  * How much of a dish the nutrition figures actually account for.
  *
  * Every one of the 1.106 imported ingredients arrived with no nutrition data,
@@ -178,11 +196,12 @@ export function calculateTotalNutrition(
  * `withData` counts lines whose source carries any nutrition at all, so a
  * caller can tell "this dish has no calories" from "nobody has entered any".
  */
-export function nutritionCoverage(
-  lines: NutritionLine[],
+export function nutritionCoverage<L extends NutritionLine>(
+  lines: L[],
   sources: NutritionSources,
-): { withData: number; total: number; unmeasured: number } {
+): NutritionCoverage<L> {
   let withData = 0;
+  const gaps: NutritionGap<L>[] = [];
   // Lines whose ingredient has nutrition but whose quantity has no weight we
   // can read (a litre, a portion). Counted apart so the panel can say which
   // of the two things is missing.
@@ -196,11 +215,13 @@ export function nutritionCoverage(
     // kcal alone is not enough: it is derived from the macros, so a row with
     // macros and an unset kcal still counts as having data.
     if (n && (n.kcal > 0 || n.fatG > 0 || n.carbsG > 0 || n.proteinG > 0)) {
-      if (nettGrams(line) === null) unmeasured++;
+      if (nettGrams(line) === null) { unmeasured++; gaps.push({ line, reason: "NO_WEIGHT" }); }
       else withData++;
+    } else {
+      gaps.push({ line, reason: "NO_DATA" });
     }
   }
-  return { withData, total: lines.length, unmeasured };
+  return { withData, total: lines.length, unmeasured, gaps };
 }
 
 /** Nutrition for one portion of a recipe. */

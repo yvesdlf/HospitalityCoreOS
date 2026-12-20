@@ -3266,3 +3266,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Venue rules on CCP breaches, missed critical checks and compliance; adjustable under Hygiene write; notices to Hygiene.
 - Test 195 (14 checks), falsified: CCP filter removed, seeding removed, write gate opened (each red).
 - Not yet run: the full suite and e2e after this commit, because the local database was emptied for yves's from-scratch sandbox. Run seed_local_demo.sh and run.sh once yves has finished testing.
+
+## 2026-12-20 Sandbox fix list (gaps/batch-26)
+- Number boxes hold what is typed (NumberInput, 29 boxes); group box no longer overlaps Nett Qty; Ref% shown as Trim %.
+- Nutrition names the ingredients it could not count: no data entered, or measured without a weight (ml, each, portion).
+- Recipe approval notices (0276/0277, test 196: 12 checks, three falsifications red); note on send and send-back; approver named on the status card; Waiting for approval strip on the recipe list.
+- Versions button on a recipe; Duplicate offers Compare with both dishes filled in.
+- /documents register; recipe page shows a documents card before first save.
+- Set-up steps on the dashboard for owners and admins; Settings and Administration open a tab from ?tab=.
+- Investigated, not changed: "House" (only "Back of house", a default location, and "Front of House", a default department, match in the sandbox); "cannot create a category" (recipe and product categories are fixed lists in code, 12 each, with no way to add one).
+- Not run: the full database suite and seeded e2e, because the local database is yves's sandbox. Test 196 was run in a rolled-back transaction against it.
