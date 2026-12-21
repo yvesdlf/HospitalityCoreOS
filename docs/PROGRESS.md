@@ -3308,3 +3308,16 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - engine/report-chart.ts has 5 unit tests. Checked in the browser on a test sheet: the four types, the PNG download (opened and read) and the remembered choice.
 - Left: scheduling any report. report_schedules allows only profit, labour and flash, and the other reports are built in the browser. Scheduling them needs each report rendered on the server.
 - The app runs React 18.3, not 19 as AGENTS.md says. A `ref` passed as a prop to a function component is dropped, which is how the PNG button first did nothing.
+
+## 2026-12-21 Outside links and who holds the keys
+- yves asked for a place in Administration for the accounting and till links, the AI provider and the licence, filled in after launch and open only to an appointed administrator. He then asked for a local AI (Ollama) with an address such as http://localhost:11434.
+- 0282:
+  - connection_administrators. An owner appoints and removes. A removal is stamped on the row and never deleted. Appointees must be current members who have passed the second step.
+  - Keyed providers are accounting (Xero, QuickBooks, Sage, other), till systems (Simphony, Lightspeed, Square, Toast, other), AI (Anthropic, OpenAI, Ollama, other) and the licence. Only an appointee reads or writes them or sets their credential.
+  - The till file import, the test feed, weather and events stay with Administration writers.
+  - An Ollama address is checked when entered (http or https, host and port), and a key is optional.
+- Screen: Administration > Connections > "Outside links". It shows who holds the keys (owner appoints, with earlier appointments listed) and four groups. A credential is written and never shown back, only "Credential saved".
+- Nothing uses these links yet. They are the place to enter them. Adapters (Xero, the AI import) come later.
+- Test 199 has 20 checks. Falsified: the read policy without appointment, no write guard, removal ignored, anyone appointing, and the guard firing before the venue is filled in. Each went red. Test 153's refusal text was updated.
+- Found in the browser, not by the first test: the guard trigger sorted before set_org_id, so an appointed administrator adding a link from the app (which sends no venue) was refused. The test had named the venue explicitly. The trigger was renamed to sort after set_org_id, and a test now inserts without a venue.
+- Browser, with a throwaway owner (deleted after): appointed self, added a Xero link with a key (saved, never shown in the page) and an Ollama link at http://localhost:11434.

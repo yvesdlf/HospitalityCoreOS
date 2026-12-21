@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 import { CrashList } from "@/components/admin/crash-list";
 import { WebhooksPanel } from "@/components/admin/webhooks-panel";
+import { OutsideLinks } from "@/components/admin/outside-links";
 import { IntegrationsPanel } from "@/components/admin/integrations-panel";
 import { askChangeReason } from "@/lib/change-reason";
 
@@ -854,7 +855,8 @@ export function AdministrationPage() {
         )}
 
         {canAdminister && (
-          <TabsContent value="connections" className="pt-4">
+          <TabsContent value="connections" className="space-y-6 pt-4">
+            <OutsideLinks />
             <IntegrationsPanel />
           </TabsContent>
         )}
