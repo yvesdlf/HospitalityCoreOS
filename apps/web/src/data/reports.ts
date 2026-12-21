@@ -1308,3 +1308,23 @@ export async function fetchPostingCalendar(from: string, to: string): Promise<Po
     status: (r.status ?? "MISSING") as PostingStatus,
   }));
 }
+
+// ── HSK-005: rooms per attendant hour (0286) ───────────────────────────────
+export interface AttendantProductivityRow {
+  employeeId: string; name: string; days: number;
+  roomsFinished: number; roomsRejected: number;
+  minutesRostered: number; minutesWorked: number;
+  /** null when the attendant had rooms but no rostered time: no rate, not 0. */
+  roomsPerHour: number | null;
+}
+
+export async function fetchAttendantProductivity(from: string, to: string): Promise<AttendantProductivityRow[]> {
+  const { data, error } = await requireSupabase().rpc("housekeeping_productivity", { p_from: from, p_to: to });
+  if (error) fail("fetchAttendantProductivity", error);
+  return (data ?? []).map((r: any) => ({
+    employeeId: r.employee_id, name: r.name, days: Number(r.days ?? 0),
+    roomsFinished: Number(r.rooms_finished ?? 0), roomsRejected: Number(r.rooms_rejected ?? 0),
+    minutesRostered: Number(r.minutes_rostered ?? 0), minutesWorked: Number(r.minutes_worked ?? 0),
+    roomsPerHour: r.rooms_per_hour == null ? null : Number(r.rooms_per_hour),
+  }));
+}

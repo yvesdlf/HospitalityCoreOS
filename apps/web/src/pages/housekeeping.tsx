@@ -48,6 +48,7 @@ import {
   type LostPropertyRow, type ReplenishmentRow,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { filterRooms, choices, NO_FILTER, NONE, type RoomFilter } from "@/engine/room-board-filter";
 import {
   proposeSheets, summariseBoard, cleanVariance,
   type RoomLike, type AttendantLike,
@@ -76,6 +77,12 @@ function ageOf(iso: string | null, now: number): string {
 
 export function HousekeepingPage() {
   const [board, setBoard] = useState<BoardRow[]>([]);
+  // HSK-002: filters on the board, kept for the session.
+  const [filter, setFilter] = useState<RoomFilter>(() => {
+    try { return { ...NO_FILTER, ...JSON.parse(sessionStorage.getItem("hcos.hk-filter") ?? "{}") }; } catch { return NO_FILTER; }
+  });
+  useEffect(() => { try { sessionStorage.setItem("hcos.hk-filter", JSON.stringify(filter)); } catch { /* private mode */ } }, [filter]);
+  const shown = useMemo(() => filterRooms(board, filter), [board, filter]);
   const [types, setTypes] = useState<RoomTypeRow[]>([]);
   const [workload, setWorkload] = useState<WorkloadRow[]>([]);
   const [lost, setLost] = useState<LostPropertyRow[]>([]);
@@ -246,6 +253,30 @@ export function HousekeepingPage() {
               sheets be balanced on minutes rather than on room count.
             </EmptyState>
           ) : (
+            <>
+            <div className="mb-3 flex flex-wrap items-end gap-2" role="search" aria-label="Filter rooms">
+              <Input aria-label="Find a room" placeholder="Room…" className="h-8 w-28"
+                value={filter.search} onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
+              {([
+                ["floor", "Floor", (v: string) => v === NONE ? "no floor" : `floor ${v}`],
+                ["state", "State", (v: string) => STATE_LABEL[v] ?? v.toLowerCase()],
+                ["occupancy", "Occupancy", (v: string) => v.toLowerCase()],
+                ["attendant", "Attendant", (v: string) => v === NONE ? "unassigned" : v],
+              ] as const).map(([key, label, show]) => (
+                <select key={key} aria-label={`Filter by ${label.toLowerCase()}`}
+                  className="h-8 rounded-md border bg-background px-2 text-sm"
+                  value={filter[key]} onChange={(e) => setFilter((f) => ({ ...f, [key]: e.target.value }))}>
+                  <option value="">{label}: all</option>
+                  {choices(board, key).map((c) => <option key={c.value} value={c.value}>{show(c.value)} ({c.count})</option>)}
+                </select>
+              ))}
+              {JSON.stringify(filter) !== JSON.stringify(NO_FILTER) && (
+                <Button variant="ghost" size="sm" onClick={() => setFilter(NO_FILTER)}>
+                  Show all {board.length}
+                </Button>
+              )}
+              <span className="text-xs text-muted-foreground" aria-live="polite">{shown.length} of {board.length} rooms</span>
+            </div>
             <div className="overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
@@ -259,7 +290,7 @@ export function HousekeepingPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {board.map((r) => {
+                  {shown.map((r) => {
                     const v = cleanVariance(r.standardMinutes ?? 0, r.actualMinutes);
                     return (
                       <TableRow key={r.roomId}>
@@ -347,6 +378,7 @@ export function HousekeepingPage() {
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
         </TabsContent>
 

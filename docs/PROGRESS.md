@@ -3411,3 +3411,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The trigger names are unchanged.
 - Falsified both ways: the guard without the exception turns 6 checks red; the exception for anyone turns "cannot write themselves a certificate" red.
 - Tests 25, 66, 29, 190, 192 and 02 still pass.
+
+## 2026-12-21 Housekeeping on the venue's day, rooms per attendant hour, board filters (HSK-005, HSK-002 part)
+- HSK-005 Productivity KPI: done
+- Defect fixed (0286): housekeeping_workload and unit_overview turned a shift's start into a UTC date, then compared it with current_date, which has been the venue's date since 0082. In Bali a 06:00 shift starts at 22:00 UTC the day before, so a morning attendant showed 0 minutes rostered, auto-assignment had nobody to give rooms to, and the overview's "shifts today" missed every shift before 08:00. Both views now read the shift's day in the venue's time zone.
+- **Gap, not fixed here:** the same explicit `AT TIME ZONE 'UTC'` date cast is in about twenty more views and functions. Views: labour_cost_daily, payroll_hours_daily, cost_of_goods_daily, production_usage_actual and _theoretical, prep_label, prep_shelf_life. Functions: enforce_housekeeping_assignment, enforce_shift_rules, pour_variance, post_sales_consumption, the *_report functions, import_pos_item_sales, timesheet_week_approved, timesheet_approval_rules. Some compare instants, where UTC is harmless. Others put a night's labour or takings on the wrong day for a venue east of UTC. Pay is among them, so each needs its own look and its own test rather than a sweep.
+- housekeeping_productivity(from, to): rooms finished per rostered hour, per attendant.
+  - Hours are the published rota, less breaks, counted only on days the attendant had housekeeping work.
+  - Rooms with nothing on the rota give no rate, not zero or infinity.
+  - Invoker rights.
+- Reports > Housekeeping shows it per attendant. The venue figure is total rooms over total hours, not an average of rates, which would weight a part-timer's single room like a full-timer's week (engine/housekeeping-productivity.ts, 3 tests).
+- Test 202 has 5 checks. Putting back the UTC view turns "a 06:00 shift in Bali counts for today" red (0 instead of 480). Tests 03, 21 and 12 still pass.
+- HSK-002, in part: the room board has filters by floor, state, occupancy, attendant and room number, each choice with its count, kept for the session (engine/room-board-filter.ts, 2 tests). Not seen in a browser: the sample mode has no rooms and the sandbox has none. Offline is still to do, so HSK-002 stays open.
