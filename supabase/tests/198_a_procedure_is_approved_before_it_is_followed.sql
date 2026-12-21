@@ -88,10 +88,63 @@ select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 insert into sop_versions (id, sop_id, body) values ('e0000000-0000-4000-8000-000000198013', 'e0000000-0000-4000-8000-000000198001', 'Draft three, by the chef.');
 select submit_sop_version('e0000000-0000-4000-8000-000000198013');
 select t.expect_refused($$select decide_sop_version('e0000000-0000-4000-8000-000000198013', true)$$,
-  'the executive chef cannot approve their own version', 'wrote this version');
+  'the executive chef cannot approve their own version', 'wrote, last edited or sent');
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
 select t.expect_refused($$insert into sop_acknowledgements (version_id) values ('e0000000-0000-4000-8000-000000198013')$$,
   'a version not yet approved cannot be acknowledged', 'row-level security');
+
+select '── issuing to staff: People write, an approved version, once ────';
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select set_section_access('a0000000-0000-0000-0000-000000000004', 'PEOPLE', 'READ', null::uuid, 'T198 the cook reads People only');
+select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
+select t.expect_refused($$select issue_sop_to_staff('e0000000-0000-4000-8000-000000198012')$$,
+  'the cook cannot issue to staff without People write', 'edit access to People');
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select t.expect_refused($$select issue_sop_to_staff('e0000000-0000-4000-8000-000000198013')$$,
+  'a version waiting for approval is not issued', 'only the approved version');
+select t.expect_ok($$select issue_sop_to_staff('e0000000-0000-4000-8000-000000198012')$$, 'the chef issues version 2');
+reset role;
+select t.expect_value($$select (select count(*) from staff_document_recipients r join sop_versions v on v.staff_document_id = r.document_id
+    where v.id = 'e0000000-0000-4000-8000-000000198012')
+  = (select count(*) from employees e where e.org_id = (select org_id from sops where code = 'T198-COOL') and e.employment_status::text in ('PROBATION','ACTIVE','NOTICE'))
+  and (select count(*) from staff_document_recipients r join sop_versions v on v.staff_document_id = r.document_id
+    where v.id = 'e0000000-0000-4000-8000-000000198012') > 0$$,
+  'every current employee is a recipient', 'true');
+select t.expect_value($$select d.kind || ':' || d.requires_acknowledgement || ':' || d.title from staff_documents d join sop_versions v on v.staff_document_id = d.id
+    where v.id = 'e0000000-0000-4000-8000-000000198012'$$,
+  'as a policy to acknowledge, named by code and version', 'POLICY:true:T198-COOL v2: Cooling cooked rice');
+set local role authenticated;
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select t.expect_value($$select (issue_sop_to_staff('e0000000-0000-4000-8000-000000198012')
+    = (select staff_document_id from sop_versions where id = 'e0000000-0000-4000-8000-000000198012'))::text$$,
+  'issuing again returns the same document', 'true');
+
+select '── whoever edited or sent a version does not approve it ────────';
+-- A housekeeping procedure: approved by an admin. The owner sends the cook's
+-- draft back, rewrites it, and the cook sends the rewrite.
+select set_section_access('a0000000-0000-0000-0000-000000000004', 'HOUSEKEEPING', 'WRITE', null::uuid, 'T198 the cook writes housekeeping');
+select set_section_access('a0000000-0000-0000-0000-000000000004', 'HYGIENE', 'NONE', null::uuid, 'T198 the cook loses Hygiene');
+select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
+insert into sops (id, org_id, section_code, code, title)
+values ('e0000000-0000-4000-8000-000000198002', :'demo', 'HOUSEKEEPING', 'T198-BED', 'Stripping a bed');
+insert into sop_versions (id, sop_id, body) values ('e0000000-0000-4000-8000-000000198021', 'e0000000-0000-4000-8000-000000198002', 'Linen to the cage.');
+select submit_sop_version('e0000000-0000-4000-8000-000000198021');
+select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
+select decide_sop_version('e0000000-0000-4000-8000-000000198021', false, 'Gloves first');
+select t.expect_rows($$update sop_versions set body = 'Gloves on. Linen to the cage.' where id = 'e0000000-0000-4000-8000-000000198021'$$,
+  'the owner rewrites the draft', 1);
+select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
+select submit_sop_version('e0000000-0000-4000-8000-000000198021');
+select t.expect_value($$select count(*)::text from notifications where kind = 'SOP_DECIDED' and entity_id = 'e0000000-0000-4000-8000-000000198002'$$,
+  'the cook, with no Hygiene, still sees the answer addressed to them', '1');
+select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
+select t.expect_refused($$select decide_sop_version('e0000000-0000-4000-8000-000000198021', true)$$,
+  'the owner cannot approve text they last edited', 'last edited');
+select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
+select set_section_access('a0000000-0000-0000-0000-000000000004', 'PEOPLE', 'WRITE', null::uuid, 'T198 the cook now writes People');
+select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
+select t.expect_refused($$select issue_sop_to_staff('e0000000-0000-4000-8000-000000198012')$$,
+  'People write alone does not issue a procedure from a section one cannot read', 'not here');
 
 select '── a section that cannot be read cannot see the procedure ──────';
 select t.act_as('a0000000-0000-0000-0000-000000000003', 'nobody@test.local');

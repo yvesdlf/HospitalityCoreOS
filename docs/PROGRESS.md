@@ -3293,3 +3293,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Test 198: 22 checks. Three falsifications went red: dropping the approver check, letting the writer approve, and unfreezing approved versions.
 - Checked in the browser with a throwaway owner, then deleted: drafted, sent, and the writer's own Approve was refused.
 - Not run: the full DB suite and seeded e2e (yves's sandbox).
+- DOC-003 is on gaps/batch-27 (PR 111). The follow-ups below are on gaps/batch-28.
+- 0281, found reviewing 0280 before going on:
+  - Segregation of duties had a hole. An executive chef could send a cook's draft back, rewrite it, send it and approve it, while the record still named the cook as the writer. Now nobody who wrote, last edited or sent a version can approve it, and the last editor and the sender are recorded.
+  - Issuing to staff now also needs read on the procedure's own section.
+  - The SOP notices mapped to Hygiene, so an author without Hygiene access never saw them. Notices addressed to a person are now readable by that person.
+  - Test 198 now has 32 checks. Each of the three fixes was falsified and went red.

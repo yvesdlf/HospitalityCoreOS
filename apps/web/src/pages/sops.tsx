@@ -160,7 +160,10 @@ function SopCard({ sop, onChange }: { sop: Sop; onChange: () => void }) {
 
 function OpenVersion({ version, onChange }: { version: SopVersion; onChange: () => void }) {
   const myEmail = useAuthStore((s) => s.session?.user?.email ?? null);
-  const mine = !!myEmail && version.authorEmail?.toLowerCase() === myEmail.toLowerCase();
+  // The database refuses whoever wrote, last edited or sent it (0281); the
+  // screen says so rather than offering a button that will fail.
+  const mine = !!myEmail && [version.authorEmail, version.lastEditedByEmail, version.submittedByEmail]
+    .some((e) => e?.toLowerCase() === myEmail.toLowerCase());
   const [body, setBody] = useState(version.body);
   const [note, setNote] = useState("");
   const draft = version.status === "DRAFT";
@@ -170,7 +173,7 @@ function OpenVersion({ version, onChange }: { version: SopVersion; onChange: () 
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">Version {version.versionNo}</span>
         <StatusChip tone={STATUS[version.status].tone}>{STATUS[version.status].label}</StatusChip>
-        <span className="text-xs text-muted-foreground">by {version.authorEmail ?? "unknown"}</span>
+        <span className="text-xs text-muted-foreground">by {version.authorEmail ?? "unknown"}{version.lastEditedByEmail && version.lastEditedByEmail !== version.authorEmail ? `, last edited by ${version.lastEditedByEmail}` : ""}</span>
       </div>
       {draft && version.decisionNote && (
         <p className="rounded-md bg-status-warning-soft px-2 py-1 text-xs">Sent back by {version.decidedByEmail}: {version.decisionNote}</p>
@@ -188,7 +191,7 @@ function OpenVersion({ version, onChange }: { version: SopVersion; onChange: () 
         <>
           <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3">{version.body}</p>
           <p className="text-xs text-muted-foreground">Sent {day(version.submittedAt)}. The executive chef or deputy approves kitchen procedures; an admin approves the rest. Never the writer.</p>
-          {mine ? <p className="text-xs text-muted-foreground">You wrote this version, so someone else approves it.</p> : <div className="flex flex-wrap items-center gap-2">
+          {mine ? <p className="text-xs text-muted-foreground">You wrote, edited or sent this version, so someone else approves it.</p> : <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => act(decideSopVersion(version.id, true), "Approved")}>Approve</Button>
             <Input aria-label="What needs changing" placeholder="What needs changing" value={note} onChange={(e) => setNote(e.target.value)} className="h-8 max-w-xs" />
             <Button size="sm" variant="outline" disabled={!note.trim()} onClick={() => act(decideSopVersion(version.id, false, note), "Sent back")}>Send back</Button>
