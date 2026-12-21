@@ -3394,3 +3394,20 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - The prompt no longer names the product, since the name is not settled (BRD on hold). Bold (**x**) renders instead of printing asterisks.
 - An own-key OpenAI-compatible link to a local Ollama (port 11434 or localhost) is also told not to think, the same fix as AI-003.
 - Checked on the local qwen3.5 4B with the sample catalogue, on a recipe page. Asked for the allergens, food cost and where to check stock, it answered "Milk", "27.8 %" and a working Inventory link. Before the currency was added, it had invented "€".
+
+## 2026-12-21 Training and certificates checked, and a pass that was refused (PPL-008)
+- PPL-008 Training and certificates: done
+- Most of this had been built under other tickets:
+  - courses with training material (0034, the staff comms tab);
+  - multiple-choice and written quizzes marked against the course's own pass mark (0034, 0035, 0083);
+  - a certificate issued on completion with the course's expiry (0034), chased at 90, 30 and 7 days (0269);
+  - exams sat in the staff portal.
+- What was missing was a test of the issue itself. Test 201 is it, with 14 checks, and it found a defect on its first run:
+  - A venue member who is also an employee without People edit access, such as a sous chef, passed their own exam and was refused: "you do not have edit access to People". The completion update hit the section guard, and the whole attempt rolled back. The screen reported an error, and the rota kept refusing someone who had passed.
+  - Portal-only staff were unaffected, because the guard waves non-members through.
+- 0285 fixes it narrowly:
+  - mark_quiz_attempt sets the transaction-local hcos.own_exam_pass to the employee, only on their own verified pass, and clears it afterwards.
+  - The People guard on training_assignments (UPDATE) and employee_certifications (INSERT) skips only rows for that employee while the setting is on.
+  - The trigger names are unchanged.
+- Falsified both ways: the guard without the exception turns 6 checks red; the exception for anyone turns "cannot write themselves a certificate" red.
+- Tests 25, 66, 29, 190, 192 and 02 still pass.
