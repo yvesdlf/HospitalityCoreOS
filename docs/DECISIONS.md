@@ -445,3 +445,11 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - A passkey counts only if it was added from a session that had just used the code (trust_passkey). Supabase Auth lets a password-only session register a passkey, and without this a stolen password could add one and skip the code for good. If any of a person's passkeys was not added that way, none of them count until it is removed.
 - Known limit: Supabase asks for user verification as "preferred". Phones and laptops always check the face, finger or PIN. A bare security key may only be touched.
 - Passkeys are a Supabase beta (experimental flag, supabase-js 2.105 or later). Hosted set-up: Authentication > Passkeys on, with the relying party set to the app's domain. Set it once, because changing it invalidates every passkey.
+
+## 2026-12-21 Procedures (DOC-003), decided on yves's behalf
+- Data model: sops, sop_versions and sop_acknowledgements, under the 2026-12-18 sign-off of "everything marked needed".
+- Read follows the owning section, and write follows section write. Approval goes to the executive chef or deputy for Recipes, Hygiene, Production, Inventory, Menu and Traceability, and to an admin or owner otherwise. The writer of a version never approves it (AGENTS §5).
+- Edits after approval are a new version, which matches the standing rule that everything can be changed with sign-off and a timestamp.
+- Staff without a login acknowledge through the staff portal. An approved critical procedure is issued as a POLICY staff document to every probation, active and notice employee. Issuing is a People act.
+- Rich text and photos in procedures are left for later. Plain text first.
+- Offline caching (DOC-004) is left for the iOS shell.

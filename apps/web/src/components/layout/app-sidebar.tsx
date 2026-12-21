@@ -35,6 +35,7 @@ import {
   BookOpenText,
   ScanSearch,
   FileText,
+  BookCheck,
 } from "lucide-react";
 import { Sidebar, SidebarRail } from "@/components/ui/sidebar";
 import { HcosMark } from "@/components/brand/hcos-mark";
@@ -131,6 +132,7 @@ const navGroups: NavGroup[] = [
       { title: "Verifier", to: "/verifier", icon: ScanSearch },
       { title: "Maintenance", to: "/maintenance", icon: Wrench },
       { title: "Housekeeping", to: "/housekeeping", icon: BedDouble },
+      { title: "Procedures", to: "/procedures", icon: BookCheck },
     ],
   },
   {

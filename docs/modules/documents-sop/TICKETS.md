@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `DOC-002 Access control by entity: done`
 
-## [ ] DOC-003 SOP library
-- Priority: P3 | Size: L | Status: not started
+## [x] DOC-003 SOP library
+- Priority: P3 | Size: L | Status: done (0280, /procedures)
 - Depends on: identity-rbac
 - Acceptance: Versions, approval, acknowledgements
 - Tests: unit tests; RLS tests if a table is touched

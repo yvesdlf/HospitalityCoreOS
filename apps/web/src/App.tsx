@@ -26,6 +26,7 @@ import { ChallengeScreen, PasskeyOfferScreen, RequiredEnrolmentScreen, passkeyOf
 import { OfflineAllergensPage } from "@/pages/allergens/offline-allergens-page";
 const AllergenMatrixPage = lazy(() => import("@/pages/allergen-matrix").then((x) => ({ default: x.AllergenMatrixPage })));
 const SupplierProfilePage = lazy(() => import("@/pages/supplier-profile-page").then((x) => ({ default: x.SupplierProfilePage })));
+const SopsPage = lazy(() => import("@/pages/sops").then((x) => ({ default: x.SopsPage })));
 const DocumentsPage = lazy(() => import("@/pages/documents").then((x) => ({ default: x.DocumentsPage })));
 const SuppliersPage = lazy(() => import("@/pages/suppliers").then((x) => ({ default: x.SuppliersPage })));
 const IncidentsPage = lazy(() => import("@/pages/incidents").then((x) => ({ default: x.IncidentsPage })));
@@ -241,6 +242,7 @@ export function App() {
         <Route path="/incidents" element={<IncidentsPage />} />
         <Route path="/duplicates" element={<DuplicatesPage />} />
         <Route path="/documents" element={<DocumentsPage />} />
+        <Route path="/procedures" element={<SopsPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/suppliers/:id" element={<SupplierProfilePage />} />
         <Route path="/allergen-matrix" element={<AllergenMatrixPage />} />
