@@ -3451,10 +3451,23 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - **production_usage_actual and _theoretical, pour_variance, and the requests, production, maintenance, housekeeping and HR-case reports:** the day each thing is counted under, and the period filter.
 - import_pos_item_sales keeps its UTC check, since a day's tolerance already covers every venue's tomorrow.
 - Test 205 has 3 checks; the UTC bodies turn all three red. The affected suites still pass: 08, 141, 146, 22, 23, 34, 43, 52, 54, 69 to 73, 03, 05, 12, 142, 172, 189, 30, 86, 87. Test 30 only errors in my single-transaction runner, which merges its two transactions; run.sh runs files whole.
-- With 0286 to 0289, no view or function in public still turns an instant into a day in UTC, except import_pos_item_sales and the "produced at … UTC" stamp on emailed reports, which says UTC.
+- After 0286 to 0289, no view or function in public spells out `at time zone 'UTC'` to make a day, apart from import_pos_item_sales and the "produced at … UTC" stamp. That sweep only looked for the literal text, so 0290 (below) picks up what it missed.
+- **Not proved by a watched-red test:** pour_variance, production_usage_*, post_sales_consumption's stamp, and the requests, production, maintenance and HR-case reports. They are the same one-line change as the proved ones, and their existing suites pass.
 - The same mistake in the app: four screens took "today" from `toISOString()`, which is UTC. They now use venueToday(), the venue's date (lib/today.ts):
   - the till import's default business date, which before 08:00 in Bali defaulted to yesterday;
   - the sales forecast's today;
   - which public holidays count as past;
   - a new menu's active-from date.
   Date arithmetic on already-chosen dates (rota weeks, report ranges) was left alone.
+
+## 2026-12-21 Today is the venue's today: date columns and the housekeeping report (0290)
+- **housekeeping_report:** 0289 left it as `current_date - <venue's date>`, which mixes two clocks. current_date is the session's date, and the scheduler runs in UTC, so before 08:00 in Bali a room changed that morning read -1 days. Both sides now use the venue's today. (Found on review of 0289.)
+- **Fifteen date columns defaulted to current_date:** received_on on lots, receipts and invoices; opened_on; found_on; read_on; valid_from; and others. A default cannot see the row's venue, so east of UTC a 07:00 delivery was dated yesterday, and a lot's received date drives first-in-first-out.
+  - The defaults are replaced by one trigger, fill_venue_day, named a0_ so it fires before the triggers that read the date. It fills a blank date with venue_today(org). A date that was given is kept.
+- Test 206 has 6 checks:
+  - leave on the venue's day (the enforce_shift_rules change in 0289, now proved);
+  - a blank date is the venue's today, in whichever zone differs from UTC's date when the suite runs;
+  - no column defaults to current_date.
+  The 0289 rota body and the old default turn four checks red.
+- **Still open (counted, not fixed):** about 27 functions and 25 views use `current_date` for "today". For a venue far from UTC that is the wrong day for part of each day, for example overdue badges and "due this week". Each needs its venue in scope, so they are left for a careful pass rather than a regex. Expression indexes were checked: none uses a time-zone expression.
+- 38 suites on the fifteen tables pass. Six suites (102, 106, 148, 149, 62 and 30) fail in my single-transaction runner whether or not 0290 is applied. They depend on run.sh running each file on its own; CI runs them on an empty database.
