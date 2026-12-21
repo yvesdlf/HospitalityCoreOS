@@ -3471,3 +3471,21 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   The 0289 rota body and the old default turn four checks red.
 - **Still open (counted, not fixed):** about 27 functions and 25 views use `current_date` for "today". For a venue far from UTC that is the wrong day for part of each day, for example overdue badges and "due this week". Each needs its venue in scope, so they are left for a careful pass rather than a regex. Expression indexes were checked: none uses a time-zone expression.
 - 38 suites on the fifteen tables pass. Six suites (102, 106, 148, 149, 62 and 30) fail in my single-transaction runner whether or not 0290 is applied. They depend on run.sh running each file on its own; CI runs them on an empty database.
+
+## 2026-12-21 INS-009 BI API: done (0291)
+- **What it is:** Power BI and Tableau read takings (SALES) and cost of goods (COST_OF_GOODS) through `GET /functions/v1/bi-feed/<sales|cost-of-goods>?from=&to=[&format=csv]` with `Authorization: Bearer <key>`.
+  - Both tools send a Bearer header (checked 2026-12-21). Power BI needs a fixed base address with RelativePath for scheduled refresh, which this layout gives. Tableau's route is its REST API Connector, because WDC 3.0 is deprecated.
+  - A key in the address is refused, not ignored.
+- **Keys:** only the appointed connection administrator (0282) makes and revokes them, under Administration > Connections.
+  - Only the SHA-256 is stored; the secret is shown once.
+  - Each key is scoped to datasets and has an expiry. A revocation needs a reason and is stamped.
+  - The hash column is not granted to anyone.
+- **No pay-derived data, decided on yves's behalf:** labour cost and profit per unit read the PAY section, and 0169 makes every pay read traceable to a person. A key belongs to nobody, so the scope check refuses LABOUR.
+- **bi_read** (definer, granted to anon, so the edge function holds only the anon key) filters by the key's own venue and never by a venue the caller names.
+  - It returns a refusal as a value, so the call ledger keeps refused calls.
+  - Caps: 366 days and 50,000 rows per call, with a truncated flag (in a header for CSV).
+- **bi_calls** is append-only but leaves with its venue. ai_usage blocks that cascade, the gap noted earlier; this ledger does not.
+- **Proved:** test 207 has 17 checks. Removing the venue filter, the revoked check, the expiry check or the cascade exception each turns its check red. 7 unit tests cover request parsing, status codes and CSV.
+  - CSV quoting stops a leading = + - @ from running as a formula; a negative number is left alone.
+- **Live:** a key made on the screen by a throwaway appointed administrator read its venue's takings as CSV (200, row count in a header). A wrong key gave 401, an out-of-scope dataset 403, and a key in the address 400. The probe venue and user were deleted afterwards.
+- `supabase/config.toml` sets `verify_jwt = false` for bi-feed only. The function has to be loaded with `supabase stop && supabase start`.

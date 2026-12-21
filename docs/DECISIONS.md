@@ -476,3 +476,7 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
   - The labour law the rota enforces (2003/88/EC) is about the venue's working day.
 - A venue with no zone set reads as UTC, which is what everything did before.
 - Payroll runs already built are not rebuilt. A venue east or west of UTC may see a different daily overtime figure on its next run, and that new figure is the correct one.
+
+## 2026-12-21 Reporting-tool keys read no pay (decided on yves's behalf)
+- Power BI and Tableau keys can read takings and cost of goods only. Labour cost and profit per unit come from pay, and every pay read has to be traceable to a person (0169). A key is nobody, so it reads no pay.
+- If an owner wants labour in Power BI, that needs a scope of its own and a person named as accountable for its reads. It is a later decision for the owner, not a default.

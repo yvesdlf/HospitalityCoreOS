@@ -74,3 +74,8 @@ verify_enabled = true
 # enabled = true
 # client_id = "<Services ID>"
 # secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
+
+# A reporting tool (Power BI, Tableau) has no session; bi-feed checks its key
+# itself, through bi_read (0291).
+[functions.bi-feed]
+verify_jwt = false
