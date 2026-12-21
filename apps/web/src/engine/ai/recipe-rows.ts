@@ -88,6 +88,15 @@ export function extractionConcerns(recipe: ParsedRecipe): string[] {
     concerns.push(`No unit was given for ${l.ingredient}.`);
   }
 
+  // AI-003: the lines the reading itself was unsure of, worst first.
+  for (const level of ["low", "medium"] as const) {
+    const unsure = recipe.lines.filter((l) => l.confidence === level);
+    if (unsure.length) {
+      concerns.push(`${level === "low" ? "Not sure at all" : "Fairly sure, check"}: ${unsure.map((l) =>
+        `${l.ingredient}${l.quantity !== null ? ` (${l.quantity}${l.unit ? ` ${l.unit}` : ""})` : ""}`).join(", ")}.`);
+    }
+  }
+
   if (recipe.lines.length === 0) {
     concerns.push("No ingredients were found in this text at all.");
   }

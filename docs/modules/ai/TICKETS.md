@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AI-002 Provider abstraction: done`
 
-## [ ] AI-003 Photo and PDF import
-- Priority: P2 | Size: L | Status: not started
+## [x] AI-003 Photo and PDF import
+- Priority: P2 | Size: L | Status: done (photo, or PDF: its own text first, page pictures only for a scan, capped at 4; a confidence per line from the model, listed worst first on the review; the same preview as a spreadsheet)
 - Depends on: recipes, products, identity-rbac
 - Acceptance: Confidence per field; review screen
 - Tests: unit tests; RLS tests if a table is touched

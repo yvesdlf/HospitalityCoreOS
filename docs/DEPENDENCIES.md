@@ -23,6 +23,7 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 | @fontsource-variable/inter | apps/web | OFL-1.1 |
 | @playwright/test | apps/web (dev) | Apache-2.0 |
 | @supabase/supabase-js | apps/web | MIT |
+| pdfjs-dist | apps/web (loaded only when a PDF recipe is read) | Apache-2.0 |
 | @tailwindcss/vite | apps/web (dev) | MIT |
 | @types/react | apps/web (dev) | MIT |
 | @types/react-dom | apps/web (dev) | MIT |

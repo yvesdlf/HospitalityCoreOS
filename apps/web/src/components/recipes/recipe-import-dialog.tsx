@@ -42,6 +42,7 @@ import { parsedRecipeToRows, extractionConcerns } from "@/engine/ai/recipe-rows"
 import { useAiStore, platformCall, venueCall } from "@/stores/ai-store";
 import { recipeFromMarkup, pageText } from "@/engine/recipe-from-page";
 import { fetchPage } from "@/data/fetch-page";
+import { photoForReading, pdfForReading } from "@/lib/recipe-source";
 import type { ParsedRecipe } from "@/engine/ai/tasks";
 import { Input } from "@/components/ui/input";
 import {
@@ -100,6 +101,57 @@ export function RecipeImportDialog() {
   }
 
   const [pageUrl, setPageUrl] = useState("");
+  const scanInput = useRef<HTMLInputElement>(null);
+
+  function aiConfig(task: string) {
+    return {
+      providerId: ai.providerId, apiKey: ai.apiKey, model: ai.model, baseUrl: ai.baseUrl, keySource: ai.keySource,
+      platform: platformCall(task), venue: venueCall(task),
+    };
+  }
+
+  /*
+   * AI-003: a photo, or a PDF. A PDF with its own text is read as text; a
+   * scan goes as page pictures, and only then does the model have to see.
+   */
+  async function readScan(file: File) {
+    setReading(true);
+    try {
+      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+      let request; let how: string; const extra: string[] = [];
+      if (isPdf) {
+        const pdf = await pdfForReading(file);
+        if (pdf.kind === "text") {
+          request = recipeParseRequest(`Recipe from the PDF ${file.name}:\n\n${pdf.text}`);
+          how = "Read by the AI from the PDF's own text. Check every line; the model's own sureness can be wrong.";
+          if (pdf.truncated) extra.push("The PDF was long; only its first part was read.");
+        } else {
+          request = recipeParseRequest("", pdf.images);
+          how = `The PDF is a scan; ${pdf.images.length} page picture${pdf.images.length === 1 ? " was" : "s were"} read by the AI.`;
+          if (pdf.skipped) extra.push(`${pdf.skipped} later page${pdf.skipped === 1 ? " was" : "s were"} not read. Split the PDF to read them.`);
+        }
+      } else if (file.type.startsWith("image/")) {
+        request = recipeParseRequest("", [await photoForReading(file)]);
+        how = "Read from a photo by the AI. Check every line against the original; the model's own sureness can be wrong.";
+      } else {
+        toast.error("That is not a photo or a PDF", { description: "Nothing has been created." });
+        return;
+      }
+      const answer = await runAi(request, aiConfig("recipe-import-scan"));
+      const parsed = parseRecipeResponse(answer.text);
+      if (!parsed) {
+        toast.error("No recipe could be read from that", {
+          description: "The model found no recipe in it, or the link in use cannot read pictures. Nothing has been created.",
+        });
+        return;
+      }
+      preview({ ...parsed, notes: [how, ...extra, ...parsed.notes] }, `Read from ${file.name} — ${parsed.name}`);
+    } catch (err) {
+      toast.error("Could not read that file", { description: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setReading(false);
+    }
+  }
 
   function preview(parsed: ParsedRecipe, label: string) {
     // Through the same door as a spreadsheet.
@@ -119,10 +171,7 @@ export function RecipeImportDialog() {
       const page = await fetchPage(pageUrl.trim());
       const fromMarkup = recipeFromMarkup(page.html);
       if (fromMarkup) { preview(fromMarkup, `Read from ${page.url} — ${fromMarkup.name}`); return; }
-      const answer = await runAi(recipeParseRequest(`Recipe page ${page.url}:\n\n${pageText(page.html)}`), {
-        providerId: ai.providerId, apiKey: ai.apiKey, model: ai.model, baseUrl: ai.baseUrl, keySource: ai.keySource,
-        platform: platformCall("recipe-import-url"), venue: venueCall("recipe-import-url"),
-      });
+      const answer = await runAi(recipeParseRequest(`Recipe page ${page.url}:\n\n${pageText(page.html)}`), aiConfig("recipe-import-url"));
       const parsed = parseRecipeResponse(answer.text);
       if (!parsed) {
         toast.error("No recipe found on that page", { description: "The page has no recipe markup and the AI found none in its text. Nothing has been created." });
@@ -314,6 +363,21 @@ export function RecipeImportDialog() {
           <Button disabled={reading || source.trim() === ""} onClick={() => void readWritten()}>
             {reading ? "Reading…" : "Read it"}
           </Button>
+          <div className="space-y-1 border-t pt-3">
+            <Label>Or a photo, or a PDF</Label>
+            <input ref={scanInput} type="file" accept="image/*,application/pdf" className="sr-only"
+              aria-label="Choose a photo or PDF of a recipe"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void readScan(f); }} />
+            <div>
+              <Button variant="outline" disabled={reading} onClick={() => scanInput.current?.click()}>
+                {reading ? "Reading…" : "Choose a photo or PDF"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A PDF with its own text is read as text. A photo or a scanned PDF needs an AI
+              that can see pictures, and each line comes back marked with how sure the reading is.
+            </p>
+          </div>
           <div className="space-y-1 border-t pt-3">
             <Label htmlFor="recipe-page-url">Or a recipe page&apos;s web address</Label>
             <div className="flex flex-wrap gap-2">

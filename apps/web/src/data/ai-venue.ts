@@ -19,12 +19,9 @@ export function venueDeps(orgId: string, task: string): VenueDeps {
       }));
     },
     server: async (route: VenueRoute, request: AiRequest): Promise<AiResponse> => {
-      // Images are not sent to the server path yet; the request says so
-      // rather than sending a prompt about nothing.
-      const messages = request.messages.map((m) => ({
-        role: m.role,
-        text: m.images?.length ? `${m.text}\n\n[An image was attached and not sent.]` : m.text,
-      }));
+      // Photos go too (AI-003); a model that cannot see them is the link's
+      // own limit, and its answer will say it saw nothing.
+      const messages = request.messages.map((m) => ({ role: m.role, text: m.text, images: m.images?.slice(0, 4) }));
       const { data, error } = await db.functions.invoke("ai-venue", {
         body: { linkId: route.linkId, task, system: request.system, messages, json: request.json,
                 maxTokens: request.maxTokens, temperature: request.temperature },
@@ -39,7 +36,7 @@ export function venueDeps(orgId: string, task: string): VenueDeps {
       if (!route.baseUrl || !route.model) throw new AiError("no-key", `${route.name} needs an address and a model.`);
       try {
         // Ollama speaks the OpenAI dialect under /v1 and ignores the key.
-        return await openAiCompatibleProvider.send(request, { apiKey: "local", model: route.model, baseUrl: `${route.baseUrl}/v1` });
+        return await openAiCompatibleProvider.send(request, { apiKey: "local", model: route.model, baseUrl: `${route.baseUrl}/v1`, noThinking: true });
       } catch (e) {
         if (e instanceof AiError) throw e;
         throw new AiError("network", `Could not reach ${route.name} at ${route.baseUrl}. Is it running on this machine?`);

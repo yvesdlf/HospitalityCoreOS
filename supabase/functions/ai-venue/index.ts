@@ -19,8 +19,23 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-type Msg = { role: "user" | "assistant"; text: string };
+type Msg = { role: "user" | "assistant"; text: string; images?: string[] };
 interface Req { linkId: string; task?: string; system?: string; messages: Msg[]; json?: boolean; maxTokens?: number; temperature?: number }
+
+// Photos come as data URLs, already shrunk by the app (lib/recipe-source).
+const MAX_IMAGES = 4;
+function split(dataUrl: string) {
+  const m = dataUrl.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/);
+  return m ? { mime: m[1], data: m[2] } : null;
+}
+const anthropicContent = (m: Msg) => !m.images?.length ? m.text : [
+  { type: "text", text: m.text },
+  ...m.images.slice(0, MAX_IMAGES).map(split).filter(Boolean).map((i) => ({ type: "image", source: { type: "base64", media_type: i!.mime, data: i!.data } })),
+];
+const openAiContent = (m: Msg) => !m.images?.length ? m.text : [
+  { type: "text", text: m.text },
+  ...m.images.slice(0, MAX_IMAGES).filter((u) => split(u)).map((url) => ({ type: "image_url", image_url: { url } })),
+];
 
 const DEFAULT_MODEL: Record<string, string | undefined> = { AI_ANTHROPIC: "claude-sonnet-5-5" };
 
@@ -41,7 +56,7 @@ async function callProvider(provider: string, settings: Record<string, string>, 
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model, max_tokens: maxTokens, temperature: r.temperature ?? 0.2,
-        ...(r.system ? { system: r.system } : {}), messages: r.messages.map((m) => ({ role: m.role, content: m.text })) }),
+        ...(r.system ? { system: r.system } : {}), messages: r.messages.map((m) => ({ role: m.role, content: anthropicContent(m) })) }),
     });
     if (!res.ok) throw Object.assign(new Error(`the provider refused the request (${res.status})`), { provider: true });
     const j = await res.json();
@@ -51,12 +66,15 @@ async function callProvider(provider: string, settings: Record<string, string>, 
   const base = (provider === "AI_OPENAI" ? (settings.base_url || "https://api.openai.com/v1")
     : provider === "AI_OLLAMA" ? `${settings.base_url}/v1` : settings.base_url || "").replace(/\/$/, "");
   if (!base) throw Object.assign(new Error("this link has no address"), { config: true });
-  const messages = [...(r.system ? [{ role: "system", content: r.system }] : []), ...r.messages.map((m) => ({ role: m.role, content: m.text }))];
+  const messages = [...(r.system ? [{ role: "system", content: r.system }] : []), ...r.messages.map((m) => ({ role: m.role, content: openAiContent(m) }))];
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) },
     body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: r.temperature ?? 0.2,
-      ...(r.json ? { response_format: { type: "json_object" } } : {}) }),
+      ...(r.json ? { response_format: { type: "json_object" } } : {}),
+      // A local thinking model spends the allowance thinking otherwise.
+      // Only Ollama is sent this: OpenAI rejects "none".
+      ...(provider === "AI_OLLAMA" ? { reasoning_effort: "none" } : {}) }),
   });
   if (!res.ok) throw Object.assign(new Error(`the provider refused the request (${res.status})`), { provider: true });
   const j = await res.json();

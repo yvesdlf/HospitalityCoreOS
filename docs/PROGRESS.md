@@ -3357,3 +3357,19 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - a BBC Good Food recipe: 6 lines, 4 with quantities, 5 steps, plain flour 100 g;
   - refused: localhost, 127.0.0.1:55321 (the API), 169.254.169.254 (cloud metadata), 10.0.0.1, host.docker.internal on 80 and 11434, [::1], file://, and port 8443.
 - The local stack was restarted again to load the new function. Its data was kept.
+
+## 2026-12-21 Recipe import from a photo or PDF (AI-003)
+- AI-003 Photo and PDF import: done
+- Recipe import has a new "Choose a photo or PDF" button.
+  - A PDF with its own text layer is read as text, which is exact and cheap and works with any model.
+  - Only a scan goes as page pictures, capped at 4 pages, and the preview says how many later pages were left out.
+  - Photos are shrunk to 1600 px as JPEG in the browser before sending.
+  - The text-or-pictures choice is in engine/recipe-source.ts (4 tests). pdf.js (pdfjs-dist, Apache-2.0) is loaded only when a PDF is chosen.
+- Each line now carries a confidence (high, medium or low) from the model. The review lists "Not sure at all" lines, then "Fairly sure, check" lines, above the importer's own problems. An unknown label is dropped rather than guessed.
+- The venue's server link now forwards photos (Anthropic and OpenAI-compatible formats), up to 4.
+- Bug found: a local thinking model (qwen3.5 on Ollama) spent the whole token allowance thinking and returned an empty answer. Local Ollama calls now send reasoning_effort "none", from the browser and from the server. OpenAI rejects that value, so it is only sent to Ollama. An empty answer cut off by the limit now says so, instead of "empty answer".
+- Checked against the local qwen3.5 4B:
+  - a generated recipe PDF was read as text in 13 s;
+  - a photo of the same card was read as a picture in 16 s;
+  - both returned 6 lines with confidence labels.
+- Found on the way: on the text path the small model invented units ("10 tbsp shallots") and still marked them "high". The confidence is the model's own claim, so the review copy says every line must still be checked against the original. Nothing is written until the cook applies the preview, and unknown ingredients are reported, never created.

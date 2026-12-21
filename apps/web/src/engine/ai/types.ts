@@ -98,6 +98,6 @@ export interface AiProvider {
 
   send(
     request: AiRequest,
-    config: { apiKey: string; model: string; baseUrl?: string },
+    config: { apiKey: string; model: string; baseUrl?: string; noThinking?: boolean },
   ): Promise<AiResponse>;
 }

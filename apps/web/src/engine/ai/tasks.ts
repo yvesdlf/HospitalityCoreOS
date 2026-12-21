@@ -74,6 +74,12 @@ export interface ParsedRecipeLine {
   ingredient: string;
   quantity: number | null;
   unit: string | null;
+  /**
+   * How sure the reading is of this line (AI-003). A photo of a handwritten
+   * card is not a typed page, and the review should say which lines to look
+   * at hardest. Absent where the source was exact (a page's own markup).
+   */
+  confidence?: "high" | "medium" | "low";
 }
 
 export interface ParsedRecipe {
@@ -99,7 +105,7 @@ Return ONLY JSON of this shape:
   "category": string | null,
   "yieldQty": number | null,
   "yieldUnit": string | null,
-  "lines": [{ "ingredient": string, "quantity": number | null, "unit": string | null }],
+  "lines": [{ "ingredient": string, "quantity": number | null, "unit": string | null, "confidence": "high" | "medium" | "low" }],
   "method": [string],
   "notes": [string]
 }
@@ -111,6 +117,10 @@ Rules:
 - Quantity is a number in the unit given. "1 kg" is 1 with unit "kg", never
   1000. Converting here loses the unit the kitchen actually buys in.
 - A range ("2-3 shallots") takes the lower figure and notes the range.
+- "confidence" is how sure you are of that line as read: "low" for a smudged,
+  cropped or half-legible line, or a quantity you had to infer; "medium" for a
+  line you read but could be wrong about; "high" only when it is plainly
+  printed or written. Be honest: a low the cook checks beats a high they trust.
 - Anything ambiguous or unreadable goes in notes. Do not guess a quantity to
   make the shape complete — a null the app can flag beats a number nobody can
   trace.`,
@@ -139,6 +149,8 @@ export function parseRecipeResponse(raw: string): ParsedRecipe | null {
       ingredient: String(l?.ingredient ?? l?.name ?? "").trim(),
       quantity: looseNumber(l?.quantity ?? l?.qty),
       unit: l?.unit ? String(l.unit).trim() : null,
+      ...(["high", "medium", "low"].includes(String(l?.confidence).toLowerCase())
+        ? { confidence: String(l.confidence).toLowerCase() as "high" | "medium" | "low" } : {}),
     }))
     .filter((l: ParsedRecipeLine) => l.ingredient !== "");
 

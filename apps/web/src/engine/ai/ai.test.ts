@@ -289,3 +289,22 @@ describe("the assistant prompt", () => {
     expect(req.system!.indexOf("1169/2011")).toBeLessThan(req.system!.indexOf("CulinaryCoreOS"));
   });
 });
+
+describe("confidence per line (AI-003)", () => {
+  it("keeps a known confidence and drops anything else", async () => {
+    const { extractionConcerns } = await import("./recipe-rows");
+    const parsed = parseRecipeResponse(JSON.stringify({
+      name: "Card", lines: [
+        { ingredient: "flour", quantity: 200, unit: "g", confidence: "High" },
+        { ingredient: "sugar", quantity: 50, unit: "g", confidence: "low" },
+        { ingredient: "butter", quantity: 80, unit: "g", confidence: "medium" },
+        { ingredient: "salt", quantity: 1, unit: "pinch", confidence: "certain" },
+      ], method: [], notes: [],
+    }))!;
+    expect(parsed.lines.map((l) => l.confidence)).toEqual(["high", "low", "medium", undefined]);
+    const c = extractionConcerns(parsed);
+    expect(c).toContain("Not sure at all: sugar (50 g).");
+    expect(c).toContain("Fairly sure, check: butter (80 g).");
+    expect(c.indexOf("Not sure at all: sugar (50 g).")).toBeLessThan(c.indexOf("Fairly sure, check: butter (80 g)."));
+  });
+});
