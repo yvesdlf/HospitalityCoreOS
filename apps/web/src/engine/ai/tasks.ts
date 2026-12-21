@@ -369,15 +369,25 @@ export function assistRequest(input: {
   pageContext: string;
   history: { role: "user" | "assistant"; text: string }[];
   images?: string[];
+  /** AI-005: the screens this person can open, as "- Label: /path" lines. */
+  screens?: string;
+  /** AI-005: the record on screen, from what the app loaded for this person. */
+  onScreen?: string;
 }): AiRequest {
   return {
     system: `${SAFETY_PREAMBLE}
 
-You are assisting somebody using CulinaryCoreOS, a recipe costing and
-hospitality management app. They are currently on this screen:
+You are assisting somebody using a hospitality management app (the product's
+name is not settled, so do not name it). They are currently on this screen:
 
 ${input.pageContext}
+${input.onScreen ? `\nWhat they can see there:\n${input.onScreen}\n` : ""}${input.screens ? `
+The screens this person can open:
+${input.screens}
 
+When a screen would answer the question, link it as [Label](/path), using only
+paths from that list. Do not mention screens that are not on it.
+` : ""}
 Answer about what they are looking at. Keep it short — they are at work. If the
 answer depends on data you were not given, say which screen or figure would
 answer it rather than guessing.`,

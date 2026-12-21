@@ -94,6 +94,9 @@ export async function runAi(
     apiKey: config.apiKey.trim(),
     model: config.model.trim() || provider.defaultModel,
     baseUrl: config.baseUrl?.trim() || undefined,
+    // A model on this machine through Ollama's port is the one place a
+    // thinking model is likely, and the only one known to accept "none".
+    noThinking: isLocalOllama(config.baseUrl),
   });
 
   const guarded = guardAnswer(raw.text);
@@ -182,4 +185,13 @@ export async function testConnection(config: AiConfig): Promise<string> {
     config,
   );
   return res.model;
+}
+
+/** An Ollama on this machine or the local network: its usual port, or localhost. */
+export function isLocalOllama(baseUrl?: string): boolean {
+  if (!baseUrl) return false;
+  try {
+    const u = new URL(baseUrl);
+    return u.port === "11434" || ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  } catch { return false; }
 }

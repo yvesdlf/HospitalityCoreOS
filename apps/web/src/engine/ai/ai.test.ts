@@ -286,7 +286,20 @@ describe("the assistant prompt", () => {
 
   it("puts the safety rules ahead of everything else", () => {
     const req = assistRequest({ question: "x", pageContext: "y", history: [] });
-    expect(req.system!.indexOf("1169/2011")).toBeLessThan(req.system!.indexOf("CulinaryCoreOS"));
+    const app = req.system!.indexOf("hospitality management app");
+    expect(app).toBeGreaterThan(0);
+    expect(req.system!.indexOf("1169/2011")).toBeLessThan(app);
+  });
+});
+
+describe("the assistant's scope (AI-005)", () => {
+  it("lists the screens and the record on screen only when given", () => {
+    const bare = assistRequest({ question: "x", pageContext: "y", history: [] }).system!;
+    expect(bare).not.toContain("screens this person can open");
+    const full = assistRequest({ question: "x", pageContext: "y", history: [], screens: "- Recipes: /recipes", onScreen: "Recipe on screen: Soup" }).system!;
+    expect(full).toContain("- Recipes: /recipes");
+    expect(full).toContain("Recipe on screen: Soup");
+    expect(full).toContain("using only\npaths from that list");
   });
 });
 
@@ -306,5 +319,16 @@ describe("confidence per line (AI-003)", () => {
     expect(c).toContain("Not sure at all: sugar (50 g).");
     expect(c).toContain("Fairly sure, check: butter (80 g).");
     expect(c.indexOf("Not sure at all: sugar (50 g).")).toBeLessThan(c.indexOf("Fairly sure, check: butter (80 g)."));
+  });
+});
+
+describe("a local Ollama is told not to think", () => {
+  it("recognises it by port or by this machine", async () => {
+    const { isLocalOllama } = await import("./client");
+    expect(isLocalOllama("http://localhost:11434/v1")).toBe(true);
+    expect(isLocalOllama("http://192.168.1.20:11434/v1")).toBe(true);
+    expect(isLocalOllama("https://api.groq.com/openai/v1")).toBe(false);
+    expect(isLocalOllama(undefined)).toBe(false);
+    expect(isLocalOllama("not a url")).toBe(false);
   });
 });

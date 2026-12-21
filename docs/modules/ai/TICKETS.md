@@ -34,8 +34,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AI-004 Text and URL import: done`
 
-## [ ] AI-005 Assistant core
-- Priority: P3 | Size: L | Status: not started
+## [x] AI-005 Assistant core
+- Priority: P3 | Size: L | Status: done (told only the screens this person can read; links kept only to those, outside links become text; the recipe or product on screen summarised from what RLS already let the app load)
 - Depends on: recipes, products, identity-rbac
 - Acceptance: Permission-aware answers with links
 - Tests: unit tests; RLS tests if a table is touched

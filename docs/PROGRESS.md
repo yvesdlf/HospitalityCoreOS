@@ -3384,3 +3384,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - engine/substitute-suggest.ts has 5 tests (decimal cost, unit refusal, unknown energy, added allergen, ranking, matching ideas).
 - Checked in the browser on the sample catalogue: Beef Tenderloin offered Ground Beef (−Rp 140.481, +211 kcal) and Lamb Rack. Picking Ground Beef moved the cost of goods from Rp 199.101 to Rp 53.001 and the energy by +211 kcal. No page errors.
 - The AI module's tickets are done except AI-005 (assistant core).
+
+## 2026-12-21 The assistant answers within what this person may open (AI-005)
+- AI-005 Assistant core: done
+- engine/ai/assistant-scope.ts has 4 tests. It enforces three things on the app side, not by asking the model:
+  - The model is told only the screens this person can read, from their section access. A cook without Administration is not offered it and is not told it exists.
+  - A link in an answer is kept only if it points at one of those screens. Outside addresses and protocol-relative ones become plain text, because an answer that read a pasted email could otherwise carry a phishing link with the app's authority. A bare "/inventory" naming an allowed screen becomes a link to it.
+  - The recipe or product on screen is summarised from what the app already loaded for this person under row-level security, with the venue's currency. Allergens are given by written name, and "none recorded" is said as that, not as "contains none".
+- The prompt no longer names the product, since the name is not settled (BRD on hold). Bold (**x**) renders instead of printing asterisks.
+- An own-key OpenAI-compatible link to a local Ollama (port 11434 or localhost) is also told not to think, the same fix as AI-003.
+- Checked on the local qwen3.5 4B with the sample catalogue, on a recipe page. Asked for the allergens, food cost and where to check stock, it answered "Milk", "27.8 %" and a working Inventory link. Before the currency was added, it had invented "€".
