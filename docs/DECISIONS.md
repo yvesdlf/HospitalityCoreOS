@@ -468,3 +468,4 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - A local Ollama is called from the browser, because only the venue's machine can reach it. Its calls are still claimed and recorded.
 - Chefs, admins and owners may use the venue's AI. Viewers may not.
 - The default Anthropic model is claude-sonnet-5-5. Other providers need a model named.
+- 2026-12-21: page import reads schema.org markup before any AI, and fetches only public addresses on the standard ports (decided on yves's behalf).

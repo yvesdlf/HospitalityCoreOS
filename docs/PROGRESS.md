@@ -3342,3 +3342,18 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - The ledger showed a claim and an outcome row for each attempt, all naming the person.
 - To make the new function load, the local stack was restarted (supabase stop/start). Its data was kept: one user and one venue.
 - Noticed, not changed: a venue with any AI usage cannot be deleted, because ai_usage's append-only trigger blocks the cascade. That may be the intended retention. It needs a decision before venue deletion is offered.
+
+## 2026-12-21 Recipe import from a web page (AI-004)
+- AI-004 Text and URL import: done
+- Recipe import, under "Paste a recipe", gains "Or a recipe page's web address". The page's own schema.org JSON-LD is read first, which is exact and needs no AI. Only a page without it goes to the AI, as text. The preview notes say which happened.
+- engine/recipe-from-page.ts handles @graph, HowToSection, mixed fractions, ½, decimal commas and units. A line it cannot read keeps its text, with the quantity blank rather than zero. 5 tests.
+- New function fetch-page fetches the page server-side, because the browser is blocked by CORS. Guards:
+  - signed-in venue members only;
+  - http and https only, on ports 80 and 443;
+  - the host must not be, or resolve to, a private, loopback, link-local or carrier-grade NAT address, checked on every redirect hop;
+  - 10 seconds, 2 MB, HTML only.
+- engine/public-address.ts is copied to the function by sync-edge-engine. 18 tests.
+- Checked live:
+  - a BBC Good Food recipe: 6 lines, 4 with quantities, 5 steps, plain flour 100 g;
+  - refused: localhost, 127.0.0.1:55321 (the API), 169.254.169.254 (cloud metadata), 10.0.0.1, host.docker.internal on 80 and 11434, [::1], file://, and port 8443.
+- The local stack was restarted again to load the new function. Its data was kept.

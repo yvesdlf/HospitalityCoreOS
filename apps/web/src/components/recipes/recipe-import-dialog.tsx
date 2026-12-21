@@ -40,6 +40,10 @@ import { runAi } from "@/engine/ai/client";
 import { recipeParseRequest, parseRecipeResponse } from "@/engine/ai/tasks";
 import { parsedRecipeToRows, extractionConcerns } from "@/engine/ai/recipe-rows";
 import { useAiStore, platformCall, venueCall } from "@/stores/ai-store";
+import { recipeFromMarkup, pageText } from "@/engine/recipe-from-page";
+import { fetchPage } from "@/data/fetch-page";
+import type { ParsedRecipe } from "@/engine/ai/tasks";
+import { Input } from "@/components/ui/input";
 import {
   calculatePercentAmount,
   calculateTotalCog,
@@ -93,6 +97,43 @@ export function RecipeImportDialog() {
     setFilename("");
     setConcerns([]);
     if (fileInput.current) fileInput.current.value = "";
+  }
+
+  const [pageUrl, setPageUrl] = useState("");
+
+  function preview(parsed: ParsedRecipe, label: string) {
+    // Through the same door as a spreadsheet.
+    setPlan(planRecipeImport(parsedRecipeToRows(parsed), { products, subRecipes, recipes }));
+    setConcerns(extractionConcerns(parsed));
+    setFilename(label);
+  }
+
+  /*
+   * AI-004: the page's own schema.org markup first, which is exact and needs
+   * no AI; the AI reads the page's text only when there is none.
+   */
+  async function readPage() {
+    if (pageUrl.trim() === "") return;
+    setReading(true);
+    try {
+      const page = await fetchPage(pageUrl.trim());
+      const fromMarkup = recipeFromMarkup(page.html);
+      if (fromMarkup) { preview(fromMarkup, `Read from ${page.url} — ${fromMarkup.name}`); return; }
+      const answer = await runAi(recipeParseRequest(`Recipe page ${page.url}:\n\n${pageText(page.html)}`), {
+        providerId: ai.providerId, apiKey: ai.apiKey, model: ai.model, baseUrl: ai.baseUrl, keySource: ai.keySource,
+        platform: platformCall("recipe-import-url"), venue: venueCall("recipe-import-url"),
+      });
+      const parsed = parseRecipeResponse(answer.text);
+      if (!parsed) {
+        toast.error("No recipe found on that page", { description: "The page has no recipe markup and the AI found none in its text. Nothing has been created." });
+        return;
+      }
+      preview({ ...parsed, notes: [...parsed.notes, "The page had no recipe markup, so the AI read its text. Check every line."] }, `Read by AI from ${page.url} — ${parsed.name}`);
+    } catch (err) {
+      toast.error("Could not read that page", { description: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setReading(false);
+    }
   }
 
   async function readWritten() {
@@ -273,6 +314,20 @@ export function RecipeImportDialog() {
           <Button disabled={reading || source.trim() === ""} onClick={() => void readWritten()}>
             {reading ? "Reading…" : "Read it"}
           </Button>
+          <div className="space-y-1 border-t pt-3">
+            <Label htmlFor="recipe-page-url">Or a recipe page&apos;s web address</Label>
+            <div className="flex flex-wrap gap-2">
+              <Input id="recipe-page-url" type="url" inputMode="url" placeholder="https://…" value={pageUrl}
+                onChange={(e) => setPageUrl(e.target.value)} className="max-w-md" />
+              <Button variant="outline" disabled={reading || pageUrl.trim() === ""} onClick={() => void readPage()}>
+                {reading ? "Reading…" : "Read the page"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              The page&apos;s own recipe markup is read first, with no AI. Only a page
+              without it is read by the AI, and the preview says which it was.
+            </p>
+          </div>
         </div>
       )}
 

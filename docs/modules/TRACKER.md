@@ -171,7 +171,7 @@
 | AI-001 | AI import and assistant | Workbook import tool | P0 | L | P3 Intelligence |[x] |
 | AI-002 | AI import and assistant | Provider abstraction | P2 | M | P3 Intelligence | [x] |
 | AI-003 | AI import and assistant | Photo and PDF import | P2 | L | P3 Intelligence | [ ] |
-| AI-004 | AI import and assistant | Text and URL import | P2 | M | P3 Intelligence | [ ] |
+| AI-004 | AI import and assistant | Text and URL import | P2 | M | P3 Intelligence | [x] |
 | AI-005 | AI import and assistant | Assistant core | P3 | L | P3 Intelligence | [ ] |
 | AI-006 | AI import and assistant | Substitution and cost suggestions | P3 | M | P3 Intelligence | [ ] |
 | AI-007 | AI import and assistant | AI audit | P2 | S | P3 Intelligence | [x] |

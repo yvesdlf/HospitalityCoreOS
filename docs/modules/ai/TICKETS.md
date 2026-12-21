@@ -26,8 +26,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AI-003 Photo and PDF import: done`
 
-## [ ] AI-004 Text and URL import
-- Priority: P2 | Size: M | Status: not started
+## [x] AI-004 Text and URL import
+- Priority: P2 | Size: M | Status: done (text was already there; a page's address: schema.org markup first with no AI, AI on the page text only when there is none; fetch-page refuses internal addresses)
 - Depends on: recipes, products, identity-rbac
 - Acceptance: schema.org first; AI fallback
 - Tests: unit tests; RLS tests if a table is touched
