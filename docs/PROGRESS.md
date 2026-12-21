@@ -3489,3 +3489,16 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - CSV quoting stops a leading = + - @ from running as a formula; a negative number is left alone.
 - **Live:** a key made on the screen by a throwaway appointed administrator read its venue's takings as CSV (200, row count in a header). A wrong key gave 401, an out-of-scope dataset 403, and a key in the address 400. The probe venue and user were deleted afterwards.
 - `supabase/config.toml` sets `verify_jwt = false` for bi-feed only. The function has to be loaded with `supabase stop && supabase start`.
+
+## 2026-12-21 HSK-004 Inspection checklists: done (0292)
+- Versioned room inspection checklists (housekeeping_checklists). A change saves a new version and retires the old one, and nothing is edited or deleted. Every venue starts with an eight-item "Room inspection" list through organization_seeders. Its items and which of them are critical or maintenance were decided on yves's behalf.
+- An inspection against a checklist:
+  - answers every item and keeps a copy of the items;
+  - cannot pass with a critical item failed;
+  - takes its score from the answers;
+  - writes its findings from the failed items.
+- What fails becomes work, in the same transaction:
+  - A failed room gets a new cleaning task for the venue's today. It goes back to the same attendant if they are rostered, otherwise it is unassigned.
+  - Each failed maintenance item raises a work order (source INSPECTION) in the inspector's name, even if the inspector has no Maintenance access. Their claims are cleared for that one insert, as 0155 does.
+- Test 208 has 15 checks. Dropping the follow-up trigger, the critical rule or the claims clearing each turns checks red. Suites 03, 86, 71, 02 and 202 still pass. There are 4 unit tests.
+- The inspection dialog and the checklist editor (Housekeeping > To inspect) typecheck but **were not checked in a browser** (the usage limit was reached).

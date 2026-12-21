@@ -17,6 +17,7 @@ import { signedFileUrl } from "./people";
 import { createRequisition } from "./purchasing";
 import type { RequisitionLineRow } from "./purchasing";
 import type { HaccpField } from "@/engine/haccp-import";
+import type { Answers, Checklist, ChecklistItem } from "@/engine/inspection-checklist";
 
 // ── Development and hygiene ─────────────────────────────────────────────────
 
@@ -2043,4 +2044,44 @@ export async function recordBatchYield(recordId: string, qty: number, unit: stri
 export async function correctBatchYield(recordId: string, qty: number, reason: string): Promise<void> {
   const { error } = await requireSupabase().rpc("correct_batch_yield", { p_record: recordId, p_qty: qty, p_reason: reason });
   if (error) fail("correctBatchYield", error);
+}
+
+// ── Room inspection checklists (HSK-004, 0292) ──────────────────────────────
+
+export async function fetchActiveInspectionChecklists(): Promise<Checklist[]> {
+  const { data, error } = await requireSupabase().from("housekeeping_checklists")
+    .select("id, family_id, name, room_type_id, version, items").eq("active", true).order("name");
+  if (error) fail("fetchActiveInspectionChecklists", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, familyId: r.family_id, name: r.name, roomTypeId: r.room_type_id, version: r.version,
+    items: (r.items ?? []).map((i: any) => ({ key: i.key, label: i.label, critical: !!i.critical, maintenance: !!i.maintenance })),
+  }));
+}
+
+/** Saves a new version; the old one is retired, never changed. */
+export async function saveInspectionChecklist(orgId: string, list: { familyId: string | null; name: string; roomTypeId: string | null; items: ChecklistItem[] }): Promise<void> {
+  const { error } = await requireSupabase().rpc("save_housekeeping_checklist", {
+    p_org: orgId, p_family: list.familyId, p_name: list.name, p_room_type: list.roomTypeId, p_items: list.items,
+  });
+  if (error) fail("saveInspectionChecklist", error);
+}
+
+/** An inspection against a checklist; the score and findings are worked out by the database. */
+export async function inspectWithChecklist(input: {
+  taskId: string; passed: boolean; checklistId: string; answers: Answers; findings: string | null;
+}): Promise<{ followUpTask: boolean; workOrders: number }> {
+  const db = requireSupabase();
+  const { data: auth } = await db.auth.getUser();
+  const { data, error } = await db.from("housekeeping_inspections").insert({
+    task_id: input.taskId, passed: input.passed, checklist_id: input.checklistId,
+    answers: Object.fromEntries(Object.entries(input.answers).map(([k, a]) => [k, { passed: a.passed, note: a.note.trim() || null }])),
+    findings: input.findings, inspector_email: auth.user?.email ?? null,
+  }).select("id").single();
+  if (error) fail("inspectWithChecklist", error);
+  // Read again: RETURNING shows the row as inserted, before the trigger
+  // that runs after it records the task and work orders it raised.
+  const { data: after, error: e2 } = await db.from("housekeeping_inspections")
+    .select("follow_up_task_id, work_order_ids").eq("id", (data as any).id).single();
+  if (e2) fail("inspectWithChecklist", e2);
+  return { followUpTask: !!(after as any)?.follow_up_task_id, workOrders: ((after as any)?.work_order_ids ?? []).length };
 }
