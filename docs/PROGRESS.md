@@ -3373,3 +3373,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - a photo of the same card was read as a picture in 16 s;
   - both returned 6 lines with confidence labels.
 - Found on the way: on the text path the small model invented units ("10 tbsp shallots") and still marked them "high". The confidence is the model's own claim, so the review copy says every line must still be checked against the original. Nothing is written until the cook applies the preview, and unknown ingredients are reported, never created.
+
+## 2026-12-21 Substitutes with cost, energy and allergen impact (AI-006)
+- AI-006 Substitution and cost suggestions: done
+- A recipe's "What if" dialog (RCP-007) has "Suggest" on each product line. Candidates:
+  - come only from the catalogue: active products in the same category, similar names first;
+  - each shows the cost change for the line (decimal, only for the same unit, otherwise "not comparable"), the energy change (otherwise "unknown", never 0), and any allergen added or removed. An added allergen is shown in red.
+- Picking one puts it into the what-if, so the cost of goods, food cost and margin update. A line under the totals gives the whole recipe's energy change and any allergen the swaps would add. Nothing is saved.
+- "Ask the AI for ideas" sends the dish, the ingredient and the stocked names. The model returns names only. They are matched to the catalogue, and anything not stocked is listed as not costed. The figures are always the catalogue's, never the model's.
+- engine/substitute-suggest.ts has 5 tests (decimal cost, unit refusal, unknown energy, added allergen, ranking, matching ideas).
+- Checked in the browser on the sample catalogue: Beef Tenderloin offered Ground Beef (−Rp 140.481, +211 kcal) and Lamb Rack. Picking Ground Beef moved the cost of goods from Rp 199.101 to Rp 53.001 and the energy by +211 kcal. No page errors.
+- The AI module's tickets are done except AI-005 (assistant core).

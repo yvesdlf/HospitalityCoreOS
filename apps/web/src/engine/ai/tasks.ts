@@ -389,3 +389,27 @@ answer it rather than guessing.`,
     maxTokens: 1200,
   };
 }
+
+// ── AI-006: substitution ideas ──────────────────────────────────────────────
+// The model proposes names only. They are matched against the venue's own
+// catalogue (engine/substitute-suggest.ts); the cost and nutrition shown are
+// the catalogue's figures, never the model's.
+
+export function substitutionIdeasRequest(dish: string, ingredient: string, stockedNames: string[]): AiRequest {
+  return {
+    system: `${SAFETY_PREAMBLE}
+
+A chef wants something to use instead of one ingredient in a dish. Suggest up
+to five culinary substitutes, preferring ones from the list of what the venue
+stocks. Return ONLY JSON: { "ideas": [string] }. Names only; no quantities,
+prices or allergen claims.`,
+    messages: [{ role: "user", text: `Dish: ${dish}\nReplace: ${ingredient}\nStocked: ${stockedNames.slice(0, 300).join("; ")}` }],
+    json: true, temperature: 0.2, maxTokens: 400,
+  };
+}
+
+export function parseIdeas(raw: string): string[] {
+  const data = extractJson<any>(raw);
+  const list = Array.isArray(data) ? data : Array.isArray(data?.ideas) ? data.ideas : [];
+  return list.map((s: unknown) => String(s ?? "").trim()).filter(Boolean).slice(0, 5);
+}

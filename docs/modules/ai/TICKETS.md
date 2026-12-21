@@ -42,8 +42,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AI-005 Assistant core: done`
 
-## [ ] AI-006 Substitution and cost suggestions
-- Priority: P3 | Size: M | Status: not started
+## [x] AI-006 Substitution and cost suggestions
+- Priority: P3 | Size: M | Status: done (What if > Suggest: stocked candidates in the same category with the cost, energy and allergen change for the line; the AI's ideas matched to the catalogue, unstocked named, never costed)
 - Depends on: recipes, products, identity-rbac
 - Acceptance: Cost and nutrition impact shown
 - Tests: unit tests; RLS tests if a table is touched
