@@ -3441,3 +3441,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - an open Monday-morning punch did not stop its own week being approved.
 - Both now use org_timezone (0287). They are the 0257 bodies with only that changed.
 - Test 204 has 6 checks. The UTC bodies turn three red (8 hours in the wrong week, 8 instead of 16, a lock from the wrong week). Test 179 still passes (21).
+
+## 2026-12-21 The rest of the days that were UTC's (0289)
+- These turned an instant into a UTC date where the day means the venue's. East of UTC, anything before 00:00 UTC fell on the day before:
+  - **prep_label / prep_shelf_life:** a prep made at 07:00 in Bali was labelled as made yesterday with its use-by a day early, and it expired at 08:00 local instead of midnight. A use-by is a legal statement (1169/2011), so it is wrong even when it errs safe.
+  - **enforce_housekeeping_assignment:** refused rooms to an attendant whose shift starts before 08:00 local ("not rostered").
+  - **enforce_shift_rules:** compared a shift's UTC day with approved leave. The 2003/88/EC rest checks compare instants and are unchanged.
+  - **post_sales_consumption:** stamped the period's usage at 23:59:59 UTC on its last day, which is the next morning in Bali, so it went into the next period.
+  - **production_usage_actual and _theoretical, pour_variance, and the requests, production, maintenance, housekeeping and HR-case reports:** the day each thing is counted under, and the period filter.
+- import_pos_item_sales keeps its UTC check, since a day's tolerance already covers every venue's tomorrow.
+- Test 205 has 3 checks; the UTC bodies turn all three red. The affected suites still pass: 08, 141, 146, 22, 23, 34, 43, 52, 54, 69 to 73, 03, 05, 12, 142, 172, 189, 30, 86, 87. Test 30 only errors in my single-transaction runner, which merges its two transactions; run.sh runs files whole.
+- With 0286 to 0289, no view or function in public still turns an instant into a day in UTC, except import_pos_item_sales and the "produced at … UTC" stamp on emailed reports, which says UTC.
