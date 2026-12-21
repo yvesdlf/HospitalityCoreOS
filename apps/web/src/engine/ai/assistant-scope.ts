@@ -64,14 +64,14 @@ export type Segment = { text: string; to?: string };
 export function safeLinks(answer: string, allowed: Screen[]): Segment[] {
   const out: Segment[] = [];
   const re = /\[([^\]\n]{1,120})\]\(([^)\s]{1,300})\)/g;
-  let last = 0; let m: RegExpExecArray | null;
-  while ((m = re.exec(answer))) {
-    if (m.index > last) out.push({ text: answer.slice(last, m.index) });
+  let last = 0;
+  for (const m of answer.matchAll(re)) {
+    if (m.index! > last) out.push({ text: answer.slice(last, m.index) });
     const [, label, target] = m;
     const path = target.startsWith("/") && !target.startsWith("//") ? target.split(/[?#]/)[0].replace(/\/$/, "") || "/" : null;
     const ok = path !== null && allowed.some((s) => s.path === "/" ? path === "/" : path === s.path || path.startsWith(s.path + "/"));
     out.push(ok ? { text: label, to: target } : { text: label });
-    last = m.index + m[0].length;
+    last = m.index! + m[0].length;
   }
   if (last < answer.length) out.push({ text: answer.slice(last) });
   // A small model often writes the path bare ("go to [/inventory]"). A bare
@@ -81,14 +81,14 @@ export function safeLinks(answer: string, allowed: Screen[]): Segment[] {
   const expanded: Segment[] = [];
   for (const seg of out) {
     if (seg.to) { expanded.push(seg); continue; }
-    let at = 0; let b: RegExpExecArray | null;
-    bare.lastIndex = 0;
-    while ((b = bare.exec(seg.text))) {
-      const screen = allowed.find((s) => s.path !== "/" && s.path === b![1]);
-      if (!screen || (b.index > 0 && /[\w/]/.test(seg.text[b.index - 1]))) continue;
-      if (b.index > at) expanded.push({ text: seg.text.slice(at, b.index) });
+    let at = 0;
+    for (const b of seg.text.matchAll(bare)) {
+      const screen = allowed.find((s) => s.path !== "/" && s.path === b[1]);
+      const i = b.index!;
+      if (!screen || (i > 0 && /[\w/]/.test(seg.text[i - 1]))) continue;
+      if (i > at) expanded.push({ text: seg.text.slice(at, i) });
       expanded.push({ text: screen.label, to: screen.path });
-      at = b.index + b[0].length;
+      at = i + b[0].length;
     }
     if (at < seg.text.length) expanded.push({ text: seg.text.slice(at) });
   }
