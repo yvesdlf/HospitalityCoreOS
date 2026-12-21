@@ -3430,6 +3430,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - **Profit per day and the takings comparison** put the morning's labour and usage beside the wrong day's takings.
 - All three now read the day in the organisation's own time zone, not the session's, because payroll is also built by the UTC scheduler. org_timezone(org) is definer rights, so an invoker view never gets a null day and drops a punch. For a UTC venue, including every fixture and the default, nothing changes.
 - Test 203 has 5 checks. Putting the UTC views back turns three red (6+4 hours on two days, 0 overtime, the waste on the previous day). Tests 13, 14, 20, 55, 57, 76, 79 and 187 still pass.
-- **Still open from the list above:** production_usage_actual and _theoretical, prep_label, prep_shelf_life, unit_overview's other columns, enforce_housekeeping_assignment, enforce_shift_rules, pour_variance, post_sales_consumption, the *_report functions, import_pos_item_sales, timesheet_week_approved and timesheet_approval_rules.
+- **Still open from the list above:** production_usage_actual and _theoretical, prep_label, prep_shelf_life, unit_overview's other columns, enforce_housekeeping_assignment, enforce_shift_rules, pour_variance, post_sales_consumption, the *_report functions, import_pos_item_sales. (The timesheet week was fixed in 0288, below.)
   - The rota rules (2003/88/EC rest periods) compare instants and are likely right as they are.
   - The timesheet week and the reports are next most likely to matter.
+
+## 2026-12-21 A timesheet week is the venue's week (0288)
+- timesheet_approval_rules and timesheet_week_approved (0257) dated punches in UTC. In Bali, Monday's 06:00 punch is Sunday 22:00 UTC, so:
+  - it was approved in the week before, and the approved total disagreed with the timesheet on screen;
+  - it was locked by the wrong week, so a correction was refused while its own week was still open;
+  - an open Monday-morning punch did not stop its own week being approved.
+- Both now use org_timezone (0287). They are the 0257 bodies with only that changed.
+- Test 204 has 6 checks. The UTC bodies turn three red (8 hours in the wrong week, 8 instead of 16, a lock from the wrong week). Test 179 still passes (21).
