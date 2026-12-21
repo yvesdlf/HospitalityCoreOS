@@ -23,6 +23,7 @@
 // is only better than dropping them if somebody can see them.
 // ---------------------------------------------------------------------------
 
+import { venueToday } from "@/lib/today";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, Plus, Link2Off, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -411,7 +412,7 @@ export function MenusPage() {
                     name: menuName.trim(),
                     code: null,
                     businessUnitId: null,
-                    activeFrom: new Date().toISOString().slice(0, 10),
+                    activeFrom: venueToday(),
                   });
                   setNewMenu(false);
                   setMenuName("");

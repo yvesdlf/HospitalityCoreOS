@@ -3452,3 +3452,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - import_pos_item_sales keeps its UTC check, since a day's tolerance already covers every venue's tomorrow.
 - Test 205 has 3 checks; the UTC bodies turn all three red. The affected suites still pass: 08, 141, 146, 22, 23, 34, 43, 52, 54, 69 to 73, 03, 05, 12, 142, 172, 189, 30, 86, 87. Test 30 only errors in my single-transaction runner, which merges its two transactions; run.sh runs files whole.
 - With 0286 to 0289, no view or function in public still turns an instant into a day in UTC, except import_pos_item_sales and the "produced at … UTC" stamp on emailed reports, which says UTC.
+- The same mistake in the app: four screens took "today" from `toISOString()`, which is UTC. They now use venueToday(), the venue's date (lib/today.ts):
+  - the till import's default business date, which before 08:00 in Bali defaulted to yesterday;
+  - the sales forecast's today;
+  - which public holidays count as past;
+  - a new menu's active-from date.
+  Date arithmetic on already-chosen dates (rota weeks, report ranges) was left alone.

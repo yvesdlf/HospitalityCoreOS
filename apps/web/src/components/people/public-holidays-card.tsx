@@ -7,6 +7,7 @@
 // every hour worked on any listed holiday is holiday hours in payroll (0266).
 // ---------------------------------------------------------------------------
 
+import { venueToday } from "@/lib/today";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function PublicHolidaysCard({ onChanged }: { onChanged?: () => void }) {
   const [form, setForm] = useState({ on: "", name: "", closed: false });
   const [plan, setPlan] = useState<HolidayPlan | null>(null);
   const [showPast, setShowPast] = useState(false);
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => venueToday(), []);
 
   const load = useCallback(async () => { setList(await fetchPublicHolidays().catch(() => [])); }, []);
   useEffect(() => { void load(); }, [load]);
