@@ -3293,3 +3293,31 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Test 198: 22 checks. Three falsifications went red: dropping the approver check, letting the writer approve, and unfreezing approved versions.
 - Checked in the browser with a throwaway owner, then deleted: drafted, sent, and the writer's own Approve was refused.
 - Not run: the full DB suite and seeded e2e (yves's sandbox).
+- DOC-003 is on gaps/batch-27 (PR 111). The follow-ups below are on gaps/batch-28.
+- 0281, found reviewing 0280 before going on:
+  - Segregation of duties had a hole. An executive chef could send a cook's draft back, rewrite it, send it and approve it, while the record still named the cook as the writer. Now nobody who wrote, last edited or sent a version can approve it, and the last editor and the sender are recorded.
+  - Issuing to staff now also needs read on the procedure's own section.
+  - The SOP notices mapped to Hygiene, so an author without Hygiene access never saw them. Notices addressed to a person are now readable by that person.
+  - Test 198 now has 32 checks. Each of the three fixes was falsified and went red.
+
+## 2026-12-21 Report charts (INS-008, partial)
+- Every report has a Chart button. It offers four chart types (bars, stacked bars, line, pie) over the sheet the report already builds, so the report's access gate, cost isolation and caveats carry over. It does not query tables itself.
+- PNG download. The picture carries the title, venue, period, the caveats, and how many blank rows were left out. A blank breaks a line and is not drawn as a zero. A pie refuses negatives and more than one figure, and stacked bars refuse negatives.
+- The chart choice is remembered per report on that device.
+- Hand-drawn SVG with an Okabe–Ito palette. No chart library and no new dependency.
+- engine/report-chart.ts has 5 unit tests. Checked in the browser on a test sheet: the four types, the PNG download (opened and read) and the remembered choice.
+- Left: scheduling any report. report_schedules allows only profit, labour and flash, and the other reports are built in the browser. Scheduling them needs each report rendered on the server.
+- The app runs React 18.3, not 19 as AGENTS.md says. A `ref` passed as a prop to a function component is dropped, which is how the PNG button first did nothing.
+
+## 2026-12-21 Outside links and who holds the keys
+- yves asked for a place in Administration for the accounting and till links, the AI provider and the licence, filled in after launch and open only to an appointed administrator. He then asked for a local AI (Ollama) with an address such as http://localhost:11434.
+- 0282:
+  - connection_administrators. An owner appoints and removes. A removal is stamped on the row and never deleted. Appointees must be current members who have passed the second step.
+  - Keyed providers are accounting (Xero, QuickBooks, Sage, other), till systems (Simphony, Lightspeed, Square, Toast, other), AI (Anthropic, OpenAI, Ollama, other) and the licence. Only an appointee reads or writes them or sets their credential.
+  - The till file import, the test feed, weather and events stay with Administration writers.
+  - An Ollama address is checked when entered (http or https, host and port), and a key is optional.
+- Screen: Administration > Connections > "Outside links". It shows who holds the keys (owner appoints, with earlier appointments listed) and four groups. A credential is written and never shown back, only "Credential saved".
+- Nothing uses these links yet. They are the place to enter them. Adapters (Xero, the AI import) come later.
+- Test 199 has 20 checks. Falsified: the read policy without appointment, no write guard, removal ignored, anyone appointing, and the guard firing before the venue is filled in. Each went red. Test 153's refusal text was updated.
+- Found in the browser, not by the first test: the guard trigger sorted before set_org_id, so an appointed administrator adding a link from the app (which sends no venue) was refused. The test had named the venue explicitly. The trigger was renamed to sort after set_org_id, and a test now inserts without a venue.
+- Browser, with a throwaway owner (deleted after): appointed self, added a Xero link with a key (saved, never shown in the page) and an Ollama link at http://localhost:11434.

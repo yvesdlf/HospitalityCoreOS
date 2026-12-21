@@ -101,7 +101,7 @@ select t.expect_refused($$select public.start_integration_run('b0000000-0000-400
 select t.expect_refused(format($$select public.resolve_integration_letter(%L, 'REQUEUE')$$, :'letter'),
   'cannot decide a letter', 'only an administrator');
 select t.expect_refused($$select public.set_integration_secret('b0000000-0000-4000-8000-000000153001', 'mine now')$$,
-  'cannot replace the credential', 'only an administrator');
+  'cannot replace the credential', 'administrator of this venue may set');
 
 select '── a run that died does not lock the connection (0226) ──────────';
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');

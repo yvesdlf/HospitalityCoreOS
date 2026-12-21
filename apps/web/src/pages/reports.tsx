@@ -62,6 +62,7 @@ import {
 import {
   PeriodPicker, resolvePeriod, type PeriodChoice,
 } from "@/components/reports/period-picker";
+import { ChartBuilder } from "@/components/reports/chart-builder";
 import { ExportMenu } from "@/components/reports/export-menu";
 import type { ReportSheet } from "@/lib/report-export";
 import { venueToday, useNow } from "@/lib/today";
@@ -2023,6 +2024,11 @@ function PostingGrid({ days }: { days: PostingDay[] }) {
 function ReportHead({ blurb, empty, build }: {
   blurb: string; empty: boolean; build: () => ReportSheet;
 }) {
+  const [charting, setCharting] = useState(false);
+  const withBlurb = () => {
+    const sheet = build();
+    return { ...sheet, caveats: [blurb, ...sheet.caveats] };
+  };
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -2034,14 +2040,14 @@ function ReportHead({ blurb, empty, build }: {
           * this system is built not to produce.
           */}
         <p className="max-w-prose text-sm text-muted-foreground">{blurb}</p>
-        <ExportMenu
-          disabled={empty}
-          build={() => {
-            const sheet = build();
-            return { ...sheet, caveats: [blurb, ...sheet.caveats] };
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Button variant="outline" size="sm" disabled={empty} aria-expanded={charting} onClick={() => setCharting(!charting)}>
+            <BarChart3 aria-hidden="true" />Chart
+          </Button>
+          <ExportMenu disabled={empty} build={withBlurb} />
+        </div>
       </div>
+      {charting && !empty && <ChartBuilder build={withBlurb} />}
       {empty && (
         <EmptyState icon={BarChart3} title="Nothing in this period">
           {/* Said rather than left blank: an empty report and a report

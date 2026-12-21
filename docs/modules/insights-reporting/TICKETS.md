@@ -61,7 +61,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `INS-007 Metric alerts: done`
 
 ## [ ] INS-008 Report builder and exports
-- Priority: P3 | Size: L | Status: not started
+- Priority: P3 | Size: L | Status: in progress (Chart on every report: bars, stacked bars, line, pie; PNG beside CSV, Excel, Word and PDF. Left: scheduling beyond the profit, labour and flash reports, which needs the report rendered on the server)
 - Depends on: cost-engine, inventory
 - Acceptance: Four chart types; CSV, PDF, Excel, PNG; schedule
 - Tests: unit tests; RLS tests if a table is touched

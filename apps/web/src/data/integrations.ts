@@ -5,7 +5,17 @@ import { requireSupabase } from "@/lib/supabase";
 import type { QueuedLetter, RunLog } from "@/engine/integration-runner";
 import { fail } from "./_shared";
 
-export type Provider = "TILL_FILE" | "SIMPHONY" | "TEST" | "WEATHER_METNO" | "EVENTS_ICS";
+export type Provider = "TILL_FILE" | "SIMPHONY" | "TEST" | "WEATHER_METNO" | "EVENTS_ICS"
+  | "XERO" | "QUICKBOOKS" | "SAGE" | "ACCOUNTING_OTHER"
+  | "LIGHTSPEED" | "SQUARE" | "TOAST" | "POS_OTHER"
+  | "AI_ANTHROPIC" | "AI_OPENAI" | "AI_OLLAMA" | "AI_OTHER"
+  | "LICENCE";
+
+/** Links that hold somebody else's credentials: only an appointed administrator sees them (0282). */
+export const KEYED_PROVIDERS: Provider[] = [
+  "SIMPHONY", "XERO", "QUICKBOOKS", "SAGE", "ACCOUNTING_OTHER", "LIGHTSPEED", "SQUARE", "TOAST", "POS_OTHER",
+  "AI_ANTHROPIC", "AI_OPENAI", "AI_OLLAMA", "AI_OTHER", "LICENCE",
+];
 
 export interface Connection {
   id: string;
@@ -161,4 +171,37 @@ export async function runFeedNow(connectionId: string): Promise<string> {
   const unreadable = Array.isArray(r.unreadable) && r.unreadable.length
     ? `; ${r.unreadable.length} calendar entries could not be read (${r.unreadable[0].reason})` : "";
   return `${r.applied} brought in, ${r.skipped} already there, ${r.parked} could not be${unreadable}`;
+}
+
+
+// ── Who holds the keys (0282) ──────────────────────────────────────────────
+
+export interface ConnectionAdministrator {
+  id: string; userId: string; email: string | null; appointedByEmail: string | null; appointedAt: string;
+  removedByEmail: string | null; removedAt: string | null;
+}
+
+export async function fetchConnectionAdministrators(): Promise<ConnectionAdministrator[]> {
+  const { data, error } = await requireSupabase().from("connection_administrators").select("*").order("appointed_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: r.id, userId: r.user_id, email: r.user_email ?? null, appointedByEmail: r.appointed_by_email ?? null,
+    appointedAt: r.appointed_at, removedByEmail: r.removed_by_email ?? null, removedAt: r.removed_at ?? null,
+  }));
+}
+
+export async function amConnectionAdministrator(orgId: string): Promise<boolean> {
+  const { data, error } = await requireSupabase().rpc("auth_is_connection_admin", { p_org: orgId });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+export async function appointConnectionAdministrator(orgId: string, userId: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("appoint_connection_administrator", { p_org: orgId, p_user: userId });
+  if (error) throw new Error(error.message);
+}
+
+export async function removeConnectionAdministrator(orgId: string, userId: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("remove_connection_administrator", { p_org: orgId, p_user: userId });
+  if (error) throw new Error(error.message);
 }

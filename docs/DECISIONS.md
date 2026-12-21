@@ -453,3 +453,12 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Staff without a login acknowledge through the staff portal. An approved critical procedure is issued as a POLICY staff document to every probation, active and notice employee. Issuing is a People act.
 - Rich text and photos in procedures are left for later. Plain text first.
 - Offline caching (DOC-004) is left for the iOS shell.
+
+## 2026-12-21 Report builder (INS-008), decided on yves's behalf
+- The builder charts existing reports rather than raw tables. A second way to read the data would bypass each report's gate and drop its caveats.
+- Chart choices are kept on the device (localStorage), not in a table. They are a viewing preference, and no data model sign-off is needed.
+
+## 2026-12-21 Outside links, decided on yves's behalf
+- Only an owner appoints who holds the keys. Nobody is appointed by default, so the owner appoints first and may appoint themselves.
+- Simphony counts as a keyed link (it holds the Oracle password). It stays configured in the existing panel, where it runs, and is now visible only to appointees.
+- Ollama over plain http is allowed, because a model on the venue's own machine or network rarely has a certificate.

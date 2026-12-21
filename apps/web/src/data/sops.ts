@@ -11,7 +11,7 @@ export type SopStatus = "DRAFT" | "PENDING" | "APPROVED" | "SUPERSEDED";
 
 export interface SopVersion {
   id: string; sopId: string; versionNo: number; body: string; status: SopStatus;
-  authorEmail: string | null; submittedAt: string | null; decidedByEmail: string | null;
+  authorEmail: string | null; lastEditedByEmail: string | null; submittedByEmail: string | null; submittedAt: string | null; decidedByEmail: string | null;
   decidedAt: string | null; decisionNote: string | null; approvedAt: string | null;
   issuedToStaff: boolean; acknowledgedByMe: boolean; acknowledgements: number;
 }
@@ -31,7 +31,8 @@ export async function fetchSops(myUserId: string | null): Promise<Sop[]> {
     id: s.id, sectionCode: s.section_code, code: s.code, title: s.title, critical: s.critical, retiredAt: s.retired_at ?? null,
     versions: ((s.sop_versions ?? []) as any[]).sort((a, b) => b.version_no - a.version_no).map((v) => ({
       id: v.id, sopId: v.sop_id, versionNo: v.version_no, body: v.body, status: v.status,
-      authorEmail: v.author_email ?? null, submittedAt: v.submitted_at ?? null, decidedByEmail: v.decided_by_email ?? null,
+      authorEmail: v.author_email ?? null, lastEditedByEmail: v.last_edited_by_email ?? null,
+      submittedByEmail: v.submitted_by_email ?? null, submittedAt: v.submitted_at ?? null, decidedByEmail: v.decided_by_email ?? null,
       decidedAt: v.decided_at ?? null, decisionNote: v.decision_note ?? null, approvedAt: v.approved_at ?? null,
       issuedToStaff: v.staff_document_id != null,
       acknowledgedByMe: ((v.sop_acknowledgements ?? []) as any[]).some((a) => a.user_id === myUserId),
