@@ -3299,3 +3299,12 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Issuing to staff now also needs read on the procedure's own section.
   - The SOP notices mapped to Hygiene, so an author without Hygiene access never saw them. Notices addressed to a person are now readable by that person.
   - Test 198 now has 32 checks. Each of the three fixes was falsified and went red.
+
+## 2026-12-21 Report charts (INS-008, partial)
+- Every report has a Chart button. It offers four chart types (bars, stacked bars, line, pie) over the sheet the report already builds, so the report's access gate, cost isolation and caveats carry over. It does not query tables itself.
+- PNG download. The picture carries the title, venue, period, the caveats, and how many blank rows were left out. A blank breaks a line and is not drawn as a zero. A pie refuses negatives and more than one figure, and stacked bars refuse negatives.
+- The chart choice is remembered per report on that device.
+- Hand-drawn SVG with an Okabe–Ito palette. No chart library and no new dependency.
+- engine/report-chart.ts has 5 unit tests. Checked in the browser on a test sheet: the four types, the PNG download (opened and read) and the remembered choice.
+- Left: scheduling any report. report_schedules allows only profit, labour and flash, and the other reports are built in the browser. Scheduling them needs each report rendered on the server.
+- The app runs React 18.3, not 19 as AGENTS.md says. A `ref` passed as a prop to a function component is dropped, which is how the PNG button first did nothing.

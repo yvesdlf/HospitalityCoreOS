@@ -453,3 +453,7 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Staff without a login acknowledge through the staff portal. An approved critical procedure is issued as a POLICY staff document to every probation, active and notice employee. Issuing is a People act.
 - Rich text and photos in procedures are left for later. Plain text first.
 - Offline caching (DOC-004) is left for the iOS shell.
+
+## 2026-12-21 Report builder (INS-008), decided on yves's behalf
+- The builder charts existing reports rather than raw tables. A second way to read the data would bypass each report's gate and drop its caveats.
+- Chart choices are kept on the device (localStorage), not in a table. They are a viewing preference, and no data model sign-off is needed.
