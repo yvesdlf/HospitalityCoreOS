@@ -3321,3 +3321,24 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Test 199 has 20 checks. Falsified: the read policy without appointment, no write guard, removal ignored, anyone appointing, and the guard firing before the venue is filled in. Each went red. Test 153's refusal text was updated.
 - Found in the browser, not by the first test: the guard trigger sorted before set_org_id, so an appointed administrator adding a link from the app (which sends no venue) was refused. The test had named the venue explicitly. The trigger was renamed to sort after set_org_id, and a test now inserts without a venue.
 - Browser, with a throwaway owner (deleted after): appointed self, added a Xero link with a key (saved, never shown in the page) and an Ollama link at http://localhost:11434.
+
+## 2026-12-21 The venue's own AI, with a fallback and an audit (AI-002, AI-007)
+- AI-002 Provider abstraction: done
+- AI-007 AI audit: done
+- 0283 adds the VENUE key source. 0284 adds:
+  - ai_routes(org): the venue's active AI links in the administrator's order (settings.priority, then oldest). No keys are returned. Only a local model's address is.
+  - start_venue_ai_call / record_venue_ai_call: a claim row before the call and an outcome row after it, both in ai_usage with the person who asked, the link and the task. One outcome per claim, through the new outcome_of column. Unknown tokens stay unknown rather than becoming zero. Only chefs, admins and owners may ask.
+- New function ai-venue makes one call through one link (Anthropic, OpenAI, OpenAI-compatible "other", or Ollama reached from the server). The key is read from the vault as the service role and never returned or logged. The provider's error text is not forwarded.
+- engine/ai/venue.ts walks the links in order. Server links go through ai-venue. A local Ollama is called from the browser, because a cloud function cannot reach the venue's machine, and it still claims and records. It has 5 unit tests.
+- Settings > Assistant has a third choice, "The venue's AI links". The assistant and recipe import both honour it.
+- Outside links: the AI group now has Model, "Order to try" and, for Other, an API address.
+- Two existing bugs fixed:
+  - The key-source choice was never saved (persist() left it out), so "shared key" reset on reload.
+  - The assistant ignored the key source entirely, so a venue on the shared key was told to add a key.
+- Test 200: 17 checks. Falsified: a server link's address leaking from ai_routes, a viewer asking, someone else writing an outcome, and a turned-off link being used. Each went red.
+- End to end against the local Ollama (qwen 4B) with a throwaway owner, deleted after. Links: a broken server link (order 1), Ollama via the server (order 2) and Ollama from the browser (order 3).
+  - The broken link failed with NETWORK_ERROR and fell back to the second, which answered "ready".
+  - With the server links off, the browser link answered.
+  - The ledger showed a claim and an outcome row for each attempt, all naming the person.
+- To make the new function load, the local stack was restarted (supabase stop/start). Its data was kept: one user and one venue.
+- Noticed, not changed: a venue with any AI usage cannot be deleted, because ai_usage's append-only trigger blocks the cascade. That may be the intended retention. It needs a decision before venue deletion is offered.

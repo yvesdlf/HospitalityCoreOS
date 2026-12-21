@@ -10,8 +10,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AI-001 Workbook import tool: done`
 
-## [ ] AI-002 Provider abstraction
-- Priority: P2 | Size: M | Status: not started
+## [x] AI-002 Provider abstraction
+- Priority: P2 | Size: M | Status: done (0284, ai-venue function, engine/ai/venue.ts: the venue's links in the administrator's order, keys on the server, local Ollama from the browser, every call on ai_usage)
 - Depends on: recipes, products, identity-rbac
 - Acceptance: Fallback and usage tracking
 - Tests: unit tests; RLS tests if a table is touched
@@ -50,8 +50,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `AI-006 Substitution and cost suggestions: done`
 
-## [ ] AI-007 AI audit
-- Priority: P2 | Size: S | Status: not started
+## [x] AI-007 AI audit
+- Priority: P2 | Size: S | Status: done (0284: claim and outcome rows in ai_usage with the person who asked, the link and the task; append-only)
 - Depends on: recipes, products, identity-rbac
 - Acceptance: Every action logged with the human
 - Tests: unit tests; RLS tests if a table is touched

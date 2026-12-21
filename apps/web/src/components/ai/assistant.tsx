@@ -22,7 +22,7 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useAiStore } from "@/stores/ai-store";
+import { useAiStore, platformCall, venueCall } from "@/stores/ai-store";
 import { runAi } from "@/engine/ai/client";
 import { assistRequest } from "@/engine/ai/tasks";
 import { AiError } from "@/engine/ai/types";
@@ -144,7 +144,9 @@ export function Assistant() {
   const model = useAiStore((s) => s.model);
   const baseUrl = useAiStore((s) => s.baseUrl);
   const enabled = useAiStore((s) => s.enabled);
-  const ready = enabled && apiKey.trim() !== "";
+  const keySource = useAiStore((s) => s.keySource);
+  // The shared key and the venue's links hold no key in this browser.
+  const ready = enabled && (keySource !== "OWN_KEY" || apiKey.trim() !== "");
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
@@ -182,7 +184,9 @@ export function Assistant() {
           history,
           images: mine.images,
         }),
-        { providerId, apiKey, model, baseUrl },
+        // Was own-key only: a venue on the shared key was told to add a key.
+        { providerId, apiKey, model, baseUrl, keySource,
+          platform: platformCall("assistant"), venue: venueCall("assistant") },
       );
       setTurns((t) => [
         ...t,

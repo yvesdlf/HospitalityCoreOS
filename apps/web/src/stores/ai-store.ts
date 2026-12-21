@@ -33,6 +33,8 @@ import { create } from "zustand";
 import type { AiProviderId } from "@/engine/ai/types";
 import { providerById } from "@/engine/ai/providers";
 import { useAuthStore } from "@/stores/auth-store";
+import type { VenueDeps } from "@/engine/ai/venue";
+import { venueDeps } from "@/data/ai-venue";
 
 /**
  * The session's bearer token, read from the auth store at the moment it is
@@ -64,7 +66,7 @@ export interface AiSettings {
    * is a property of how this browser makes the call, and because a venue
    * switching to their own key should not need anybody's permission.
    */
-  keySource: "OWN_KEY" | "PLATFORM";
+  keySource: "OWN_KEY" | "PLATFORM" | "VENUE";
 }
 
 const DEFAULTS: AiSettings = {
@@ -95,7 +97,7 @@ function load(): AiSettings {
       // settings blob from an older build has no `keySource` at all, and the
       // safe reading of "unknown" is the one that spends nobody else's
       // money.
-      keySource: parsed?.keySource === "PLATFORM" ? "PLATFORM" : "OWN_KEY",
+      keySource: parsed?.keySource === "PLATFORM" || parsed?.keySource === "VENUE" ? parsed.keySource : "OWN_KEY",
     };
   } catch {
     // A corrupt blob must not take the whole app down on boot.
@@ -136,6 +138,9 @@ export const useAiStore = create<AiState>((set, get) => ({
 
   isReady: () => {
     const s = get();
+    // The venue's links and the shared key hold no key in this browser; the
+    // call itself says if nothing is set up.
+    if (s.keySource !== "OWN_KEY") return s.enabled;
     return s.enabled && s.apiKey.trim() !== "" && s.model.trim() !== "";
   },
 }));
@@ -150,6 +155,8 @@ function persist(s: AiState | AiSettings) {
         model: s.model,
         baseUrl: s.baseUrl,
         enabled: s.enabled,
+        // Was missing: choosing the shared key lasted until the next reload.
+        keySource: s.keySource,
       }),
     );
   } catch {
@@ -193,4 +200,13 @@ export function platformCall(task: string):
     accessToken: token,
     task,
   };
+}
+
+/** The venue's own AI links for one task, or undefined when not chosen. */
+export function venueCall(task: string): VenueDeps | undefined {
+  const s = useAiStore.getState();
+  if (s.keySource !== "VENUE") return undefined;
+  const org = useAuthStore.getState().activeOrg;
+  if (!org) return undefined;
+  return venueDeps(org.id, task);
 }

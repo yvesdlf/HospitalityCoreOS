@@ -39,7 +39,7 @@ import { Sparkles } from "lucide-react";
 import { runAi } from "@/engine/ai/client";
 import { recipeParseRequest, parseRecipeResponse } from "@/engine/ai/tasks";
 import { parsedRecipeToRows, extractionConcerns } from "@/engine/ai/recipe-rows";
-import { useAiStore, platformCall } from "@/stores/ai-store";
+import { useAiStore, platformCall, venueCall } from "@/stores/ai-store";
 import {
   calculatePercentAmount,
   calculateTotalCog,
@@ -106,6 +106,7 @@ export function RecipeImportDialog() {
         baseUrl: ai.baseUrl,
         keySource: ai.keySource,
         platform: platformCall("recipe-import"),
+        venue: venueCall("recipe-import"),
       });
       const parsed = parseRecipeResponse(answer.text);
       if (!parsed) {

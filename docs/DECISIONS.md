@@ -462,3 +462,9 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Only an owner appoints who holds the keys. Nobody is appointed by default, so the owner appoints first and may appoint themselves.
 - Simphony counts as a keyed link (it holds the Oracle password). It stays configured in the existing panel, where it runs, and is now visible only to appointees.
 - Ollama over plain http is allowed, because a model on the venue's own machine or network rarely has a certificate.
+
+## 2026-12-21 The venue's own AI, decided on yves's behalf
+- Fallback order is set by the appointed administrator ("Order to try"), then oldest first. That answers the AI spec's open "default provider and fallback order" per venue.
+- A local Ollama is called from the browser, because only the venue's machine can reach it. Its calls are still claimed and recorded.
+- Chefs, admins and owners may use the venue's AI. Viewers may not.
+- The default Anthropic model is claude-sonnet-5-5. Other providers need a model named.

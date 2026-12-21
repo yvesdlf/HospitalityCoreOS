@@ -138,6 +138,10 @@ function LinkGroup({ group, links, hasSecret, onChange }: { group: Group; links:
   // machine or network, and usually needs no key.
   const [address, setAddress] = useState("http://localhost:11434");
   const local = provider === "AI_OLLAMA";
+  const needsAddress = local || provider === "AI_OTHER";
+  const isAi = group.key === "ai";
+  const [model, setModel] = useState("");
+  const [priority, setPriority] = useState("");
   const [replace, setReplace] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -155,6 +159,8 @@ function LinkGroup({ group, links, hasSecret, onChange }: { group: Group; links:
               <span className="font-medium">{l.name}</span><span className="text-xs text-muted-foreground">{labelOf(l.provider)}</span>
               {l.settings.reference != null && <span className="text-xs text-muted-foreground">· {String(l.settings.reference)}</span>}
               {l.settings.base_url != null && <span className="font-mono text-xs text-muted-foreground">· {String(l.settings.base_url)}</span>}
+              {l.settings.model != null && <span className="font-mono text-xs text-muted-foreground">· {String(l.settings.model)}</span>}
+              {l.settings.priority != null && <span className="text-xs text-muted-foreground">· tried {String(l.settings.priority)}</span>}
               {l.provider === "AI_OLLAMA" && !hasSecret[l.id]
                 ? <StatusChip tone="neutral">No key needed</StatusChip>
                 : <StatusChip tone={hasSecret[l.id] ? "success" : "warning"}>{hasSecret[l.id] ? "Credential saved" : "No credential"}</StatusChip>}
@@ -174,7 +180,9 @@ function LinkGroup({ group, links, hasSecret, onChange }: { group: Group; links:
         void run(async () => {
           const settings: Record<string, string> = {};
           if (reference.trim()) settings.reference = reference.trim();
-          if (local) settings.base_url = address.trim();
+          if (needsAddress) settings.base_url = address.trim();
+          if (isAi && model.trim()) settings.model = model.trim();
+          if (isAi && priority.trim()) settings.priority = String(Number(priority));
           const newId = await addConnection({ provider, name: name.trim(), settings });
           if (secret) await setConnectionSecret(newId, secret);
         }, "Link added").then(() => { setName(""); setReference(""); setSecret(""); });
@@ -187,9 +195,11 @@ function LinkGroup({ group, links, hasSecret, onChange }: { group: Group; links:
         )}
         <div className="space-y-1"><Label htmlFor={id("name")}>Name</Label><Input id={id("name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={`e.g. ${group.title} main`} /></div>
         <div className="space-y-1"><Label htmlFor={id("reference")}>{group.reference}</Label><Input id={id("reference")} value={reference} onChange={(e) => setReference(e.target.value)} /></div>
-        {local && <div className="space-y-1 sm:col-span-2"><Label htmlFor={id("address")}>Local address</Label><Input id={id("address")} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="http://localhost:11434" /></div>}
+        {isAi && <div className="space-y-1"><Label htmlFor={id("model")}>Model{provider === "AI_ANTHROPIC" ? " (optional)" : ""}</Label><Input id={id("model")} value={model} onChange={(e) => setModel(e.target.value)} placeholder={provider === "AI_ANTHROPIC" ? "claude-sonnet-5-5" : local ? "e.g. llama3.2 (as Ollama lists it)" : "the provider's model name"} /></div>}
+        {isAi && <div className="space-y-1"><Label htmlFor={id("priority")}>Order to try (1 first)</Label><Input id={id("priority")} inputMode="numeric" value={priority} onChange={(e) => setPriority(e.target.value.replace(/[^0-9]/g, ""))} placeholder="1" /></div>}
+        {needsAddress && <div className="space-y-1 sm:col-span-2"><Label htmlFor={id("address")}>{local ? "Local address" : "API address (OpenAI-compatible)"}</Label><Input id={id("address")} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="http://localhost:11434" /></div>}
         <div className="space-y-1"><Label htmlFor={id("secret")}>{local ? `${group.secret} (optional)` : group.secret}</Label><Input id={id("secret")} type="password" autoComplete="new-password" value={secret} onChange={(e) => setSecret(e.target.value)} /></div>
-        <div className="sm:col-span-2"><Button type="submit" size="sm" disabled={busy || !name.trim()}>Add link</Button></div>
+        <div className="sm:col-span-2"><Button type="submit" size="sm" disabled={busy || !name.trim() || (isAi && provider !== "AI_ANTHROPIC" && !model.trim())}>Add link</Button></div>
       </form>
     </div>
   );

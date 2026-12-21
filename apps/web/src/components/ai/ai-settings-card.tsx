@@ -117,6 +117,24 @@ export function AiSettingsCard() {
               </span>
             </span>
           </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="ai-key-source"
+              className="mt-1"
+              checked={s.keySource === "VENUE"}
+              onChange={() => s.set({ keySource: "VENUE" })}
+            />
+            <span>
+              <span className="font-medium">The venue&apos;s AI links</span>
+              <span className="block text-muted-foreground">
+                The providers an appointed administrator entered under
+                Administration &gt; Connections, tried in their order. Keys stay
+                on the server. A local model such as Ollama is called from this
+                machine. Every call is recorded with who asked.
+              </span>
+            </span>
+          </label>
         </fieldset>
 
         <label className="flex items-center gap-2 text-sm">
