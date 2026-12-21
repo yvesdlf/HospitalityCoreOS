@@ -153,7 +153,7 @@
 | NOT-006 | Notifications, tasks and checklists | Checklist versioning and runs | P1 | M | P2 Operations | [ ] |
 | DOC-001 | Documents and SOP library | Document storage and links | P2 | L | P3 Intelligence | [ ] |
 | DOC-002 | Documents and SOP library | Access control by entity | P2 | M | P3 Intelligence | [ ] |
-| DOC-003 | Documents and SOP library | SOP library | P3 | L | P3 Intelligence | [ ] |
+| DOC-003 | Documents and SOP library | SOP library | P3 | L | P3 Intelligence | [x] |
 | DOC-004 | Documents and SOP library | Offline SOPs | P3 | M | P3 Intelligence | [ ] |
 | INC-001 | Incidents and team communication | Pre-shift briefings | P2 | M | P3 Intelligence | [ ] |
 | INC-002 | Incidents and team communication | Comments and mentions | P2 | M | P3 Intelligence | [ ] |

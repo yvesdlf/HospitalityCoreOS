@@ -30,7 +30,7 @@ async function signIn(page: Page) {
   await page.goto("/");
   await page.getByLabel("Email").fill(VIEWER.email);
   await page.getByLabel("Password").fill(VIEWER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible({ timeout: 15_000 });
 }
 

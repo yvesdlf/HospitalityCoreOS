@@ -19,7 +19,6 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { moveLine } from "@/engine/line-order";
 import { GROUP_LABEL_MAX, groupLines, hasGroups } from "@/engine/line-groups";
-import { Fragment } from "react";
 import {
   IngredientAutocomplete,
   type IngredientSelection,
@@ -115,6 +114,10 @@ export function IngredientLinesTable({
       grossUnit: item.unit,
       costPerUnit: item.costPerUnit.toFixed(5),
       lineCost: lineCost.toFixed(2),
+      // A new line joins the group the last one is in: ingredients are added
+      // group by group (the dressing, then the garnish), and retyping the
+      // label on every line was what made groups feel broken.
+      groupLabel: lines.length > 0 ? lines[lines.length - 1].groupLabel ?? null : null,
     };
 
     onChange([...lines, newLine]);
@@ -162,16 +165,19 @@ export function IngredientLinesTable({
               </TableCell>
             </TableRow>
           ) : (
-            groupLines(lines).map((group) => (
-              <Fragment key={`${group.start}-${group.label ?? ""}`}>
-              {showGroups && (
-                <TableRow className="bg-muted/40 hover:bg-muted/40" data-testid="line-group-heading">
+            // One flat list of rows, each keyed by its own line. Wrapping each
+            // group in a keyed fragment meant typing into a group box changed
+            // which group a row sat in, React rebuilt the row, and the box
+            // lost focus after one letter ("D" of "Dressing", yves 20 Dec).
+            groupLines(lines).flatMap((group) => [
+              showGroups ? (
+                <TableRow key={`h-${group.lines[0].id}`} className="bg-muted/40 hover:bg-muted/40" data-testid="line-group-heading">
                   <TableCell colSpan={columns} className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     {group.label ?? "No group"}
                   </TableCell>
                 </TableRow>
-              )}
-              {group.lines.map((line, j) => { const index = group.start + j; return (
+              ) : null,
+              ...group.lines.map((line, j) => { const index = group.start + j; return (
               <TableRow
                 key={line.id}
                 data-testid="ingredient-line"
@@ -320,9 +326,9 @@ export function IngredientLinesTable({
                   </TableCell>
                 )}
               </TableRow>
-              ); })}
-              {showGroups && (
-                <TableRow className="hover:bg-transparent" data-testid="line-group-subtotal">
+              ); }),
+              showGroups ? (
+                <TableRow key={`s-${group.lines[0].id}`} className="hover:bg-transparent" data-testid="line-group-subtotal">
                   <TableCell colSpan={7} className="py-1 text-right text-xs text-muted-foreground">
                     {group.label ?? "No group"} subtotal
                   </TableCell>
@@ -331,9 +337,8 @@ export function IngredientLinesTable({
                   </TableCell>
                   {!readOnly && <TableCell />}
                 </TableRow>
-              )}
-              </Fragment>
-            ))
+              ) : null,
+            ])
           )}
         </TableBody>
       </Table>

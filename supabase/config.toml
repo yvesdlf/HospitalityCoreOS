@@ -31,6 +31,30 @@ port = 55329
 [inbucket]
 port = 55324
 
+# yves (2026-12-20): a new account confirms its email before it can sign in,
+# and links in those emails come back to the app on 5173. Mail is caught
+# locally at http://localhost:55324. The hosted project has its own switch
+# (Authentication > Providers > Email > Confirm email) and Site URL.
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+[auth.email]
+enable_confirmations = true
+
+# Face or fingerprint sign-in (passkeys, WebAuthn), after the first sign-in
+# with a password and a second step. The relying party is the site the
+# passkey belongs to: localhost here, the app's own domain when hosted
+# (Authentication > Passkeys). Changing rp_id later makes every passkey
+# already registered useless, so it is set once, to the domain people use.
+[auth.passkey]
+enabled = true
+
+[auth.webauthn]
+rp_display_name = "Hospitality Core OS"
+rp_id = "localhost"
+rp_origins = ["http://localhost:5173"]
+
 # IAM-009: two-step sign-in with an authenticator app (TOTP). Owners and
 # admins must have it (0204); anybody may. The hosted project needs the same
 # two switches in its dashboard (Authentication > Multi-factor), which is not

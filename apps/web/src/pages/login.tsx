@@ -12,7 +12,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Fingerprint, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { HcosMark } from "@/components/brand/hcos-mark";
 import { useAuthStore } from "@/stores/auth-store";
 import { supabase } from "@/lib/supabase";
+import { passkeysSupported } from "@/data/mfa";
 
 type Mode = "signin" | "signup";
 
@@ -45,10 +46,16 @@ export function LoginPage() {
       if (mode === "signin") {
         await signIn(email.trim(), password);
       } else {
-        await signUp(email.trim(), password, orgName.trim() || undefined);
-        toast.success("Account created", {
-          description: "A new venue has been set up for you.",
-        });
+        const confirm = await signUp(email.trim(), password, orgName.trim() || undefined);
+        if (confirm) {
+          setMode("signin");
+          toast.success("Check your email", {
+            description: `We sent a link to ${email.trim()}. Follow it to confirm your address, then sign in.`,
+            duration: 15000,
+          });
+        } else {
+          toast.success("Account created", { description: "A new venue has been set up for you." });
+        }
       }
     } catch (err) {
       toast.error(mode === "signin" ? "Could not sign in" : "Could not sign up", {
@@ -204,6 +211,30 @@ export function LoginPage() {
                 or
                 <span className="h-px flex-1 bg-border" />
               </div>
+              {/* IAM-010: after the first sign-in with a password and a code,
+                  a person can add their face or fingerprint and sign in with
+                  that alone. The browser asks which passkey; no email needed. */}
+              {passkeysSupported() && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mb-3 h-11 w-full"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void supabase?.auth.signInWithPasskey()
+                      .then(({ error }) => {
+                        if (error) toast.error("Could not sign in with face or fingerprint", {
+                          description: error.code === "email_not_confirmed" ? "Confirm your email first." : error.message,
+                        });
+                      })
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  <Fingerprint className="mr-1 size-4" aria-hidden="true" />
+                  Sign in with face or fingerprint
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"

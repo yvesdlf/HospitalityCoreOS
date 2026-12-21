@@ -12,7 +12,7 @@ import { useAuthStore, useIsAuthenticated } from "@/stores/auth-store";
 import { fetchMyProfile, type MyProfile } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { mfaState, type MfaState } from "@/data/mfa";
-import { ChallengeScreen, RequiredEnrolmentScreen } from "@/components/auth/two-step";
+import { ChallengeScreen, PasskeyOfferScreen, RequiredEnrolmentScreen, passkeyOfferPending } from "@/components/auth/two-step";
 
 /*
  * Secondary routes load on demand.
@@ -26,6 +26,7 @@ import { ChallengeScreen, RequiredEnrolmentScreen } from "@/components/auth/two-
 import { OfflineAllergensPage } from "@/pages/allergens/offline-allergens-page";
 const AllergenMatrixPage = lazy(() => import("@/pages/allergen-matrix").then((x) => ({ default: x.AllergenMatrixPage })));
 const SupplierProfilePage = lazy(() => import("@/pages/supplier-profile-page").then((x) => ({ default: x.SupplierProfilePage })));
+const SopsPage = lazy(() => import("@/pages/sops").then((x) => ({ default: x.SopsPage })));
 const DocumentsPage = lazy(() => import("@/pages/documents").then((x) => ({ default: x.DocumentsPage })));
 const SuppliersPage = lazy(() => import("@/pages/suppliers").then((x) => ({ default: x.SuppliersPage })));
 const IncidentsPage = lazy(() => import("@/pages/incidents").then((x) => ({ default: x.IncidentsPage })));
@@ -147,6 +148,7 @@ export function App() {
 
   if (mfa === "challenge") return <ChallengeScreen />;
   if (mfa === "enrol") return <RequiredEnrolmentScreen />;
+  if (mfa === "ok" && session && passkeyOfferPending()) return <PasskeyOfferScreen />;
 
   // Waiting on the answer, not on the data behind it.
   if (profile === undefined || mfa === undefined) {
@@ -240,6 +242,7 @@ export function App() {
         <Route path="/incidents" element={<IncidentsPage />} />
         <Route path="/duplicates" element={<DuplicatesPage />} />
         <Route path="/documents" element={<DocumentsPage />} />
+        <Route path="/procedures" element={<SopsPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/suppliers/:id" element={<SupplierProfilePage />} />
         <Route path="/allergen-matrix" element={<AllergenMatrixPage />} />

@@ -16,7 +16,7 @@ setup("authenticate", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Email").fill("demo@culinarycore.local");
   await page.getByLabel("Password").fill("demo-password-123");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
   // The sidebar only renders once a session exists.
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible({
