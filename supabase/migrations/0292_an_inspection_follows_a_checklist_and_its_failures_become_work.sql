@@ -22,7 +22,14 @@
 --   - answers every item, passed or not;
 --   - cannot pass with a critical item failed;
 --   - gets its score from the answers (items passed out of items), not typed;
---   - writes its findings from the failed items when none are typed.
+--   - writes its findings from the failed items when none are typed;
+--   - must use a checklist meant for that room's type, or for every room.
+--
+-- Not enforced, deliberately for now: an inspection without a checklist is
+-- still accepted, as before, so the demo seed's 145 inspections and the
+-- older suites keep working. The screen always uses the checklist when the
+-- venue has one. Making it required is a one-line rule once the seed is
+-- rewritten; until then it is listed as a gap in PROGRESS.
 --
 -- What fails becomes work, in the same transaction as the inspection:
 --   - A failed room gets a new cleaning task for today, the venue's day, with
@@ -201,6 +208,10 @@ begin
   if not found or c.org_id <> (select t.org_id from public.housekeeping_tasks t where t.id = new.task_id) then
     raise exception 'that checklist is not this venue''s' using errcode = '42501';
   end if;
+  if c.room_type_id is not null and c.room_type_id is distinct from
+     (select r.room_type_id from public.housekeeping_tasks t join public.rooms r on r.id = t.room_id where t.id = new.task_id) then
+    raise exception 'that checklist is for another type of room' using errcode = '23514';
+  end if;
   if not c.active then
     raise exception 'that checklist version has been replaced; inspect against the current one' using errcode = '23514';
   end if;
@@ -258,9 +269,12 @@ begin
       values (t.org_id, t.room_id, t.location_id, t.kind, public.venue_today(t.org_id), t.assigned_to,
               greatest(10, coalesce(t.standard_minutes, 30) / 2), redo_note)
       returning id into task_out;
-    exception when others then
-      -- The attendant is not rostered now. The rota rule stands, so the
-      -- task waits for a supervisor to give it to whoever is on.
+    exception when raise_exception then
+      -- The attendant cannot take it now: not rostered, on leave, out of
+      -- hours or no longer working (enforce_housekeeping_assignment, all
+      -- raised as plain exceptions). The rota rule stands, so the task waits
+      -- for a supervisor to give it to whoever is on. Anything else, such as
+      -- a broken constraint, is not caught and fails the inspection.
       insert into public.housekeeping_tasks (org_id, room_id, location_id, kind, task_date, assigned_to, standard_minutes, note)
       values (t.org_id, t.room_id, t.location_id, t.kind, public.venue_today(t.org_id), null,
               greatest(10, coalesce(t.standard_minutes, 30) / 2), redo_note)

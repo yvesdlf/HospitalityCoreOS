@@ -27,7 +27,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `HSK-003 Cleaning tasks: done`
 
 ## [x] HSK-004 Inspection checklists
-- Priority: P3 | Size: M | Status: not started
+- Priority: P3 | Size: M | Status: done
 - Depends on: notifications-tasks, people
 - Acceptance: Template versions; failures create tasks
 - Tests: unit tests; RLS tests if a table is touched

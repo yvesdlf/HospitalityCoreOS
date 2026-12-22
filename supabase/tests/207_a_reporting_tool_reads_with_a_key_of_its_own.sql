@@ -77,6 +77,8 @@ select t.expect_value($$select string_agg(coalesce(refused, 'ok:' || row_count),
    where org_id = (select id from organizations where name = 'Demo Kitchen') and from_date = '1999-03-01'$$,
   'every call is in the ledger, refusals included',
   'ok:1, dataset not allowed for this key, key revoked, key expired');
+select t.expect_value($$select count(*)::text from bi_calls where org_id is null$$,
+  'a call with an unknown key leaves no row nobody could read or delete', '0');
 select t.expect_refused($$delete from bi_calls$$, 'and the ledger cannot be edited', 'append-only');
 select t.expect_ok($$delete from organizations where id = 'b0000000-0000-4000-8000-000000207900'$$,
   'but a venue that is deleted takes its keys and calls with it');

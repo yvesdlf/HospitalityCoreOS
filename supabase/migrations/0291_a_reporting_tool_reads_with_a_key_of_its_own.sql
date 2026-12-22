@@ -32,7 +32,7 @@
 -- is callable by anon (test 23), and the function does exactly the same
 -- whoever calls it, so the service role adds no reach.
 --
--- Every call is written to bi_calls, including refusals. So bi_read returns
+-- Every call with a real key is written to bi_calls, including refusals. So bi_read returns
 -- a refusal as a value instead of raising it, otherwise the ledger row would
 -- be rolled back with the error. The ledger is append-only, except that it
 -- leaves with its venue when the venue is deleted. ai_usage blocked that
@@ -192,9 +192,13 @@ begin
   end;
 
   if why is not null then
-    -- An unknown key is logged with no venue: it could belong to anybody.
-    insert into public.bi_calls (org_id, key_id, dataset, from_date, to_date, refused)
-    values (case when k.id is null then null else k.org_id end, k.id, left(ds, 40), p_from, p_to, why);
+    -- An unknown key is not logged. It belongs to no venue, so no
+    -- administrator could ever see the row, and anybody sending junk would
+    -- grow a ledger nobody may delete.
+    if k.id is not null then
+      insert into public.bi_calls (org_id, key_id, dataset, from_date, to_date, refused)
+      values (k.org_id, k.id, left(ds, 40), p_from, p_to, why);
+    end if;
     return jsonb_build_object('error', why);
   end if;
 

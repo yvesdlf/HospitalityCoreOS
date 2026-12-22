@@ -3481,7 +3481,7 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Each key is scoped to datasets and has an expiry. A revocation needs a reason and is stamped.
   - The hash column is not granted to anyone.
 - **No pay-derived data, decided on yves's behalf:** labour cost and profit per unit read the PAY section, and 0169 makes every pay read traceable to a person. A key belongs to nobody, so the scope check refuses LABOUR.
-- **bi_read** (definer, granted to anon, so the edge function holds only the anon key) filters by the key's own venue and never by a venue the caller names.
+- **bi_read** (definer, granted to service_role only; bi-feed calls it with the service key, since test 23 forbids anything callable before sign-in) filters by the key's own venue and never by a venue the caller names. A call with an unknown key is not logged.
   - It returns a refusal as a value, so the call ledger keeps refused calls.
   - Caps: 366 days and 50,000 rows per call, with a truncated flag (in a header for CSV).
 - **bi_calls** is append-only but leaves with its venue. ai_usage blocks that cascade, the gap noted earlier; this ledger does not.
@@ -3502,3 +3502,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Each failed maintenance item raises a work order (source INSPECTION) in the inspector's name, even if the inspector has no Maintenance access. Their claims are cleared for that one insert, as 0155 does.
 - Test 208 has 15 checks. Dropping the follow-up trigger, the critical rule or the claims clearing each turns checks red. Suites 03, 86, 71, 02 and 202 still pass. There are 4 unit tests.
 - Seen in a browser (2026-12-22), as a throwaway venue owner: the default 8-item list showed. With a critical and a maintenance item failed, Pass was disabled and the screen read "Score 75 … 1 maintenance job will be raised". Recording it gave a pending re-clean task and a work order in the inspector's name. The probe venue and user were deleted afterwards. The checklist editor itself was not exercised.
+- 2026-12-22, from review of 0292:
+  - A checklist meant for another room type is refused (test 208, 17 checks).
+  - The re-clean task's fallback to unassigned now catches only the assignment refusals (plain raise_exception), not every error.
+  - **Gap, named and not closed:** an inspection with no checklist is still accepted and can pass a room on a typed score. Requiring one needs the demo seed's 145 inspections and suites 03 and 86 rewritten first.
+  - **Not tested:** the fallback to unassigned when the attendant is no longer rostered.
+- INS-009 change after CI: unknown-key calls are no longer logged. No venue could see those rows and nobody could delete them (test 207, 19 checks).

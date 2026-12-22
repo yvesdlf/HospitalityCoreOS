@@ -52,6 +52,14 @@ select t.expect_refused($$insert into housekeeping_inspections (org_id, task_id,
             (select id from housekeeping_checklists where name = 'Room inspection' and active),
             '{"bed":{"passed":true},"lamp":{"passed":true}}')$$,
   'every item is answered', 'answer every item');
+select t.expect_ok($$select save_housekeeping_checklist((select id from organizations where name = 'Demo Kitchen'), null, 'T208 other type',
+    (select id from room_types where org_id = (select id from organizations where name = 'Demo Kitchen')
+      and id <> (select room_type_id from rooms where room_number = '2081') limit 1),
+    '[{"key":"x","label":"X"}]')$$, 'a checklist for another room type exists');
+select t.expect_refused($$insert into housekeeping_inspections (org_id, task_id, passed, checklist_id, answers)
+    values ((select id from organizations where name = 'Demo Kitchen'), 'b0000000-0000-4000-8000-000002080020', true,
+            (select id from housekeeping_checklists where name = 'T208 other type'), '{"x":{"passed":true}}')$$,
+  'a room is not inspected against another type''s checklist', 'another type of room');
 select t.expect_refused($$insert into housekeeping_inspections (org_id, task_id, passed, checklist_id, answers)
     values ((select id from organizations where name = 'Demo Kitchen'), 'b0000000-0000-4000-8000-000002080020', true,
             (select id from housekeeping_checklists where name = 'Room inspection' and version = 1),
