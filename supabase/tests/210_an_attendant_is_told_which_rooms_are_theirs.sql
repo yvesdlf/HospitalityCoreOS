@@ -75,6 +75,42 @@ select t.expect_value($$select count(*)::text from notifications
    where employee_id = (select id from employees where employee_number = 'T-1')$$,
   'a room on last week''s sheet tells nobody', '1');
 
+-- A room T-4 finished fails inspection while T-4 is on shift: the re-clean
+-- comes back to them, and the notice says why.
+insert into housekeeping_tasks (id, org_id, room_id, kind, task_date, standard_minutes, assigned_to)
+values ('b0000000-0000-4000-8000-000002100204', :'demo', 'b0000000-0000-4000-8000-000002100104', 'DEPARTURE', :'vt', 30, :'t4');
+update housekeeping_tasks set status = 'DONE' where id = 'b0000000-0000-4000-8000-000002100204';
+set local role authenticated;
+select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
+select t.expect_ok($$insert into housekeeping_inspections (org_id, task_id, passed, findings)
+    values ((select id from organizations where name = 'Demo Kitchen'), 'b0000000-0000-4000-8000-000002100204', false, 'dust under the bed')$$,
+  'room 214 fails inspection');
+reset role;
+-- Both notices carry the same created_at (one transaction), so the second
+-- is picked by what makes it the second, not by time.
+select t.expect_value($$select count(*) filter (where body like 'Room 214 (again, after inspection) on %') || ' of ' || count(*)
+   from notifications
+   where employee_id = (select id from employees where employee_number = 'T-4') and kind = 'ROOMS_ASSIGNED' and body like 'Room 214%'$$,
+  'a room sent back after inspection is named as such', '1 of 2');
+
+-- The same with T-1 off the rota: the re-clean waits unassigned, and
+-- nobody is told a room is theirs.
+select set_config('t.t1_before', (select count(*)::text from notifications where employee_id = :'t1'), false);
+update housekeeping_tasks set status = 'DONE' where id = 'b0000000-0000-4000-8000-000002100202';
+delete from shifts where employee_id = :'t1';
+set local role authenticated;
+select t.act_as('a0000000-0000-0000-0000-000000000001', 'owner@test.local');
+select t.expect_ok($$insert into housekeeping_inspections (org_id, task_id, passed, findings)
+    values ((select id from organizations where name = 'Demo Kitchen'), 'b0000000-0000-4000-8000-000002100202', false, 'towels missing')$$,
+  'room 212 fails inspection with its attendant gone home');
+reset role;
+select t.expect_value($$select coalesce(h.assigned_to::text, 'unassigned') from housekeeping_inspections i
+   join housekeeping_tasks h on h.id = i.follow_up_task_id where i.task_id = 'b0000000-0000-4000-8000-000002100202'$$,
+  'the re-clean waits for whoever is on', 'unassigned');
+select t.expect_value($$select (count(*) - current_setting('t.t1_before')::int)::text from notifications
+   where employee_id = (select id from employees where employee_number = 'T-1')$$,
+  'and nobody is told it is theirs', '0');
+
 -- The notice reaches the attendant's own portal and nobody else's.
 select t.expect_value($$select (employee_id is not null and audience_user_id is null and audience_role is null)::text
    from notifications where kind = 'ROOMS_ASSIGNED' and employee_id = (select id from employees where employee_number = 'T-1')$$,

@@ -3513,7 +3513,7 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 
 ## 2026-12-22 Today on the boards is the venue's today, for the scheduler too (0293)
 - I had missed 0082: it sets each API request's session to the venue's time zone, so `current_date` in a view was already right for a single-venue user. It was wrong in two places:
-  - in UTC scheduler runs, such as the morning flash and scheduled exports;
+  - in UTC scheduler runs. A scheduled report (0155) gets its period on the venue's calendar, and inside it only profit_trend's is_open flag reads the session's date, a one-day edge that is left as it is;
   - for a person at two venues, whose request takes one venue's zone.
 - Ten views now name the row's own venue's day: housekeeping_board, my_rooms, rooms_to_inspect, housekeeping_workload, housekeeping_replenishment, calibration_due, maintenance_due, employee_task_board, unit_overview and venue_overview.
 - The `starts_at::date` casts 0286 introduced, which relied on the session zone, now name the venue's zone.
@@ -3532,11 +3532,11 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - A re-clean from an inspection is named as one.
   - A task dated before the venue's today tells nobody. A finished room that is cancelled is not "withdrawn".
 - The portal's "Rota changes this week" card lists them (en and id).
-- Test 210 has 10 checks. Falsified three ways, each red: no date filter, per-row notices, finished rooms counted as withdrawn.
+- Test 210 has 15 checks, including a re-clean labelled as one and an unrostered re-clean sent to nobody. Falsified four ways, each red: no date filter, per-row notices, finished rooms counted as withdrawn, and the re-clean label not matched.
 - Seen in a browser: a throwaway venue with an attendant (linked by work email) was given two rooms and then had one taken. The portal card showed both lines beside the shift notice. The probe was deleted.
 - **Found, then fixed:** the staff portal showed every shift, clock-in and publish date in the browser's zone. A portal user is not a member, so the venue settings never loaded and fell back to the browser. They now load the zone through venue_timezone() (0082's definer function), and the portal's twelve time and date formats name it. Checked in a browser set to New York for a Bali venue: "Next shift Wed 07:00 AM", which matches the rota notice. A leave carry-over date (a calendar date, not an instant) is left as it was.
 
-## 2026-12-22 HSK-001 Extract requirements: done
-- The housekeeping SPEC is now written. Its requirements were extracted from what migrations 0056 to 0295 already built and cite.
+## 2026-12-22 HSK-001 Extract requirements: in review
+- The housekeeping SPEC is written, but reconstructed from what migrations 0056 to 0295 build and cite. I did not read the Gap Brief, which sits outside this repo, so the ticket's "reviewed" is still owed.
 - It records the database-enforced rules, the named checklist gap, and the hotel-timing decision (in DECISIONS).
 - HSK-002 (offline) is the only open housekeeping ticket.

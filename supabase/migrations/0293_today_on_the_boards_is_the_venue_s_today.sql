@@ -5,9 +5,9 @@
 -- db_pre_request hook, apply_venue_timezone). So for one person at one
 -- venue, CURRENT_DATE in these views was already the venue's day. Two
 -- callers still got the wrong day:
---   - Anything without a request: the scheduler and the reports it renders
---     (the morning flash, scheduled exports) run in UTC. In Bali before
---     08:00 they read yesterday's board, sheet and overview.
+--   - Anything without a request: the scheduler runs in UTC, and so does any
+--     job or notice built from these views outside an API call. In Bali
+--     before 08:00 they read yesterday's board, sheet and overview.
 --   - A person at more than one venue: the hook picks one venue's zone for
 --     the whole request (auth_default_org_id). The other venue's rows were
 --     read on that venue's clock.
@@ -26,7 +26,10 @@
 -- Left alone: the supplier scorecard's 30-day windows (a day's edge at most);
 -- the chase_* scheduler functions, which must move together with their
 -- "already chased" marks; the reference stems, whose sequence lookups move
--- with them; and the reports, which are run inside a request.
+-- with them; and the reports. A scheduled report (0155) is rendered for a
+-- period already worked out on the venue's calendar, in a UTC session; the
+-- only session date inside it is profit_trend's is_open flag, a one-day edge
+-- on the last period, left as it is.
 -- ---------------------------------------------------------------------------
 
 create or replace view public.housekeeping_board with (security_invoker=true) as

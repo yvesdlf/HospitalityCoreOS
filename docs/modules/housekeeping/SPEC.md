@@ -12,7 +12,7 @@ status: in-progress
 ## Purpose
 Room status, cleaning tasks and inspections for hotel venues. Housekeeping exists so a room is never signed off as clean without being cleaned and checked.
 
-The Gap Brief is kept outside this public repository. The requirements below were extracted (HSK-001, 2026-12-22) from that brief's housekeeping section as it was already built into migrations 0056 to 0295, each of which cites its reasoning.
+The Gap Brief is kept outside this public repository and was not read for this. The requirements below were reconstructed on 2026-12-22 (HSK-001) from what migrations 0056 to 0295 build and cite. **Not yet reviewed against the Gap Brief:** yves, or whoever holds the brief, should check this page against its housekeeping section.
 
 ## In scope
 - **Rooms and types** on the venue's location tree (0055). The room's cleaning state is the venue's own fact: DIRTY, CLEAN, INSPECTED, OUT_OF_SERVICE.

@@ -2,8 +2,8 @@
 
 Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day, M about a day, L several days. Update status in place.
 
-## [x] HSK-001 Extract requirements
-- Priority: P2 | Size: S | Status: done
+## [ ] HSK-001 Extract requirements
+- Priority: P2 | Size: S | Status: in review (SPEC reconstructed from the built migrations; not yet checked against the Gap Brief)
 - Depends on: notifications-tasks, people
 - Acceptance: This SPEC completed from the Gap Brief; reviewed
 - Tests: unit tests; RLS tests if a table is touched
