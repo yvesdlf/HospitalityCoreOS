@@ -220,6 +220,11 @@ test.describe("dashboard drill-through", () => {
     await page.keyboard.press("Enter");
 
     await expect(page).toHaveURL(new RegExp(`/reports\\?tab=labour&from=${from}&to=${to}$`));
+    // The same wait as the test below: the reports page draws no tab until
+    // its report queries return, and on a cold CI database the Labour tab
+    // was not there within five seconds (seen on PR 113, which added one
+    // more report to the page).
+    await ready(page, "Reports");
     await expect(page.getByRole("tab", { name: "Labour", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#period-from")).toHaveValue(from);
     await expect(page.locator("#period-to")).toHaveValue(to);
