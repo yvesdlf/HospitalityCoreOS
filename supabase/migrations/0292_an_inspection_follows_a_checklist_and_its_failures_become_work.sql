@@ -169,6 +169,9 @@ begin
   perform set_config('hcos.checklist_write', '', true);
 end $$;
 
+-- A seeder writes into any venue it is handed, so nobody signed in may call it (test 23).
+revoke all on function public.seed_housekeeping_checklist(uuid) from public, anon, authenticated;
+
 insert into public.organization_seeders (ordinal, function_name, note)
 values (115, 'seed_housekeeping_checklist', 'The default room inspection checklist. 0292.')
 on conflict do nothing;

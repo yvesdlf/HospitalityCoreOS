@@ -27,8 +27,10 @@
 -- One function, bi_read, does all the reading. It is security definer and
 -- filters by the key's own venue. It never takes a venue from the caller,
 -- because the views it reads are security invoker and as definer they would
--- otherwise return every venue. It is granted to anon: the key is the only
--- credential, and the edge function that fronts it holds no service key.
+-- otherwise return every venue. It is granted to service_role only, which
+-- the edge function uses for this one call. Nothing that runs before sign-in
+-- is callable by anon (test 23), and the function does exactly the same
+-- whoever calls it, so the service role adds no reach.
 --
 -- Every call is written to bi_calls, including refusals. So bi_read returns
 -- a refusal as a value instead of raising it, otherwise the ledger row would
@@ -230,5 +232,5 @@ begin
                             'rows', out, 'row_count', least(n, cap), 'truncated', n > cap);
 end $$;
 
-revoke all on function public.bi_read(text, text, date, date) from public;
-grant execute on function public.bi_read(text, text, date, date) to anon, authenticated;
+revoke all on function public.bi_read(text, text, date, date) from public, anon, authenticated;
+grant execute on function public.bi_read(text, text, date, date) to service_role;

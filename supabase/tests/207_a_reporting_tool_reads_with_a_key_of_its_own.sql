@@ -44,12 +44,12 @@ select t.expect_value($$select count(*)::text from information_schema.column_pri
 select t.expect_ok($$select revoke_bi_key((select id from bi_keys where name = 'Old'), 'T-207 rotated')$$, 'a key is revoked with a reason');
 
 select '── what the key reads ────────────────────────────────────────────';
--- The harness lives in schema t; anon may use it for this transaction only.
+-- bi_read is the service role's to call (the edge function); read as postgres.
 reset role;
-grant usage on schema t to anon;
-grant execute on all functions in schema t to anon;
-set local role anon;
 select t.act_as_nobody();
+select t.expect_value($$select has_function_privilege('anon', 'bi_read(text,text,date,date)', 'execute')::text || ':' ||
+     has_function_privilege('authenticated', 'bi_read(text,text,date,date)', 'execute')::text$$,
+  'nobody signed in or not can call the reader directly', 'false:false');
 select t.expect_value($$select r -> 'rows' ->> 'length' from (select jsonb_build_object('rows', jsonb_build_object('length',
       jsonb_array_length(x -> 'rows') || ' rows, gross ' || (x -> 'rows' -> 0 ->> 'gross_amount')
       || ', row_count ' || (x ->> 'row_count') || ', truncated ' || (x ->> 'truncated'))) r
@@ -63,8 +63,7 @@ select t.expect_value($$select bi_read(current_setting('t.k') || 'x', 'SALES', '
   'nor does a wrong one', 'unknown key');
 select t.expect_value($$select bi_read(current_setting('t.k'), 'SALES', '1999-01-01', '2000-01-02') ->> 'error'$$,
   'and no more than 366 days at once', 'at most 366 days per call');
-select t.expect_refused($$select * from bi_keys$$, 'the anonymous caller cannot list keys', 'permission denied');
-reset role;
+select t.expect_value($$select has_table_privilege('anon', 'bi_keys', 'select')::text$$, 'the anonymous caller cannot list keys', 'false');
 
 select '── expiry and the ledger ─────────────────────────────────────────';
 select t.expect_refused($$update bi_keys set datasets = array['SALES', 'COST_OF_GOODS'] where name = 'Power BI'$$,

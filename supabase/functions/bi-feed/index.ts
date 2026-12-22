@@ -7,9 +7,10 @@
 //
 // JWT verification is off for this function in config.toml, because a
 // reporting tool has no session. The key is checked by bi_read, not here.
-// This function holds only the anonymous key: it cannot read anything the
-// key could not, and the caller's header is never forwarded to Postgres as a
-// session.
+// It calls bi_read with the service key, because bi_read is not open to
+// anon (nothing is, before sign-in). bi_read filters by the key's own venue
+// whoever calls it, and the caller's header is never forwarded to Postgres
+// as a session.
 // ---------------------------------------------------------------------------
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { readFeedRequest, refusalStatus, rowsToCsv } from "../_shared/bi-feed.ts";
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status);
   const { key, dataset, from, to, format } = parsed.request;
 
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await db.rpc("bi_read", { p_key: key, p_dataset: dataset, p_from: from, p_to: to });
