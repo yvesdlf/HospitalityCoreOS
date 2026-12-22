@@ -1,6 +1,31 @@
 import { test, expect, type Page } from "@playwright/test";
 import { ready, openFirstRow } from "./helpers";
 
+// When a test here fails, say which requests never answered and what the
+// page logged. Two tests began failing on PR 113 with a report page stuck
+// on "Loading…" and a dashboard that never went quiet, at a time of day and
+// not after a code change, and the screenshot alone could not say why.
+const open = new WeakMap<Page, Map<string, number>>();
+const logged = new WeakMap<Page, string[]>();
+test.beforeEach(async ({ page }) => {
+  const pending = new Map<string, number>();
+  const lines: string[] = [];
+  open.set(page, pending); logged.set(page, lines);
+  const key = (u: string, m: string) => `${m} ${u.replace(/^https?:\/\/[^/]+/, "").slice(0, 160)}`;
+  page.on("request", (r) => pending.set(key(r.url(), r.method()), Date.now()));
+  const done = (r: { url(): string; method(): string }) => pending.delete(key(r.url(), r.method()));
+  page.on("requestfinished", done);
+  page.on("requestfailed", (r) => { done(r); lines.push(`failed ${key(r.url(), r.method())}: ${r.failure()?.errorText}`); });
+  page.on("response", (r) => { if (r.status() >= 400) lines.push(`${r.status()} ${key(r.url(), r.request().method())}`); });
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") lines.push(`console ${m.type()}: ${m.text().slice(0, 300)}`); });
+});
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus) return;
+  const now = Date.now();
+  const stuck = [...(open.get(page) ?? new Map()).entries()].map(([k, t]) => `${k} (open ${Math.round((now - t) / 1000)} s)`);
+  console.log(`[diagnostics] ${info.title}\n  unanswered: ${stuck.join("\n    ") || "none"}\n  ${(logged.get(page) ?? []).slice(-25).join("\n  ")}`);
+});
+
 /**
  * Keyboard operability — Design Bible §12.
  *
