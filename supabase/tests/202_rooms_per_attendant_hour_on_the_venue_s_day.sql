@@ -13,7 +13,10 @@ select set_config('t.vt', :'vt', false);
 
 -- The attendant (T-4) works 06:00 to 14:30 today with a 30-minute break:
 -- 480 minutes, starting at 22:00 UTC yesterday.
-delete from shifts where employee_id = (select id from employees where employee_number = 'T-4');
+-- T-1 too: the demo seed rosters people around the UTC date, so on some
+-- hours of the day T-1 had a seeded shift on the venue's yesterday and
+-- "nothing on the rota" was false (red at 16:30 UTC).
+delete from shifts where employee_id in (select id from employees where employee_number in ('T-1', 'T-4'));
 insert into shifts (org_id, employee_id, starts_at, ends_at, break_minutes, status)
 values (:'demo', (select id from employees where employee_number = 'T-4'),
         (:'vt'::date + time '06:00') at time zone 'Asia/Makassar', (:'vt'::date + time '14:30') at time zone 'Asia/Makassar', 30, 'PUBLISHED');

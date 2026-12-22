@@ -11,6 +11,10 @@ select id as demo from organizations where name = 'Demo Kitchen' \gset
 update organizations set timezone = 'Asia/Makassar' where id = :'demo';
 select (current_date - 1) as d \gset
 select set_config('t.d', :'d', false);
+-- "Today" for the room is the venue's (0290), not the session's: between
+-- 16:00 and 24:00 UTC the two differ, and a shift dated by current_date
+-- was yesterday's to the venue (this check went red at 16:30 UTC).
+select public.venue_today(:'demo') as vt \gset
 
 insert into sub_recipes (id, org_id, name, category, status, batch_yield_qty, batch_yield_unit, shelf_life_days)
 values ('b0000000-0000-4000-8000-000002050001', :'demo', 'T205-Sauce', 'Sauces', 'ACTUAL', 1, 'l', 3);
@@ -19,8 +23,8 @@ values ('b0000000-0000-4000-8000-000002050001', :'demo', 'T205-Sauce', 'Sauces',
 delete from shifts where employee_id = (select id from employees where employee_number = 'T-4');
 insert into shifts (org_id, employee_id, starts_at, ends_at, break_minutes, status)
 values (:'demo', (select id from employees where employee_number = 'T-4'),
-        (current_date + time '06:00') at time zone 'Asia/Makassar',
-        (current_date + time '14:00') at time zone 'Asia/Makassar', 30, 'PUBLISHED');
+        (:'vt'::date + time '06:00') at time zone 'Asia/Makassar',
+        (:'vt'::date + time '14:00') at time zone 'Asia/Makassar', 30, 'PUBLISHED');
 
 set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
