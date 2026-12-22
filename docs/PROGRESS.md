@@ -3540,3 +3540,14 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - The housekeeping SPEC is written, but reconstructed from what migrations 0056 to 0295 build and cite. I did not read the Gap Brief, which sits outside this repo, so the ticket's "reviewed" is still owed.
 - It records the database-enforced rules, the named checklist gap, and the hotel-timing decision (in DECISIONS).
 - HSK-002 (offline) is the only open housekeeping ticket.
+
+## 2026-12-22 CI on PR 113: what was red, and why
+- **Profit by outlet was slow (0296).** unit_profit_daily computed "goods nobody gave an outlet" as a subquery that rescanned and re-checked every stock movement for each outlet and day. It now aggregates once and joins.
+  - The output is identical: same 210 rows, same hash on a scratch copy of the demo venue.
+  - The query time fell from 1.3 s to 0.55 s.
+  - The keyboard suite's drill-through test had been finding the reports page still loading.
+- **A token refresh reloaded the whole app.** Every auth event re-read memberships, the catalogue and the access grid, including the repeated SIGNED_IN supabase-js sends for the same person. Now only the session is replaced. The dashboard's set-up steps are keyed on ids, not objects.
+  - Their member count asked for a column that does not exist, so the steps never showed. Fixed.
+- **Tests 202 and 205 depended on the hour.** They went red between 16:00 and 24:00 UTC, when Bali's date is a day ahead. Both now use venue_today.
+- **Visual baselines.** The editors were updated to features already on the stack, using CI's own renders.
+- A scratch database (`hcos_scratch`, beside the sandbox) was built from the migrations and the demo seeds to profile the reports. The sandbox itself was not touched. Stubs stood in for pg_cron and vault there.
