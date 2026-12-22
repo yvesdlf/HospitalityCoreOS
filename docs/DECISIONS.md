@@ -480,3 +480,8 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 ## 2026-12-21 Reporting-tool keys read no pay (decided on yves's behalf)
 - Power BI and Tableau keys can read takings and cost of goods only. Labour cost and profit per unit come from pay, and every pay read has to be traceable to a person (0169). A key is nobody, so it reads no pay.
 - If an owner wants labour in Power BI, that needs a scope of its own and a person named as accountable for its reads. It is a later decision for the owner, not a default.
+
+## 2026-12-22 Housekeeping ships with the app (decided on yves's behalf)
+- The housekeeping SPEC left "hotel scope timing" open.
+- Housekeeping is built through HSK-005. A venue with no rooms sees empty boards and nothing else changes, so holding it back would only hide finished work.
+- It ships with the rest of the app. A PMS link stays out of scope until a venue asks for one.

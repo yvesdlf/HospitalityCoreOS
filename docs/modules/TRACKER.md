@@ -131,7 +131,7 @@
 | PPL-007 | People (rostering, time, leave, payroll export) | Payroll export | P2 | L | P3 Intelligence |[x] |
 | PPL-008 | People (rostering, time, leave, payroll export) | Training and certificates | P3 | M | P3 Intelligence | [x] |
 | PPL-009 | People (rostering, time, leave, payroll export) | Branded payslip and roster PDFs | P2 | M | P3 Intelligence | [ ] |
-| HSK-001 | Housekeeping (hotel module) | Extract requirements | P2 | S | P4 Scale | [ ] |
+| HSK-001 | Housekeeping (hotel module) | Extract requirements | P2 | S | P4 Scale | [x] |
 | HSK-002 | Housekeeping (hotel module) | Room status board | P3 | L | P4 Scale | [ ] |
 | HSK-003 | Housekeeping (hotel module) | Cleaning tasks | P3 | M | P4 Scale | [x] |
 | HSK-004 | Housekeeping (hotel module) | Inspection checklists | P3 | M | P4 Scale | [x] |

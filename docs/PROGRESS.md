@@ -3535,3 +3535,8 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Test 210 has 10 checks. Falsified three ways, each red: no date filter, per-row notices, finished rooms counted as withdrawn.
 - Seen in a browser: a throwaway venue with an attendant (linked by work email) was given two rooms and then had one taken. The portal card showed both lines beside the shift notice. The probe was deleted.
 - **Found, then fixed:** the staff portal showed every shift, clock-in and publish date in the browser's zone. A portal user is not a member, so the venue settings never loaded and fell back to the browser. They now load the zone through venue_timezone() (0082's definer function), and the portal's twelve time and date formats name it. Checked in a browser set to New York for a Bali venue: "Next shift Wed 07:00 AM", which matches the rota notice. A leave carry-over date (a calendar date, not an instant) is left as it was.
+
+## 2026-12-22 HSK-001 Extract requirements: done
+- The housekeeping SPEC is now written. Its requirements were extracted from what migrations 0056 to 0295 already built and cite.
+- It records the database-enforced rules, the named checklist gap, and the hotel-timing decision (in DECISIONS).
+- HSK-002 (offline) is the only open housekeeping ticket.
