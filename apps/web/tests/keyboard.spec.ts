@@ -22,8 +22,9 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }, info) => {
   if (info.status === info.expectedStatus) return;
   const now = Date.now();
+  const auth = await page.evaluate(() => (window as unknown as { __hcosAuthEvents?: string[] }).__hcosAuthEvents ?? []).catch(() => []);
   const stuck = [...(open.get(page) ?? new Map()).entries()].map(([k, t]) => `${k} (open ${Math.round((now - t) / 1000)} s)`);
-  console.log(`[diagnostics] ${info.title}\n  unanswered: ${stuck.join("\n    ") || "none"}\n  ${(logged.get(page) ?? []).slice(-25).join("\n  ")}`);
+  console.log(`[diagnostics] ${info.title}\n  auth events: ${auth.join(", ") || "none"}\n  unanswered: ${stuck.join("\n    ") || "none"}\n  ${(logged.get(page) ?? []).slice(-25).join("\n  ")}`);
 });
 
 /**
