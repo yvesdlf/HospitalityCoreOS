@@ -133,7 +133,7 @@
 | PPL-009 | People (rostering, time, leave, payroll export) | Branded payslip and roster PDFs | P2 | M | P3 Intelligence | [ ] |
 | HSK-001 | Housekeeping (hotel module) | Extract requirements | P2 | S | P4 Scale | [ ] |
 | HSK-002 | Housekeeping (hotel module) | Room status board | P3 | L | P4 Scale | [ ] |
-| HSK-003 | Housekeeping (hotel module) | Cleaning tasks | P3 | M | P4 Scale | [ ] |
+| HSK-003 | Housekeeping (hotel module) | Cleaning tasks | P3 | M | P4 Scale | [x] |
 | HSK-004 | Housekeeping (hotel module) | Inspection checklists | P3 | M | P4 Scale | [x] |
 | HSK-005 | Housekeeping (hotel module) | Productivity KPI | P3 | S | P4 Scale | [x] |
 | INS-001 | Insights and reporting | Metrics layer and METRICS.md | P1 | L | P2 Operations |[x] |

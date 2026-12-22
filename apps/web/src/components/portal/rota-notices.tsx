@@ -6,6 +6,8 @@
 // The last seven days, since an older change is already on the shift list
 // itself. A certificate about to lapse (0269) is here too: it decides
 // whether the rota will take this person, so it belongs beside the rota.
+// Rooms given to or taken from an attendant (HSK-003, 0295) are here too:
+// they are the day's work in the same way a shift is.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from "react";
@@ -13,7 +15,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { requireSupabase } from "@/lib/supabase";
 import { useT } from "@/stores/locale-store";
 
-interface Notice { id: string; kind: "SHIFT_PUBLISHED" | "SHIFT_WITHDRAWN" | "CERTIFICATE_EXPIRING"; body: string | null; createdAt: string }
+const KINDS = ["SHIFT_PUBLISHED", "SHIFT_WITHDRAWN", "CERTIFICATE_EXPIRING", "ROOMS_ASSIGNED", "ROOMS_WITHDRAWN"] as const;
+type NoticeKind = (typeof KINDS)[number];
+const LABEL: Record<NoticeKind, string> = {
+  SHIFT_PUBLISHED: "portal.rota.published",
+  SHIFT_WITHDRAWN: "portal.rota.withdrawn",
+  CERTIFICATE_EXPIRING: "portal.rota.certificate",
+  ROOMS_ASSIGNED: "portal.rota.rooms",
+  ROOMS_WITHDRAWN: "portal.rota.roomsGone",
+};
+
+interface Notice { id: string; kind: NoticeKind; body: string | null; createdAt: string }
 
 export function RotaNotices() {
   const t = useT();
@@ -21,7 +33,7 @@ export function RotaNotices() {
   useEffect(() => {
     const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
     void requireSupabase().from("notifications").select("id, kind, body, created_at")
-      .in("kind", ["SHIFT_PUBLISHED", "SHIFT_WITHDRAWN", "CERTIFICATE_EXPIRING"]).gte("created_at", since)
+      .in("kind", [...KINDS]).gte("created_at", since)
       .order("created_at", { ascending: false }).limit(8)
       .then(({ data }) => setNotices(((data ?? []) as any[]).map((r) => ({ id: r.id, kind: r.kind, body: r.body ?? null, createdAt: r.created_at }))));
   }, []);
@@ -33,9 +45,8 @@ export function RotaNotices() {
         <ul className="space-y-1">
           {notices.map((n) => (
             <li key={n.id} className="flex gap-2">
-              <span className={n.kind === "SHIFT_PUBLISHED" ? "text-status-success" : "text-status-warning"}>
-                {t(n.kind === "SHIFT_WITHDRAWN" ? "portal.rota.withdrawn"
-                  : n.kind === "CERTIFICATE_EXPIRING" ? "portal.rota.certificate" : "portal.rota.published")}
+              <span className={n.kind === "SHIFT_PUBLISHED" || n.kind === "ROOMS_ASSIGNED" ? "text-status-success" : "text-status-warning"}>
+                {t(LABEL[n.kind])}
               </span>
               <span className="text-muted-foreground">{n.body}</span>
             </li>

@@ -18,8 +18,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `HSK-002 Room status board: done`
 
-## [ ] HSK-003 Cleaning tasks
-- Priority: P3 | Size: M | Status: not started
+## [x] HSK-003 Cleaning tasks
+- Priority: P3 | Size: M | Status: done
 - Depends on: notifications-tasks, people
 - Acceptance: Assignment from shared tasks engine
 - Tests: unit tests; RLS tests if a table is touched

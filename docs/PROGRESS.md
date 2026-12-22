@@ -3523,3 +3523,15 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - the overview's date is the venue's today.
 - With the 0082 hook the earlier 0287–0289 fixes stand: they replaced explicit `AT TIME ZONE 'UTC'`, which ignored the session. So does 0291/0292's use of venue_today.
 - **Still on the session's date, and right for API calls through 0082:** the remaining roughly 40 current_date uses (chase_*, reference stems, supplier windows, reports). The chase_* functions run from the scheduler and need their "already chased" marks moved with them, so they are a separate change.
+
+## 2026-12-22 An attendant is told which rooms are theirs (HSK-003, 0294/0295)
+- HSK-003 Cleaning tasks: done.
+- Rooms were already given out under the shared engine's rules: the rota decides who may take one, and My day lists them (NOT-004). What was missing was the notice every other assignment sends.
+- Changes to housekeeping_tasks now send ROOMS_ASSIGNED and ROOMS_WITHDRAWN through notify_recipients. They go to the employee, so they reach the staff portal and not the managers' bell.
+  - One notice per person, day and statement, so handing out a floor is one notice, not fourteen. These are statement triggers with transition tables.
+  - A re-clean from an inspection is named as one.
+  - A task dated before the venue's today tells nobody. A finished room that is cancelled is not "withdrawn".
+- The portal's "Rota changes this week" card lists them (en and id).
+- Test 210 has 10 checks. Falsified three ways, each red: no date filter, per-row notices, finished rooms counted as withdrawn.
+- Seen in a browser: a throwaway venue with an attendant (linked by work email) was given two rooms and then had one taken. The portal card showed both lines beside the shift notice. The probe was deleted.
+- **Observed, not fixed:** the portal's "Next shift" line shows the time in the browser's zone (03:00 PM on a Mac east of UTC). The notice beside it, and the venue, said 07:00 UTC. The rest of the portal needs checking for the same thing.
