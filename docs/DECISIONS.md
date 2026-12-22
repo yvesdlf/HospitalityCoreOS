@@ -472,7 +472,7 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 
 ## 2026-12-21 A venue's day comes from its own time zone setting (decided on yves's behalf)
 - Any date the system derives from a moment uses the venue's own time zone: organizations.timezone, read through org_timezone(org). This covers pay days, overtime, timesheet weeks, use-by dates, report days and blank dates. It does not use the browser's zone or the database session's.
-  - The scheduler and emailed reports run in UTC, and two people at one venue can sit in different zones.
+  - The scheduler and emailed reports run in UTC, and a person can work at two venues in different zones. 0082 already sets an API request's session to the venue's zone; naming the row's own venue makes the answer independent of the session.
   - The labour law the rota enforces (2003/88/EC) is about the venue's working day.
 - A venue with no zone set reads as UTC, which is what everything did before.
 - Payroll runs already built are not rebuilt. A venue east or west of UTC may see a different daily overtime figure on its next run, and that new figure is the correct one.

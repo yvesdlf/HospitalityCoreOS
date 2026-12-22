@@ -3461,8 +3461,10 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   Date arithmetic on already-chosen dates (rota weeks, report ranges) was left alone.
 
 ## 2026-12-21 Today is the venue's today: date columns and the housekeeping report (0290)
-- **housekeeping_report:** 0289 left it as `current_date - <venue's date>`, which mixes two clocks. current_date is the session's date, and the scheduler runs in UTC, so before 08:00 in Bali a room changed that morning read -1 days. Both sides now use the venue's today. (Found on review of 0289.)
-- **Fifteen date columns defaulted to current_date:** received_on on lots, receipts and invoices; opened_on; found_on; read_on; valid_from; and others. A default cannot see the row's venue, so east of UTC a 07:00 delivery was dated yesterday, and a lot's received date drives first-in-first-out.
+- **housekeeping_report:** 0289 left it as `current_date - <venue's date>`, which mixes two clocks when the report is rendered by the scheduler (UTC). There, before 08:00 in Bali, a room changed that morning read -1 days. Inside an API request, 0082 already makes the two clocks agree. Both sides now use the venue's today. (Found on review of 0289.)
+- **Fifteen date columns defaulted to current_date:** received_on on lots, receipts and invoices; opened_on; found_on; read_on; valid_from; and others.
+  - **Correction (2026-12-22):** 0082 already puts every API request in the venue's time zone, so through the app these defaults were the venue's day. The wrong day came only from writes with no request: scheduler jobs, functions run by the system, and imports run as postgres. The original note here overstated it.
+  - The trigger is still the right fix. It does not depend on the session, and a person at two venues gets each row's own venue's day.
   - The defaults are replaced by one trigger, fill_venue_day, named a0_ so it fires before the triggers that read the date. It fills a blank date with venue_today(org). A date that was given is kept.
 - Test 206 has 6 checks:
   - leave on the venue's day (the enforce_shift_rules change in 0289, now proved);
@@ -3508,3 +3510,16 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - **Gap, named and not closed:** an inspection with no checklist is still accepted and can pass a room on a typed score. Requiring one needs the demo seed's 145 inspections and suites 03 and 86 rewritten first.
   - **Not tested:** the fallback to unassigned when the attendant is no longer rostered.
 - INS-009 change after CI: unknown-key calls are no longer logged. No venue could see those rows and nobody could delete them (test 207, 19 checks).
+
+## 2026-12-22 Today on the boards is the venue's today, for the scheduler too (0293)
+- I had missed 0082: it sets each API request's session to the venue's time zone, so `current_date` in a view was already right for a single-venue user. It was wrong in two places:
+  - in UTC scheduler runs, such as the morning flash and scheduled exports;
+  - for a person at two venues, whose request takes one venue's zone.
+- Ten views now name the row's own venue's day: housekeeping_board, my_rooms, rooms_to_inspect, housekeeping_workload, housekeeping_replenishment, calibration_due, maintenance_due, employee_task_board, unit_overview and venue_overview.
+- The `starts_at::date` casts 0286 introduced, which relied on the session zone, now name the venue's zone.
+- Test 209 runs in a UTC session, as the scheduler does, using a zone whose date differs from UTC's at that moment:
+  - a task dated the venue's today is on the board, the inspection list and the workload;
+  - a task due today reads 0 days;
+  - the overview's date is the venue's today.
+- With the 0082 hook the earlier 0287–0289 fixes stand: they replaced explicit `AT TIME ZONE 'UTC'`, which ignored the session. So does 0291/0292's use of venue_today.
+- **Still on the session's date, and right for API calls through 0082:** the remaining roughly 40 current_date uses (chase_*, reference stems, supplier windows, reports). The chase_* functions run from the scheduler and need their "already chased" marks moved with them, so they are a separate change.
