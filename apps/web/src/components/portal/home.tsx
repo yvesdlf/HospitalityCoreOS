@@ -19,6 +19,7 @@
 // splitting that into two applications means checking two places.
 // ---------------------------------------------------------------------------
 
+import { venue } from "@/lib/venue";
 import { useMemo, useState } from "react";
 import {
   Clock, CalendarDays, FileText, Cake, CalendarOff, Loader2,
@@ -162,7 +163,7 @@ export function PortalHome(p: HomeProps) {
         </h1>
         <p className="text-sm text-muted-foreground">
           {t("portal.home.today", {
-            date: now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }),
+            date: now.toLocaleDateString(undefined, { timeZone: venue().timezone, weekday: "long", day: "numeric", month: "long" }),
           })}
           {p.profile.jobTitle && ` · ${p.profile.jobTitle}`}
         </p>
@@ -200,7 +201,7 @@ export function PortalHome(p: HomeProps) {
             <CircleCheck aria-hidden="true" className="size-4 text-status-success" />
             <span className="font-medium">{t("portal.clock.youAreIn")}</span>
             <span className="text-muted-foreground">
-              {t("portal.clock.sinceTime", { time: new Date(p.openPunch.clockInAt).toLocaleTimeString([], {
+              {t("portal.clock.sinceTime", { time: new Date(p.openPunch.clockInAt).toLocaleTimeString([], { timeZone: venue().timezone,
                 hour: "2-digit", minute: "2-digit",
               }) })}
             </span>
@@ -210,7 +211,7 @@ export function PortalHome(p: HomeProps) {
             <Clock aria-hidden="true" className="size-4 text-muted-foreground" />
             <span className="text-muted-foreground">
               {nextShift
-                ? t("portal.clock.notInNext", { when: new Date(nextShift.startsAt).toLocaleString([], {
+                ? t("portal.clock.notInNext", { when: new Date(nextShift.startsAt).toLocaleString([], { timeZone: venue().timezone,
                     weekday: "short", hour: "2-digit", minute: "2-digit",
                   }) })
                 : t("portal.clock.notInNone")}
@@ -266,7 +267,7 @@ export function PortalHome(p: HomeProps) {
                           <span className="flex-1 font-medium">{d.title}</span>
                           <span className="text-xs text-muted-foreground">
                             {d.publishedAt
-                              ? new Date(d.publishedAt).toLocaleDateString()
+                              ? new Date(d.publishedAt).toLocaleDateString(undefined, { timeZone: venue().timezone })
                               : ""}
                           </span>
                         </button>
