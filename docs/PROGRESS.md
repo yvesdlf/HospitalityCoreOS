@@ -3591,5 +3591,19 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - Checked in the browser with a throwaway venue: flags, logging minibar use and posting it, a lobby twice a day, the hold field, and switching housekeeping off (the section disappeared). The venue and its user were deleted afterwards.
 - **Gaps.**
   - Attendants who use only the staff portal cannot log room use there yet; it is on the board.
-  - Nothing deletes expired attachments yet (0059), so the one-year photo retention is computed but not enforced.
+  - ~~Nothing deletes expired attachments yet (0059).~~ Fixed the same day by 0303, below.
   - Whether housekeeping is priced separately is still yves's call.
+
+## 2026-12-23 Media past its retention is removed (0303)
+- 0059 gave every photograph and video a delete-after date, from its venue's retention table, and nothing ever acted on it. Photos of incidents, deliveries and guests' belongings were kept for ever, whatever the venue had set. GDPR Art 5(1)(e).
+- sweep_expired_attachments() runs daily at 03:50 UTC. For each file past its date it:
+  - queues the file for deletion from storage (the 0080 queue);
+  - writes an append-only attachment_expiries line saying a file was there, whose it was and when it went;
+  - removes the attachment row.
+
+  The record the file was attached to stays.
+- Test 216: 12 checks. With the sweep stubbed and the append-only trigger dropped, 6 went red.
+- Gap: there is no legal hold. A file needed for a claim beyond its retention can only be kept by lengthening that kind's retention.
+
+## 2026-12-23 Reports draw their tabs at once
+- The keyboard test for the dashboard drill-through timed out twice in CI. The Reports page drew no tabs until all twenty report reads had returned. The tabs now draw straight away, and only their contents wait.
