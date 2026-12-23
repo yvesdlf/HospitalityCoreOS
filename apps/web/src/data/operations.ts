@@ -1127,22 +1127,52 @@ export async function fetchLostProperty(): Promise<LostPropertyRow[]> {
 export async function bookLostProperty(input: {
   description: string; foundInRoomId: string | null;
   foundByEmployeeId: string | null; storageRef: string | null;
-}): Promise<void> {
-  const { error } = await requireSupabase().from("lost_property").insert({
+}): Promise<string> {
+  const { data, error } = await requireSupabase().from("lost_property").insert({
     description: input.description, found_in_room_id: input.foundInRoomId,
     found_by_employee_id: input.foundByEmployeeId, storage_ref: input.storageRef,
-  });
+  }).select("id").single();
   if (error) fail("bookLostProperty", error);
+  return data!.id as string;
+}
+
+/** A photo of the item, or of its handover or the claimant's signature (0300). Returns the attachment id. */
+export async function attachLostPropertyImage(itemId: string, file: File, caption: string | null): Promise<string> {
+  const [row] = await uploadAttachments("LOST_PROPERTY", itemId, [{ file, durationSeconds: null, caption }]);
+  return row.id;
+}
+
+export interface LostPropertyDue { id: string; reference: string | null; description: string; holdUntil: string; daysPastHold: number; storageRef: string | null }
+
+/** Held items past the venue's hold period: the disposal list (Gap Brief §4.3). */
+export async function fetchLostPropertyDue(): Promise<LostPropertyDue[]> {
+  const { data, error } = await requireSupabase().from("lost_property_due").select("*").order("hold_until");
+  if (error) fail("fetchLostPropertyDue", error);
+  return (data ?? []).map((r: any) => ({ id: r.id, reference: r.reference, description: r.description,
+    holdUntil: r.hold_until, daysPastHold: Number(r.days_past_hold), storageRef: r.storage_ref ?? null }));
+}
+
+export async function fetchLostPropertyHoldDays(orgId: string): Promise<number> {
+  const { data, error } = await requireSupabase().from("organizations").select("lost_property_hold_days").eq("id", orgId).single();
+  if (error) fail("fetchLostPropertyHoldDays", error);
+  return Number(data?.lost_property_hold_days ?? 90);
+}
+
+export async function setLostPropertyHoldDays(orgId: string, days: number): Promise<void> {
+  const { error } = await requireSupabase().from("organizations").update({ lost_property_hold_days: days }).eq("id", orgId);
+  if (error) fail("setLostPropertyHoldDays", error);
 }
 
 export async function releaseLostProperty(input: {
   id: string; status: "RETURNED" | "DISPOSED" | "DONATED";
   releasedTo: string | null; releaseNote: string | null;
+  /** Required for RETURNED: an image attached to this item (0300). */
+  releaseProofId?: string | null;
 }): Promise<void> {
   const db = requireSupabase();
   const { data: auth } = await db.auth.getUser();
   const { error } = await db.from("lost_property").update({
-    status: input.status, released_to: input.releasedTo,
+    status: input.status, released_to: input.releasedTo, release_proof_id: input.releaseProofId ?? null,
     release_note: input.releaseNote, released_by_email: auth.user?.email ?? null,
   }).eq("id", input.id);
   if (error) fail("releaseLostProperty", error);
@@ -1182,7 +1212,7 @@ export async function fetchHousekeepingReplenishment(): Promise<ReplenishmentRow
  * after it.
  */
 
-export type AttachmentParentType = "WORK_ORDER" | "HACCP_RECORD" | "STOCK_MOVEMENT" | "REQUEST" | "GOODS_RECEIPT" | "CHECKLIST_RUN" | "INCIDENT";
+export type AttachmentParentType = "WORK_ORDER" | "HACCP_RECORD" | "STOCK_MOVEMENT" | "REQUEST" | "GOODS_RECEIPT" | "CHECKLIST_RUN" | "INCIDENT" | "LOST_PROPERTY";
 
 export interface MediaLimit {
   mimeType: string;

@@ -38,13 +38,15 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SignaturePad } from "@/components/shared/signature-pad";
 import {
   fetchHousekeepingBoard, fetchRoomTypes, fetchHousekeepingWorkload,
   fetchLostProperty, fetchHousekeepingReplenishment,
   setRoomState, setRoomOccupancy, setRoomGuestFlags, publishHousekeepingSheet,
   finishHousekeepingTask, inspectHousekeepingTask,
   fetchActiveInspectionChecklists, inspectWithChecklist, saveInspectionChecklist,
-  bookLostProperty, releaseLostProperty, fetchEmployees,
+  bookLostProperty, releaseLostProperty, fetchEmployees, attachLostPropertyImage,
+  fetchLostPropertyDue, fetchLostPropertyHoldDays, setLostPropertyHoldDays, type LostPropertyDue,
   type BoardRow, type RoomTypeRow, type WorkloadRow,
   type LostPropertyRow, type ReplenishmentRow,
 } from "@/data/repository";
@@ -109,6 +111,7 @@ export function HousekeepingPage() {
   const [types, setTypes] = useState<RoomTypeRow[]>([]);
   const [workload, setWorkload] = useState<WorkloadRow[]>([]);
   const [lost, setLost] = useState<LostPropertyRow[]>([]);
+  const [due, setDue] = useState<LostPropertyDue[]>([]);
   const [stock, setStock] = useState<ReplenishmentRow[]>([]);
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,11 +134,11 @@ export function HousekeepingPage() {
     if (!isSupabaseConfigured) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [b, t, w, l, s, emp] = await Promise.all([
+      const [b, t, w, l, s, emp, d] = await Promise.all([
         fetchHousekeepingBoard(), fetchRoomTypes(), fetchHousekeepingWorkload(),
-        fetchLostProperty(), fetchHousekeepingReplenishment(), fetchEmployees(),
+        fetchLostProperty(), fetchHousekeepingReplenishment(), fetchEmployees(), fetchLostPropertyDue(),
       ]);
-      setBoard(b); setTypes(t); setWorkload(w); setLost(l); setStock(s);
+      setBoard(b); setTypes(t); setWorkload(w); setLost(l); setStock(s); setDue(d);
       setPeople(emp.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` })));
       setReadAt(Date.now());
     } catch (e) {
@@ -537,6 +540,18 @@ export function HousekeepingPage() {
 
         {/* ── Lost property ────────────────────────────────────────────── */}
         <TabsContent value="lost" className="mt-4">
+          <LostPropertyHold onChanged={load} />
+          {due.length > 0 && (
+            <div className="mb-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm" role="status">
+              <p className="font-medium">Past their hold, still here ({due.length})</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                {due.map((d) => (
+                  <li key={d.id}>{d.reference} · {d.description}{d.storageRef ? ` · ${d.storageRef}` : ""} · held until {d.holdUntil} ({d.daysPastHold} day{d.daysPastHold === 1 ? "" : "s"} ago)</li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs text-muted-foreground">Each can now be disposed of or donated with Release. Nothing is thrown away automatically.</p>
+            </div>
+          )}
           {lost.length > 0 && (
             <div className="mb-3 flex justify-end">
               <Button size="sm" variant="outline" onClick={() => setBooking(true)}>
@@ -554,7 +569,7 @@ export function HousekeepingPage() {
                 </Button>
               }
             >
-              An item found in a room is held ninety days and gets a reference.
+              An item found in a room is held for the venue's hold period and gets a reference.
               Returning it records who it went to; disposing of it early has to
               say why.
             </EmptyState>
@@ -1055,6 +1070,7 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
   const [roomId, setRoomId] = useState("");
   const [finder, setFinder] = useState("");
   const [storage, setStorage] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -1065,12 +1081,16 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
   async function save() {
     setSaving(true);
     try {
-      await bookLostProperty({
+      const id = await bookLostProperty({
         description: description.trim(),
         foundInRoomId: roomId || null,
         foundByEmployeeId: finder || null,
         storageRef: storage.trim() || null,
       });
+      if (photo) {
+        try { await attachLostPropertyImage(id, photo, "found"); }
+        catch (e) { toast.error("Booked in, but the photo was not saved", { description: e instanceof Error ? e.message : String(e) }); }
+      }
       toast.success("Booked in");
       onClose();
       await onDone();
@@ -1116,6 +1136,11 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
             <Label htmlFor="lf-store">Where it is stored</Label>
             <Input id="lf-store" value={storage} onChange={(e) => setStorage(e.target.value)} />
           </div>
+          <div>
+            <Label htmlFor="lf-photo">Photo of the item</Label>
+            <Input id="lf-photo" type="file" accept="image/*" capture="environment"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -1126,19 +1151,52 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
   );
 }
 
+function LostPropertyHold({ onChanged }: { onChanged: () => Promise<void> }) {
+  const org = useAuthStore((st) => st.activeOrg);
+  const [days, setDays] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  useEffect(() => {
+    if (!org) return;
+    void fetchLostPropertyHoldDays(org.id).then((d) => { setDays(d); setDraft(String(d)); }).catch(() => setDays(null));
+  }, [org]);
+  if (!org || days === null) return null;
+  const n = Number(draft);
+  return (
+    <div className="mb-3 flex flex-wrap items-end gap-2 text-sm">
+      <div>
+        <Label htmlFor="lf-hold">Hold found items for (days)</Label>
+        <Input id="lf-hold" type="number" min={1} max={3650} className="h-8 w-24" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </div>
+      <Button size="sm" variant="outline" disabled={!Number.isInteger(n) || n < 1 || n > 3650 || n === days}
+        onClick={async () => {
+          try { await setLostPropertyHoldDays(org.id, n); setDays(n); toast.success(`Items found from now on are held ${n} days`); await onChanged(); }
+          catch (e) { toast.error("Not changed", { description: e instanceof Error ? e.message : String(e) }); }
+        }}>Save</Button>
+      <span className="text-xs text-muted-foreground">Applies to items booked in from now on; items already held keep their date.</span>
+    </div>
+  );
+}
+
 function ReleaseButton({ item, onDone }: {
   item: LostPropertyRow; onDone: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
+  const [proofKind, setProofKind] = useState<"signature" | "photo">("signature");
   const [saving, setSaving] = useState(false);
 
   async function save(status: "RETURNED" | "DISPOSED" | "DONATED") {
     setSaving(true);
     try {
+      // Gap Brief §4.3: a return needs the claimant's name and a signature or
+      // photo. The image is attached to this item first; the database checks it.
+      const releaseProofId = status === "RETURNED" && proof
+        ? await attachLostPropertyImage(item.id, proof, proofKind === "signature" ? "claimant's signature" : "handover photo")
+        : null;
       await releaseLostProperty({
-        id: item.id, status,
+        id: item.id, status, releaseProofId,
         releasedTo: to.trim() || null, releaseNote: note.trim() || null,
       });
       toast.success("Recorded");
@@ -1165,6 +1223,21 @@ function ReleaseButton({ item, onDone }: {
                 <Input id="rel-to" value={to} onChange={(e) => setTo(e.target.value)}
                        placeholder="Name, and how they were identified" />
               </div>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Proof of handover (needed to return it)</legend>
+                <div className="flex gap-4 text-sm">
+                  <label className="flex items-center gap-1"><input type="radio" checked={proofKind === "signature"}
+                    onChange={() => { setProofKind("signature"); setProof(null); }} />Signature</label>
+                  <label className="flex items-center gap-1"><input type="radio" checked={proofKind === "photo"}
+                    onChange={() => { setProofKind("photo"); setProof(null); }} />Photo</label>
+                </div>
+                {proofKind === "signature"
+                  ? (proof
+                      ? <p className="text-xs">Signature taken. <button type="button" className="underline" onClick={() => setProof(null)}>Sign again</button></p>
+                      : <SignaturePad label="The claimant signs here" onDone={(png) => setProof(png)} />)
+                  : <Input type="file" accept="image/*" capture="environment" aria-label="Photo of the handover"
+                      onChange={(e) => setProof(e.target.files?.[0] ?? null)} />}
+              </fieldset>
               <div>
                 <Label htmlFor="rel-note">Note</Label>
                 <Textarea id="rel-note" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -1177,7 +1250,7 @@ function ReleaseButton({ item, onDone }: {
               <Button variant="outline" onClick={() => void save("DISPOSED")} disabled={saving}>
                 Dispose
               </Button>
-              <Button onClick={() => void save("RETURNED")} disabled={saving || to.trim() === ""}>
+              <Button onClick={() => void save("RETURNED")} disabled={saving || to.trim() === "" || !proof}>
                 Return to owner
               </Button>
             </DialogFooter>
