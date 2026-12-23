@@ -3613,3 +3613,13 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - They now count from venue_today(org), row by row. They were restated from the live definitions with only that change. Marks already sent are keyed on the expiry date and the threshold, so none move.
 - Test 217 runs with the venue at UTC+14 and the session at UTC−12. With the old definition, the 7-day notice was a 30-day one (watched red).
 - What remains of the "about 40 current_date uses": they run inside API requests, whose session 0082 sets to the venue's zone, so they are right there. None of the other scheduled jobs (alerts, HACCP tasks, cooling, requests, report schedules) reads current_date.
+
+## 2026-12-23 Files held past their retention (0305); room use from the staff portal (0306)
+- **Holds (0305).** Anyone with edit rights to a record's section can hold its photographs, with a reason. While the hold is open, the nightly sweep (0303) leaves those files alone. Only an owner releases a hold, with a reason. Holds are never edited or deleted.
+  - Photo galleries have "Keep these photographs past their retention".
+  - Settings > Venue lists the open holds.
+  - Lost property rows now show their photos.
+  - Test 218: 14 checks. With the guard dropped and 0303's sweep restored, 8 went red.
+- **Room use from the portal (0306).** An attendant logs minibar, linen and amenities from their room card in the staff portal. It is allowed only for a room on their own sheet today, and only for the venue's housekeeping items: the consumables list, items already logged, or a minibar, amenity or linen category. Portal users still cannot read the catalogue. Inventory posts the lines as before.
+  - Test 219: 11 checks. With the checks taken out of the function, 6 went red.
+- **CI.** allergens-offline.spec.ts (ALG-003) is now in the accessibility and keyboard step. It had never been run by CI.
