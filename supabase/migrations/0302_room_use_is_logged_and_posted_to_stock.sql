@@ -180,4 +180,23 @@ end $$;
 revoke all on function public.post_room_consumption(uuid, date) from public, anon;
 grant execute on function public.post_room_consumption(uuid, date) to authenticated;
 
+-- room_consumption refers to a product, so it is part of the product's
+-- history: a product with room use is archived, not deleted (test 115).
+-- The list is a function body, restated from 0235 with one entry added.
+create or replace function public.product_history_tables()
+returns text[]
+language sql
+immutable
+set search_path to ''
+as $$
+  select array[
+    'stock_movements', 'stock_lots', 'stocktake_lines',
+    'goods_receipt_lines', 'supplier_invoice_lines', 'purchase_order_lines',
+    'requisition_lines', 'supplier_return_lines', 'rfq_lines', 'contract_prices',
+    'recipe_lines', 'sub_recipe_lines', 'menu_item_modifiers',
+    'housekeeping_consumables', 'product_pour',
+    'stock_transfers', 'room_consumption'
+  ];
+$$;
+
 select public.agent_guard_all();

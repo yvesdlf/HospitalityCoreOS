@@ -132,3 +132,7 @@ end $$;
 select cron.schedule('raise-public-area-tasks', '35 * * * *', $job$ select public.raise_public_area_tasks() $job$);
 
 select public.agent_guard_all();
+
+-- Read by whoever reads Housekeeping (test 25 classifies every guarded table).
+insert into public.section_read_rules (table_name, section_code) values ('public_area_schedules', 'HOUSEKEEPING')
+on conflict do nothing;
