@@ -3536,8 +3536,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Seen in a browser: a throwaway venue with an attendant (linked by work email) was given two rooms and then had one taken. The portal card showed both lines beside the shift notice. The probe was deleted.
 - **Found, then fixed:** the staff portal showed every shift, clock-in and publish date in the browser's zone. A portal user is not a member, so the venue settings never loaded and fell back to the browser. They now load the zone through venue_timezone() (0082's definer function), and the portal's twelve time and date formats name it. Checked in a browser set to New York for a Bali venue: "Next shift Wed 07:00 AM", which matches the rota notice. A leave carry-over date (a calendar date, not an instant) is left as it was.
 
-## 2026-12-22 HSK-001 Extract requirements: in review
-- The housekeeping SPEC is written, but reconstructed from what migrations 0056 to 0295 build and cite. I did not read the Gap Brief, which sits outside this repo, so the ticket's "reviewed" is still owed.
+## 2026-12-22 HSK-001 Extract requirements: done (checked 2026-12-23)
+- The housekeeping SPEC was reconstructed from migrations 0056 to 0295. I then checked it against Gap Brief Part 2 §1, §4.1–4.3 and §7.2, which is in `docs/programme/` (I had wrongly said it was outside the repo).
+- Eight gaps are now tickets HSK-006 to HSK-013: a per-venue switch, out of order versus out of service, public-area frequencies, today's movements, room priority, suggested assignments, minibar/linen to stock, and lost-and-found proof.
 - It records the database-enforced rules, the named checklist gap, and the hotel-timing decision (in DECISIONS).
 - HSK-002 (offline) is the only open housekeeping ticket.
 
