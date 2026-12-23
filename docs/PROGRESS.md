@@ -3607,3 +3607,9 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 
 ## 2026-12-23 Reports draw their tabs at once
 - The keyboard test for the dashboard drill-through timed out twice in CI. The Reports page drew no tabs until all twenty report reads had returned. The tabs now draw straight away, and only their contents wait.
+
+## 2026-12-23 The expiry chasers count from the venue's day (0304)
+- The four expiry chasers run from pg_cron in UTC: certificates, asset documents, warranties and contracts, and record documents. They counted days from current_date. For a venue east of UTC, every notice came a day late until midnight UTC.
+- They now count from venue_today(org), row by row. They were restated from the live definitions with only that change. Marks already sent are keyed on the expiry date and the threshold, so none move.
+- Test 217 runs with the venue at UTC+14 and the session at UTC−12. With the old definition, the 7-day notice was a 30-day one (watched red).
+- What remains of the "about 40 current_date uses": they run inside API requests, whose session 0082 sets to the venue's zone, so they are right there. None of the other scheduled jobs (alerts, HACCP tasks, cooling, requests, report schedules) reads current_date.
