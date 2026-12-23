@@ -39,6 +39,8 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignaturePad } from "@/components/shared/signature-pad";
+import { makeBoardSnapshot, snapshotAge, type BoardSnapshot } from "@/engine/board-snapshot";
+import { loadBoardSnapshot, saveBoardSnapshot } from "@/lib/board-snapshot-storage";
 import { PublicAreasTab } from "@/components/housekeeping/public-areas-tab";
 import { LogRoomUseButton, RoomUsePanel } from "@/components/housekeeping/room-use";
 import {
@@ -118,6 +120,12 @@ export function HousekeepingPage() {
   const [stock, setStock] = useState<ReplenishmentRow[]>([]);
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  // HSK-002: the board last read on this device, shown read-only while the
+  // connection is down. Null while live.
+  const [offline, setOffline] = useState<BoardSnapshot | null>(null);
+  const [offlineNoSnapshot, setOfflineNoSnapshot] = useState(false);
+  const orgIdForSnapshot = useOrgId();
+  const userId = useAuthStore((st) => st.session?.user.id ?? null);
   const [inspecting, setInspecting] = useState<BoardRow | null>(null);
   const [booking, setBooking] = useState(false);
   const [outOfService, setOutOfService] = useState<BoardRow | null>(null);
@@ -144,12 +152,37 @@ export function HousekeepingPage() {
       setBoard(b); setTypes(t); setWorkload(w); setLost(l); setStock(s); setDue(d);
       setPeople(emp.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` })));
       setReadAt(Date.now());
+      setOffline(null); setOfflineNoSnapshot(false);
+      if (orgIdForSnapshot && userId) {
+        saveBoardSnapshot(makeBoardSnapshot(b, { orgId: orgIdForSnapshot, userId }, venueToday(), new Date()));
+      }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load housekeeping");
+      // A failed read with no connection, or a database that cannot be
+      // reached, falls back to the board as it was last read today.
+      const saved = userId ? loadBoardSnapshot(orgIdForSnapshot, userId, venueToday()) : null;
+      if (saved) {
+        setOffline(saved);
+        setBoard(saved.rooms.map((r) => ({
+          ...r, stateChangedAt: saved.takenAt, occupancySetAt: null, outOfServiceReason: null,
+          roomType: null, roomTypeId: null, locationId: "", locationName: "", taskId: null,
+          standardMinutes: null, actualMinutes: null, jobsOpen: r.jobsBlocking,
+        })));
+      } else if (!navigator.onLine) {
+        setOfflineNoSnapshot(true);
+      } else {
+        toast.error(e instanceof Error ? e.message : "Could not load housekeeping");
+      }
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [orgIdForSnapshot, userId]);
+  // Read again the moment the connection comes back, so the stale board is
+  // replaced without anybody having to think of reloading.
+  useEffect(() => {
+    const back = () => { void load(); };
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [orgIdForSnapshot, userId]);
 
   const summary = useMemo(
     () => summariseBoard(board.map((r) => ({
@@ -232,10 +265,26 @@ export function HousekeepingPage() {
         title="Housekeeping"
         description="The room board, today's sheets and inspections. Work is assigned within the rota, never past it."
       >
-        <Button onClick={proposeAndPublish} disabled={unassigned.length === 0}>
+        <Button onClick={proposeAndPublish} disabled={unassigned.length === 0 || offline !== null}>
           <Sparkles className="size-4" />Build today's sheets
         </Button>
       </PageHeader>
+
+      {offline && (
+        <div role="status" className="mb-4 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
+          <p className="font-medium">No connection. This is the board as it was read {snapshotAge(offline.takenAt, new Date(readAt))}.</p>
+          <p className="text-xs text-muted-foreground">
+            Nothing can be changed until the connection is back: a room marked clean from an old board could reach a
+            guest before anybody inspected it. It reloads by itself when the connection returns.
+          </p>
+        </div>
+      )}
+      {offlineNoSnapshot && (
+        <div role="status" className="mb-4 rounded-lg border p-3 text-sm">
+          No connection, and no board has been read on this device today. Open housekeeping once while connected and it
+          will be kept here for when the connection drops.
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Sellable now" value={summary.sellable}

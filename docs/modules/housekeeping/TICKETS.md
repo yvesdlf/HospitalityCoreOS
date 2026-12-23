@@ -11,7 +11,7 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - PROGRESS line: `HSK-001 Extract requirements: done`
 
 ## [ ] HSK-002 Room status board
-- Priority: P3 | Size: L | Status: in progress (board with status per room since 0056; filters by floor, state, occupancy, attendant and room number added; offline not done)
+- Priority: P3 | Size: L | Status: in progress (board with status per room since 0056; filters by floor, state, occupancy, attendant and room number; offline web part done 2026-12-23: the board last read today is shown read-only with its age when the connection drops or the database cannot be reached. A device offline from a cold start needs PLT-007, iOS needs PLT-008, as ALG-003)
 - Depends on: notifications-tasks, people
 - Acceptance: Status per room, filters, offline
 - Tests: unit tests; RLS tests if a table is touched
