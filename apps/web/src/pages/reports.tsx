@@ -366,10 +366,14 @@ export function ReportsPage() {
         </div>
       )}
 
-      {loading ? (
-        <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
-      ) : (
-      <>
+      {/*
+        * The tabs are drawn at once and only their contents wait. The page
+        * used to draw nothing until all twenty report reads had returned, so
+        * a link to ?tab=labour landed on "Loading…" with no tab to show it
+        * was going to the right place. On a cold CI database that took
+        * longer than the keyboard test's five seconds, twice (PR 113,
+        * PR 115).
+        */}
       <ReportLibraryBar
         tab={tab} setTab={setTab} query={query} setQuery={setQuery}
         pinned={pinned} source={pinnedFrom} reload={reloadPinned}
@@ -387,6 +391,10 @@ export function ReportsPage() {
           })}
         </TabsList>
 
+        {loading ? (
+          <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
+        ) : (
+        <>
         <TabsContent value="trend" className="mt-4 space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <p className="max-w-prose text-sm text-muted-foreground">
@@ -1878,9 +1886,9 @@ export function ReportsPage() {
             </Table>
           )}
         </TabsContent>
+        </>
+        )}
       </Tabs>
-      </>
-      )}
     </div>
   );
 }
