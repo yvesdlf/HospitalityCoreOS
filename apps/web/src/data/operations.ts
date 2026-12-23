@@ -903,6 +903,10 @@ export interface BoardRow {
   standardMinutes: number | null; actualMinutes: number | null;
   attendant: string | null;
   jobsOpen: number; jobsBlocking: number;
+  /** Out of order (broken) rather than out of service (held back); only while OUT_OF_SERVICE. */
+  outOfOrder: boolean;
+  /** Today's guest flags: VIP, EARLY_ARRIVAL, LATE_CHECKOUT. Yesterday's are not returned. */
+  guestFlags: string[];
 }
 
 /**
@@ -937,6 +941,7 @@ export async function fetchHousekeepingBoard(): Promise<BoardRow[]> {
       actualMinutes: r.actual_minutes === null ? null : Number(r.actual_minutes),
       attendant: r.attendant ?? null,
       jobsOpen: Number(r.jobs_open ?? 0), jobsBlocking: Number(r.jobs_blocking ?? 0),
+      outOfOrder: r.out_of_order === true, guestFlags: r.guest_flags ?? [],
     }))
     .sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true }));
 }
@@ -958,13 +963,14 @@ export async function createRoom(input: {
  * it names the job, which is what the person has to chase.
  */
 export async function setRoomState(
-  roomId: string, state: string, outOfServiceReason?: string | null,
+  roomId: string, state: string, outOfServiceReason?: string | null, outOfOrder = false,
 ): Promise<void> {
   const db = requireSupabase();
   const { data: auth } = await db.auth.getUser();
   const { error } = await db.from("rooms").update({
     state,
     out_of_service_reason: state === "OUT_OF_SERVICE" ? (outOfServiceReason ?? null) : null,
+    out_of_order: state === "OUT_OF_SERVICE" && outOfOrder,
     state_changed_by_email: auth.user?.email ?? null,
   }).eq("id", roomId);
   if (error) fail("setRoomState", error);
@@ -972,17 +978,30 @@ export async function setRoomState(
 
 /**
  * Occupancy is recorded, not known — there is no property management system
- * behind it. The stamp is written here so every screen can say how old it is.
+ * behind it. The database stamps when and by whom (0298), so every screen can
+ * say how old it is; a stamp sent from here would only be a claim.
  */
 export async function setRoomOccupancy(roomId: string, occupancy: string): Promise<void> {
-  const db = requireSupabase();
-  const { data: auth } = await db.auth.getUser();
-  const { error } = await db.from("rooms").update({
-    occupancy,
-    occupancy_set_at: new Date().toISOString(),
-    occupancy_set_by_email: auth.user?.email ?? null,
-  }).eq("id", roomId);
+  const { error } = await requireSupabase().from("rooms").update({ occupancy }).eq("id", roomId);
   if (error) fail("setRoomOccupancy", error);
+}
+
+/** Today's guest flags. The database records the day, so they lapse at midnight (0298). */
+export async function setRoomGuestFlags(roomId: string, flags: string[]): Promise<void> {
+  const { error } = await requireSupabase().from("rooms").update({ guest_flags: flags }).eq("id", roomId);
+  if (error) fail("setRoomGuestFlags", error);
+}
+
+/** Whether a module is on for the venue. On unless an owner switched it off (0298). */
+export async function fetchModuleEnabled(orgId: string, module: "HOUSEKEEPING"): Promise<boolean> {
+  const { data, error } = await requireSupabase().rpc("module_enabled", { p_org: orgId, p_module: module });
+  if (error) fail("fetchModuleEnabled", error);
+  return data !== false;
+}
+
+export async function setVenueModule(orgId: string, module: "HOUSEKEEPING", enabled: boolean, reason: string | null): Promise<void> {
+  const { error } = await requireSupabase().rpc("set_venue_module", { p_org: orgId, p_module: module, p_enabled: enabled, p_reason: reason });
+  if (error) fail("setVenueModule", error);
 }
 
 export interface HousekeepingTaskRow {

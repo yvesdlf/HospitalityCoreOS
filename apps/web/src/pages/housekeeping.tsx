@@ -41,7 +41,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   fetchHousekeepingBoard, fetchRoomTypes, fetchHousekeepingWorkload,
   fetchLostProperty, fetchHousekeepingReplenishment,
-  setRoomState, setRoomOccupancy, publishHousekeepingSheet,
+  setRoomState, setRoomOccupancy, setRoomGuestFlags, publishHousekeepingSheet,
   finishHousekeepingTask, inspectHousekeepingTask,
   fetchActiveInspectionChecklists, inspectWithChecklist, saveInspectionChecklist,
   bookLostProperty, releaseLostProperty, fetchEmployees,
@@ -54,7 +54,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { filterRooms, choices, NO_FILTER, NONE, type RoomFilter } from "@/engine/room-board-filter";
 import {
   proposeSheets, summariseBoard, cleanVariance,
-  type RoomLike, type AttendantLike,
+  type RoomLike, type AttendantLike, type ProposedTask, type SheetProposal,
 } from "@/engine/housekeeping";
 
 const STATE_TONE: Record<string, StatusTone> = {
@@ -69,6 +69,22 @@ const STATE_LABEL: Record<string, string> = {
   DIRTY: "Dirty", IN_PROGRESS: "Being cleaned", CLEAN: "Clean, not inspected",
   INSPECTED: "Inspected", OUT_OF_SERVICE: "Out of service",
 };
+
+// Gap Brief Part 2 §4.1: the board shows early arrival, VIP and late checkout.
+// They are today's facts; the database drops them at the venue's midnight.
+const GUEST_FLAGS: { code: string; label: string }[] = [
+  { code: "EARLY_ARRIVAL", label: "Early arrival" },
+  { code: "VIP", label: "VIP" },
+  { code: "LATE_CHECKOUT", label: "Late checkout" },
+];
+// Flagged rooms first, early arrivals before VIPs before late checkouts: the
+// order a supervisor would send someone round in.
+function priorityOf(flags: string[]): number {
+  if (flags.includes("EARLY_ARRIVAL")) return 0;
+  if (flags.includes("VIP")) return 1;
+  if (flags.includes("LATE_CHECKOUT")) return 2;
+  return 3;
+}
 
 function ageOf(iso: string | null, now: number): string {
   if (!iso) return "never set";
@@ -85,7 +101,11 @@ export function HousekeepingPage() {
     try { return { ...NO_FILTER, ...JSON.parse(sessionStorage.getItem("hcos.hk-filter") ?? "{}") }; } catch { return NO_FILTER; }
   });
   useEffect(() => { try { sessionStorage.setItem("hcos.hk-filter", JSON.stringify(filter)); } catch { /* private mode */ } }, [filter]);
-  const shown = useMemo(() => filterRooms(board, filter), [board, filter]);
+  const [proposal, setProposal] = useState<{ plan: SheetProposal; attendants: AttendantLike[] } | null>(null);
+  const shown = useMemo(
+    () => [...filterRooms(board, filter)].sort((a, b) => priorityOf(a.guestFlags) - priorityOf(b.guestFlags)),
+    [board, filter],
+  );
   const [types, setTypes] = useState<RoomTypeRow[]>([]);
   const [workload, setWorkload] = useState<WorkloadRow[]>([]);
   const [lost, setLost] = useState<LostPropertyRow[]>([]);
@@ -175,9 +195,14 @@ export function HousekeepingPage() {
       toast.error("Nothing could be assigned. Check the rota and open jobs.");
       return;
     }
+    // A suggestion, not a decision (Gap Brief §4.2): the supervisor sees the
+    // split and can move rooms before anything is published or anyone told.
+    setProposal({ plan, attendants });
+  }
 
+  async function publishProposal(tasks: ProposedTask[], unassignedCount: number) {
     const result = await publishHousekeepingSheet(
-      plan.tasks.map((t) => ({
+      tasks.map((t) => ({
         roomId: t.roomId, kind: t.kind,
         standardMinutes: t.standardMinutes, employeeId: t.employeeId,
       })),
@@ -186,11 +211,12 @@ export function HousekeepingPage() {
 
     if (result.refused.length > 0) {
       toast.error(`${result.created} assigned, ${result.refused.length} refused: ${result.refused[0].message}`);
-    } else if (plan.unassigned.length > 0) {
-      toast.success(`${result.created} rooms assigned. ${plan.unassigned.length} could not be — see the sheet.`);
+    } else if (unassignedCount > 0) {
+      toast.success(`${result.created} rooms assigned. ${unassignedCount} could not be — see the sheet.`);
     } else {
       toast.success(`${result.created} rooms assigned.`);
     }
+    setProposal(null);
     await load();
   }
 
@@ -302,10 +328,27 @@ export function HousekeepingPage() {
                           <div className="text-xs text-muted-foreground">
                             {r.roomTypeName ?? "no type"}
                           </div>
+                          <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label={`Today's guest flags for room ${r.roomNumber}`}>
+                            {GUEST_FLAGS.map((f) => {
+                              const on = r.guestFlags.includes(f.code);
+                              return (
+                                <button key={f.code} type="button" aria-pressed={on}
+                                  className={`rounded-full border px-2 text-[11px] leading-5 ${on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                                  onClick={async () => {
+                                    try {
+                                      await setRoomGuestFlags(r.roomId, on ? r.guestFlags.filter((x) => x !== f.code) : [...r.guestFlags, f.code]);
+                                      await load();
+                                    } catch (err) { toast.error(err instanceof Error ? err.message : "Refused"); }
+                                  }}>
+                                  {f.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <StatusChip tone={STATE_TONE[r.state]}>
-                            {STATE_LABEL[r.state] ?? r.state}
+                            {r.state === "OUT_OF_SERVICE" && r.outOfOrder ? "Out of order" : STATE_LABEL[r.state] ?? r.state}
                           </StatusChip>
                           {r.outOfServiceReason && (
                             <div className="mt-1 text-xs text-muted-foreground">
@@ -608,6 +651,10 @@ export function HousekeepingPage() {
       <BookDialog open={booking} rooms={board} people={people}
                   onClose={() => setBooking(false)} onDone={load} />
       <OutOfServiceDialog row={outOfService} onClose={() => setOutOfService(null)} onDone={load} />
+      {proposal && (
+        <SheetReviewDialog plan={proposal.plan} attendants={proposal.attendants}
+          onClose={() => setProposal(null)} onPublish={publishProposal} />
+      )}
     </div>
   );
 }
@@ -880,19 +927,85 @@ function ChecklistEditor({ roomTypes }: { roomTypes: RoomTypeRow[] }) {
   );
 }
 
+function SheetReviewDialog({ plan, attendants, onClose, onPublish }: {
+  plan: SheetProposal; attendants: AttendantLike[]; onClose: () => void;
+  onPublish: (tasks: ProposedTask[], unassignedCount: number) => Promise<void>;
+}) {
+  const [tasks, setTasks] = useState<ProposedTask[]>(plan.tasks);
+  const [saving, setSaving] = useState(false);
+  const minutesFor = (id: string) => (attendants.find((a) => a.employeeId === id)?.minutesAssigned ?? 0)
+    + tasks.filter((t) => t.employeeId === id).reduce((n, t) => n + t.standardMinutes, 0);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Today's sheets: suggested split</DialogTitle>
+          <DialogDescription>
+            Balanced on cleaning minutes within each person's rostered time, so a departure counts for more than a
+            stayover. Move a room if you know better. Nobody is told until you publish.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="space-y-1 text-sm" aria-label="Minutes per attendant">
+          {attendants.map((a) => {
+            const m = minutesFor(a.employeeId);
+            return (
+              <li key={a.employeeId} className={m > a.minutesRostered ? "text-destructive" : ""}>
+                {a.name}: {m} of {a.minutesRostered} min{m > a.minutesRostered ? " (over their rota; the database will refuse the extra rooms)" : ""}
+              </li>
+            );
+          })}
+        </ul>
+        <Table>
+          <TableHeader><TableRow><TableHead>Room</TableHead><TableHead>Clean</TableHead><TableHead>Attendant</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {tasks.map((t, i) => (
+              <TableRow key={t.roomId}>
+                <TableCell>{t.roomNumber}</TableCell>
+                <TableCell className="text-xs">{t.kind.toLowerCase().replace("_", " ")} · {t.standardMinutes} min</TableCell>
+                <TableCell>
+                  <select aria-label={`Attendant for room ${t.roomNumber}`} className="h-8 rounded-md border bg-background px-2 text-sm"
+                    value={t.employeeId}
+                    onChange={(e) => {
+                      const a = attendants.find((x) => x.employeeId === e.target.value)!;
+                      setTasks((ts) => ts.map((x, j) => (j === i ? { ...x, employeeId: a.employeeId, attendantName: a.name } : x)));
+                    }}>
+                    {attendants.map((a) => <option key={a.employeeId} value={a.employeeId}>{a.name}</option>)}
+                  </select>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {plan.unassigned.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Not assigned: {plan.unassigned.map((u) => `${u.roomNumber} (${u.reason})`).join(", ")}.
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button disabled={saving} onClick={async () => { setSaving(true); try { await onPublish(tasks, plan.unassigned.length); } finally { setSaving(false); } }}>
+            Publish {tasks.length} room{tasks.length === 1 ? "" : "s"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function OutOfServiceDialog({ row, onClose, onDone }: {
   row: BoardRow | null; onClose: () => void; onDone: () => Promise<void>;
 }) {
   const [reason, setReason] = useState("");
+  const [broken, setBroken] = useState(true);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setReason(""); }, [row]);
+  useEffect(() => { setReason(""); setBroken(true); }, [row]);
   if (!row) return null;
 
   async function save() {
     setSaving(true);
     try {
-      await setRoomState(row!.roomId, "OUT_OF_SERVICE", reason.trim());
-      toast.success("Out of service");
+      await setRoomState(row!.roomId, "OUT_OF_SERVICE", reason.trim(), broken);
+      toast.success(broken ? "Out of order" : "Out of service");
       onClose();
       await onDone();
     } catch (e) {
@@ -910,6 +1023,17 @@ function OutOfServiceDialog({ row, onClose, onDone }: {
             stays unsellable for three weeks and nobody remembers what for.
           </DialogDescription>
         </DialogHeader>
+        <fieldset className="space-y-1 text-sm">
+          <legend className="font-medium">Which</legend>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="oos-kind" checked={broken} onChange={() => setBroken(true)} />
+            <span><strong>Out of order</strong>: something is broken and needs fixing before the room can be sold.</span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="oos-kind" checked={!broken} onChange={() => setBroken(false)} />
+            <span><strong>Out of service</strong>: held back on purpose, such as a deep clean or a closed floor.</span>
+          </label>
+        </fieldset>
         <div>
           <Label htmlFor="oos-reason">Why</Label>
           <Textarea id="oos-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
