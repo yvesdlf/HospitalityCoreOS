@@ -72,3 +72,11 @@ These came with the CulinaryCoreOS port and are outside the allowed list:
 | pnpm/action-setup | Install pnpm | MIT |
 | supabase/setup-cli | Local Supabase for DB and browser suites | MIT |
 | gitleaks/gitleaks-action | Secret scan | MIT |
+
+## Edge functions (Deno imports)
+Not in any package.json, so the CI check does not see them; listed here by hand.
+
+| Import | Used in | Licence |
+|---|---|---|
+| jsr:@supabase/supabase-js@2 | ai-proxy, ai-venue, bi-feed, feeds-pull, fetch-page, simphony-pull | MIT |
+| jsr:@db/postgres@0.19 (deno-postgres) | mcp: runs each tool as the key's person over SUPABASE_DB_URL | MIT |
