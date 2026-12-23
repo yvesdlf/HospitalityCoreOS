@@ -2,18 +2,18 @@
 // Gap Brief Part 2 §1: room housekeeping can be switched off per venue. Off
 // hides the section and stops new rooms being given out; the rooms, their
 // history and lost property stay. Each change is kept with who, when and why.
+import { useOrgId } from "@/hooks/use-org-id";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BedDouble } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusChip } from "@/components/shared/status-chip";
-import { useAuthStore } from "@/stores/auth-store";
 import { useModuleStore } from "@/stores/module-store";
 import { setVenueModule } from "@/data/repository";
 
 export function ModulesCard({ isOwner }: { isOwner: boolean }) {
-  const orgId = useAuthStore((s) => s.activeOrg?.id ?? null);
+  const orgId = useOrgId();
   const on = useModuleStore((s) => s.housekeeping);
   const load = useModuleStore((s) => s.load);
   const [busy, setBusy] = useState(false);

@@ -136,14 +136,14 @@
 | HSK-003 | Housekeeping (hotel module) | Cleaning tasks | P3 | M | P4 Scale | [x] |
 | HSK-004 | Housekeeping (hotel module) | Inspection checklists | P3 | M | P4 Scale | [x] |
 | HSK-005 | Housekeeping (hotel module) | Productivity KPI | P3 | S | P4 Scale | [x] |
-| HSK-006 | Housekeeping (hotel module) | Switch housekeeping off per venue | P3 | S | P4 Scale | [ ] |
-| HSK-007 | Housekeeping (hotel module) | Out of order separate from out of service | P3 | S | P4 Scale | [ ] |
-| HSK-008 | Housekeeping (hotel module) | Public areas on a cleaning frequency | P3 | M | P4 Scale | [ ] |
-| HSK-009 | Housekeeping (hotel module) | Today's movements screen | P3 | M | P4 Scale | [ ] |
-| HSK-010 | Housekeeping (hotel module) | Room priority on the board | P3 | S | P4 Scale | [ ] |
-| HSK-011 | Housekeeping (hotel module) | Suggested balanced assignments | P3 | M | P4 Scale | [ ] |
-| HSK-012 | Housekeeping (hotel module) | Minibar, linen and amenities posted to stock | P3 | M | P4 Scale | [ ] |
-| HSK-013 | Housekeeping (hotel module) | Lost and found: photo, disposal list, release proof | P3 | S | P4 Scale | [ ] |
+| HSK-006 | Housekeeping (hotel module) | Switch housekeeping off per venue | P3 | S | P4 Scale | [x] |
+| HSK-007 | Housekeeping (hotel module) | Out of order separate from out of service | P3 | S | P4 Scale | [x] |
+| HSK-008 | Housekeeping (hotel module) | Public areas on a cleaning frequency | P3 | M | P4 Scale | [x] |
+| HSK-009 | Housekeeping (hotel module) | Today's movements screen | P3 | M | P4 Scale | [x] |
+| HSK-010 | Housekeeping (hotel module) | Room priority on the board | P3 | S | P4 Scale | [x] |
+| HSK-011 | Housekeeping (hotel module) | Suggested balanced assignments | P3 | M | P4 Scale | [x] |
+| HSK-012 | Housekeeping (hotel module) | Minibar, linen and amenities posted to stock | P3 | M | P4 Scale | [x] |
+| HSK-013 | Housekeeping (hotel module) | Lost and found: photo, disposal list, release proof | P3 | S | P4 Scale | [x] |
 | INS-001 | Insights and reporting | Metrics layer and METRICS.md | P1 | L | P2 Operations |[x] |
 | INS-002 | Insights and reporting | sales_lines and CSV import | P1 | L | P2 Operations | [x] |
 | INS-003 | Insights and reporting | Theoretical consumption posting | P1 | L | P2 Operations |[x] |

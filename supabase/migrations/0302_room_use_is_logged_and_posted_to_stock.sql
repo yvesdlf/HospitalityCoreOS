@@ -70,9 +70,26 @@ language plpgsql security definer set search_path = '' as $$
 declare c public.room_consumption;
 begin
   if tg_op = 'DELETE' then
+    -- As stock_movements (0263): the venue, or the room, itself going takes
+    -- its record with it; nothing else does.
+    if current_setting('hcos.ledger_cleanup', true) = 'on' then
+      return old;
+    end if;
+    if pg_trigger_depth() > 1
+       and (not exists (select 1 from public.organizations o where o.id = old.org_id)
+            or not exists (select 1 from public.rooms r where r.id = old.room_id)) then
+      return old;
+    end if;
     raise exception 'room use is a record; correct it with a negative line' using errcode = '42501';
   end if;
   if tg_op = 'UPDATE' then
+    -- A deleted task leaves its lines (task_id set null), and a product
+    -- merge repoints them. Nothing else about a line moves.
+    if pg_trigger_depth() > 1
+       and (to_jsonb(new) - 'task_id' - 'product_id') = (to_jsonb(old) - 'task_id' - 'product_id')
+       and (new.task_id is null or new.task_id = old.task_id) then
+      return new;
+    end if;
     -- Only the posting may change a row, once, and only its own columns.
     if current_setting('hcos.posting_room_use', true) is distinct from 'on'
        or old.stock_movement_id is not null

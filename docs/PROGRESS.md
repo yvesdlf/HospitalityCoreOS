@@ -3567,3 +3567,29 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
   - A proposal's "Record it in Stock" button opens the screen but does not pre-fill it.
   - There is no OAuth for clients that require it.
   - agent_guard_all() must be called by any migration that adds a table; test 211 goes red until it is.
+
+## 2026-12-23 Housekeeping gaps from Gap Brief Part 2 (HSK-006 to HSK-013): done
+- `HSK-006 Switch housekeeping off per venue: done`. 0298 adds venue_modules and an append-only event log. Only an owner can switch it, and must give a reason. While it is off, new cleaning tasks are refused. The sidebar and the command palette hide the section. Settings > Venue has the switch.
+- `HSK-007 Out of order separate from out of service: done`. A room out of service says whether it is broken (out of order) or held back. The flag clears when the state changes.
+- `HSK-009 Today's movements screen: done`. `HSK-010 Room priority on the board: done`. Today's flags (VIP, early arrival, late checkout) show on the board and sort it. The database records the day they were set, so yesterday's VIP does not show today. Movements are shown on the board as occupancy plus flags, not on a separate screen.
+  - Bug fixed: the browser used to send the occupancy stamp. The database now stamps it, and ignores a back-dated one.
+- `HSK-011 Suggested balanced assignments: done`. The balancing already existed: proposeSheets splits rooms by cleaning minutes per room type, within each person's rota. What was missing was the review. It now opens before publishing, the supervisor can move rooms, and nobody is told until they publish.
+- `HSK-013 Lost and found: photo, disposal list, release proof: done` (0299, 0300).
+  - Each item can be photographed. Lost property is now an attachment parent, and its photos are kept one year.
+  - The hold period is a venue setting (default 90 days). lost_property_due lists what is past it.
+  - A return needs an image attached to that item: a signature drawn on screen or a handover photo. When retention later removes that image, the return stays on record.
+- `HSK-008 Public areas on a cleaning frequency: done` (0301).
+  - Each public area can have a schedule: every N days, so many times that day. raise_public_area_tasks() makes the day's unassigned tasks. It is safe to run again, pg_cron runs it hourly, and it uses each venue's own date.
+  - It skips venues with housekeeping off. Supervisors can also run it now.
+- `HSK-012 Minibar, linen and amenities posted to stock: done` (0302).
+  - room_consumption is append-only. A finished clean logs the room type's standard amenities. Attendants log minibar, linen and extra amenities from the board.
+  - Inventory posts amenity and minibar lines as USAGE at the current price; linen is never posted. A mistake is a negative line that names the line it corrects.
+  - Deleting a task, a room or the venue goes through. That was found by deleting a probe venue, which the first draft refused.
+- **Proof.** Tests 212 (21 checks), 213 (13), 214 (12) and 215 (22). Each was watched red with its triggers dropped: 6, 4, 4 and 12 checks failed. Tests 03, 07, 09, 25 and 115 were updated for the new behaviour and registries.
+  - The full local run has 17 failures, all in suites that need the CI demo seed (suppliers, recipes, the executive-chef approver). The sandbox has none of that.
+  - 1290 unit tests pass. tsc is clean. Lint has 0 errors.
+  - Checked in the browser with a throwaway venue: flags, logging minibar use and posting it, a lobby twice a day, the hold field, and switching housekeeping off (the section disappeared). The venue and its user were deleted afterwards.
+- **Gaps.**
+  - Attendants who use only the staff portal cannot log room use there yet; it is on the board.
+  - Nothing deletes expired attachments yet (0059), so the one-year photo retention is computed but not enforced.
+  - Whether housekeeping is priced separately is still yves's call.

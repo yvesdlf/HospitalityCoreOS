@@ -55,6 +55,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { assess, checklistFor, keyFor, type Answers, type Checklist, type ChecklistItem } from "@/engine/inspection-checklist";
 import { useAuthStore } from "@/stores/auth-store";
+import { useOrgId } from "@/hooks/use-org-id";
 import { filterRooms, choices, NO_FILTER, NONE, type RoomFilter } from "@/engine/room-board-filter";
 import {
   proposeSheets, summariseBoard, cleanVariance,
@@ -1163,13 +1164,14 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
 }
 
 function LostPropertyHold({ onChanged }: { onChanged: () => Promise<void> }) {
-  const org = useAuthStore((st) => st.activeOrg);
+  const orgId = useOrgId();
+  const org = orgId ? { id: orgId } : null;
   const [days, setDays] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   useEffect(() => {
     if (!org) return;
     void fetchLostPropertyHoldDays(org.id).then((d) => { setDays(d); setDraft(String(d)); }).catch(() => setDays(null));
-  }, [org]);
+  }, [orgId]);
   if (!org || days === null) return null;
   const n = Number(draft);
   return (

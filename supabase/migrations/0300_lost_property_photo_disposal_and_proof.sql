@@ -33,8 +33,11 @@ alter table public.organizations drop constraint if exists organizations_lost_pr
 alter table public.organizations add constraint organizations_lost_property_hold_days
   check (lost_property_hold_days between 1 and 3650);
 
+-- Set null, not restrict: the proof photo has a retention period like every
+-- other, and the retention sweep (expired_attachments, 0059) must be able to
+-- remove it. The return stays recorded: who, to whom, when.
 alter table public.lost_property
-  add column if not exists release_proof_id uuid references public.attachments (id) on delete restrict;
+  add column if not exists release_proof_id uuid references public.attachments (id) on delete set null;
 
 create or replace function public.lost_property_hold_from_venue() returns trigger
 language plpgsql security definer set search_path = '' as $$

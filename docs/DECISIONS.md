@@ -495,3 +495,10 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - **Postings need a person.** On the agent path every table refuses every write. The agent leaves a proposal; the person does it in the app with the usual controls and then marks it done, or declines it. The database refuses to let an agent settle its own proposal.
 - **v1 scope.** 9 read tools and 2 proposal kinds: waste and a purchase requisition. Takings and approvals are never proposable.
 - **Protocol.** MCP over HTTP: the stateless 2026-07-28 revision, plus the 2025 `initialize` handshake that most clients still use. The key goes in the Authorization header. OAuth is optional in the spec and is not built; a client that insists on OAuth cannot connect yet.
+
+## 2026-12-23 Housekeeping details from the Gap Brief (decided on yves's behalf)
+- **Who switches housekeeping off.** An owner, with a reason, per venue. Switching it off hides the section and stops new tasks. It deletes nothing.
+- **Room use reaches stock in two steps.** Housekeeping logs the use. Somebody with Inventory rights posts it, as sales consumption is posted. Attendants do not need stock rights to say what a room used.
+- **Linen is counted, never posted.** It comes back from the laundry. Linen that is lost or damaged is waste, recorded as waste.
+- **Lost property photos are kept a year.** That is long enough to answer "you gave my bag to the wrong person", but people's belongings do not pile up for ever. A venue may change it.
+- **A return needs a signature or a handover photo.** A name alone was allowed before; the brief asks for proof.

@@ -49,10 +49,16 @@ select t.expect_rows($$update lost_property set status = 'RETURNED', released_to
 select t.expect_value($$select released_to || ' / ' || released_by_email from lost_property where description = 'T-213 Reading glasses'$$,
   'and the record says who took it and who handed it over', 'T-213 Ms Guest / owner@test.local');
 select t.expect_refused($$delete from attachments where parent_id = 'b0000000-0000-4000-8000-000000213002'$$,
-  'the proof cannot then be removed from under the record', '');
+  'a member cannot remove the proof by hand', '');
 
 select '── the attachment wiring covers every parent ───────────────────';
+select t.act_as_nobody();
 reset role;
+-- When retention removes the proof, the return stays on record.
+delete from attachments where parent_id = 'b0000000-0000-4000-8000-000000213002';
+select t.expect_value($$select status || ' / ' || released_to || ' / ' || coalesce(release_proof_id::text, 'proof expired')
+   from lost_property where description = 'T-213 Reading glasses'$$,
+  'a proof photo past its retention goes; the return stays recorded', 'RETURNED / T-213 Ms Guest / proof expired');
 -- Restated in 0300 with LOST_PROPERTY added. A parent missing from any of
 -- the three would make its photos unseeable, misfiled or unguarded.
 select t.expect_value($$select coalesce(string_agg(v::text, ', ' order by v::text), 'none') from unnest(enum_range(null::attachment_parent)) v

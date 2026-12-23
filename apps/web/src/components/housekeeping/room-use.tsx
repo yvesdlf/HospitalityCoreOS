@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusChip } from "@/components/shared/status-chip";
-import { useAuthStore } from "@/stores/auth-store";
+import { useOrgId } from "@/hooks/use-org-id";
 import { venueToday } from "@/lib/today";
 import { fetchProducts, fetchRoomUse, logRoomUse, postRoomUse, type RoomUseCategory, type RoomUseRow } from "@/data/repository";
 
@@ -86,7 +86,8 @@ function LogRoomUseDialog({ roomId, roomNumber, onClose, onDone }: {
 
 /** Amenities tab: the last week's room use, and the posting step. */
 export function RoomUsePanel({ rooms }: { rooms: { roomId: string; roomNumber: string }[] }) {
-  const org = useAuthStore((s) => s.activeOrg);
+  const orgId = useOrgId();
+  const org = orgId ? { id: orgId } : null;
   const [rows, setRows] = useState<RoomUseRow[]>([]);
   const [posting, setPosting] = useState(false);
   const since = useMemo(() => {

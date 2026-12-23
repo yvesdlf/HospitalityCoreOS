@@ -78,4 +78,15 @@ select t.expect_refused($$update room_consumption set stock_movement_id = null, 
 select t.expect_refused($$delete from room_consumption where category = 'LINEN'$$,
   'nor a line deleted', 'correct it with a negative line');
 
+select '── what the parent rows do to it ────────────────────────────────';
+-- Found by deleting a probe venue: the first draft refused the cascade, so
+-- a venue with any room use could not be removed at all.
+select t.expect_rows($$delete from housekeeping_tasks where id = 'b0000000-0000-4000-8000-000000215001'$$,
+  'a task can still be deleted, and its lines stay', 1);
+select t.expect_value($$select count(*)::text from room_consumption where category = 'AMENITY' and task_id is null$$,
+  'without the task', '1');
+select t.expect_rows($$delete from rooms where room_number = '900'$$,
+  'a room that is taken away takes its record with it', 1);
+select t.expect_value($$select count(*)::text from room_consumption$$, 'all of it', '0');
+
 rollback;

@@ -1,4 +1,4 @@
-import { useAuthStore } from "@/stores/auth-store";
+import { useOrgId } from "@/hooks/use-org-id";
 import { useModuleStore, hiddenPaths } from "@/stores/module-store";
 import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
@@ -179,7 +179,7 @@ export function AppSidebar() {
   const location = useLocation();
   const current = groupOf(location.pathname);
   const unread = useUnreadStore((s) => s.count);
-  const orgId = useAuthStore((s) => s.activeOrg?.id ?? null);
+  const orgId = useOrgId();
   const housekeeping = useModuleStore((s) => s.housekeeping);
   const loadModules = useModuleStore((s) => s.load);
   useEffect(() => { void loadModules(orgId); }, [loadModules, orgId]);

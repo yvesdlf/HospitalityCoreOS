@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { StatusChip } from "@/components/shared/status-chip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Sparkles } from "lucide-react";
-import { useAuthStore } from "@/stores/auth-store";
+import { useOrgId } from "@/hooks/use-org-id";
 import { venueToday } from "@/lib/today";
 import {
   fetchLocations, fetchPublicAreaSchedules, fetchPublicAreaTasksToday, savePublicAreaSchedule,
@@ -19,7 +19,8 @@ import {
 } from "@/data/repository";
 
 export function PublicAreasTab({ people }: { people: { id: string; name: string }[] }) {
-  const org = useAuthStore((s) => s.activeOrg);
+  const orgId = useOrgId();
+  const org = orgId ? { id: orgId } : null;
   const [areas, setAreas] = useState<LocationRow[]>([]);
   const [plans, setPlans] = useState<PublicAreaSchedule[]>([]);
   const [tasks, setTasks] = useState<PublicAreaTask[]>([]);
