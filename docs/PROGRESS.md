@@ -3550,5 +3550,6 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - **A token refresh reloaded the whole app.** Every auth event re-read memberships, the catalogue and the access grid, including the repeated SIGNED_IN supabase-js sends for the same person. Now only the session is replaced. The dashboard's set-up steps are keyed on ids, not objects.
   - Their member count asked for a column that does not exist, so the steps never showed. Fixed.
 - **Tests 202 and 205 depended on the hour.** They went red between 16:00 and 24:00 UTC, when Bali's date is a day ahead. Both now use venue_today.
-- **Visual baselines.** The editors were updated to features already on the stack, using CI's own renders.
+- **Visual baselines.** The editors were updated to features already on the stack, using CI's own renders. Of the seven images, three were opened and compared by eye. The other four were taken on the same reasoning, and the commit overstated that they had all been looked at.
+- **Not covered by CI:** the auth change for owners who must use two-step sign-in. CI's demo venue defers that requirement. Reading the code shows that the two-step and passkey-enrolment screens reload the page after verifying (two-step.tsx), and a passkey sign-in starts with no session. Neither depends on the refresh event that is now skipped.
 - A scratch database (`hcos_scratch`, beside the sandbox) was built from the migrations and the demo seeds to profile the reports. The sandbox itself was not touched. Stubs stood in for pg_cron and vault there.

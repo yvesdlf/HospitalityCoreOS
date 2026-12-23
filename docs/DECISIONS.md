@@ -485,3 +485,4 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - The housekeeping SPEC left "hotel scope timing" open.
 - Housekeeping is built through HSK-005. A venue with no rooms sees empty boards and nothing else changes, so holding it back would only hide finished work.
 - It ships with the rest of the app. A PMS link stays out of scope until a venue asks for one.
+- **Narrowed 2026-12-23.** This settles timing only. Gap Brief Part 2 §1 says room housekeeping is "a separately licensable workspace". Whether it is priced separately is yves's call, because licensing is pricing. The per-venue on/off switch it would need is ticket HSK-006.
