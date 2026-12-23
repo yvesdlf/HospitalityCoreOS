@@ -502,3 +502,8 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - **Linen is counted, never posted.** It comes back from the laundry. Linen that is lost or damaged is waste, recorded as waste.
 - **Lost property photos are kept a year.** That is long enough to answer "you gave my bag to the wrong person", but people's belongings do not pile up for ever. A venue may change it.
 - **A return needs a signature or a handover photo.** A name alone was allowed before; the brief asks for proof.
+
+## 2026-12-23 Holding files past their retention (decided on yves's behalf)
+- A hold is placed on a record, not on one file, so a photo added later is covered.
+- Anyone who can edit the record's section can place a hold, with a reason. Only an owner can release one, with a reason, because releasing is what lets evidence be deleted.
+- A hold has no end date. It lasts until somebody decides the matter is over. Limitation periods differ by claim and by country, so the system does not guess one.

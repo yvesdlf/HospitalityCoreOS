@@ -52,6 +52,7 @@ import { PeopleDataInvitesCard } from "@/components/settings/people-data-invites
 import { ApprovalLimitsCard } from "@/components/settings/approval-limits-card";
 import { SampleDataCard } from "@/components/settings/sample-data-card";
 import { ModulesCard } from "@/components/settings/modules-card";
+import { HoldsCard } from "@/components/settings/holds-card";
 import { IntegrationsTab } from "@/components/settings/integrations-tab";
 import { TwoStepCard } from "@/components/auth/two-step";
 import { fetchMfaRequirement } from "@/data/mfa";
@@ -369,6 +370,7 @@ export function SettingsPage() {
             <FieldsShownCard canManage={canManage} />
             <PeopleDataInvitesCard isOwner={myRole === "OWNER"} />
             <ModulesCard isOwner={myRole === "OWNER"} />
+            <HoldsCard isOwner={myRole === "OWNER"} />
             <SampleDataCard isOwner={myRole === "OWNER"} />
           </div>
         </TabsContent>

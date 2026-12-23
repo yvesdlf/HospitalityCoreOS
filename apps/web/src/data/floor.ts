@@ -149,3 +149,20 @@ export async function inspectFloorRoom(input: {
   });
   if (error) fail("inspectFloorRoom", error);
 }
+
+// ── Room use from the portal (0306) ─────────────────────────────────────────
+
+export interface RoomUseItem { productId: string; name: string; unit: string | null; suggested: "MINIBAR" | "LINEN" | "AMENITY"; }
+
+export async function fetchRoomUseItemsForMe(): Promise<RoomUseItem[]> {
+  const { data, error } = await requireSupabase().rpc("room_use_items_for_me");
+  if (error) fail("fetchRoomUseItemsForMe", error);
+  return ((data as any[]) ?? []).map((r) => ({ productId: r.product_id, name: r.name, unit: r.unit ?? null, suggested: r.suggested }));
+}
+
+export async function logMyRoomUse(input: { taskId: string; productId: string; category: string; quantity: number }): Promise<void> {
+  const { error } = await requireSupabase().rpc("log_my_room_use", {
+    p_task: input.taskId, p_product: input.productId, p_category: input.category, p_quantity: input.quantity,
+  });
+  if (error) fail("logMyRoomUse", error);
+}

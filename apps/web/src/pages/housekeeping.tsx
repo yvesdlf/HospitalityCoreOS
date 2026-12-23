@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignaturePad } from "@/components/shared/signature-pad";
+import { AttachmentGallery } from "@/components/shared/attachment-gallery";
 import { makeBoardSnapshot, snapshotAge, type BoardSnapshot } from "@/engine/board-snapshot";
 import { loadBoardSnapshot, saveBoardSnapshot } from "@/lib/board-snapshot-storage";
 import { PublicAreasTab } from "@/components/housekeeping/public-areas-tab";
@@ -650,7 +651,7 @@ export function HousekeepingPage() {
                   {lost.map((l) => (
                     <TableRow key={l.id}>
                       <TableCell className="font-mono text-xs">{l.reference}</TableCell>
-                      <TableCell className="text-sm">{l.description}</TableCell>
+                      <TableCell className="text-sm">{l.description}<LostPhotos id={l.id} /></TableCell>
                       <TableCell className="text-sm">{l.foundOn}</TableCell>
                       <TableCell className="text-sm">{l.holdUntil ?? "—"}</TableCell>
                       <TableCell>
@@ -1209,6 +1210,18 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function LostPhotos({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-1">
+      <button type="button" className="text-xs underline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {open ? "Hide photos" : "Photos"}
+      </button>
+      {open && <div className="mt-2"><AttachmentGallery parentType="LOST_PROPERTY" parentId={id} /></div>}
+    </div>
   );
 }
 

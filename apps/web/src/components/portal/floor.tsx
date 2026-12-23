@@ -22,6 +22,7 @@ import {
   fetchFloorRooms, fetchRoomsToInspect, startFloorRoom, finishFloorRoom, inspectFloorRoom,
   type FloorRequestType, type FloorRequest, type FloorForm, type FloorCheck,
   type FloorRoom, type RoomToInspect,
+  fetchRoomUseItemsForMe, logMyRoomUse, type RoomUseItem,
 } from "@/data/repository";
 
 /** The database's message, without the data layer's "operation failed:" prefix. */
@@ -344,6 +345,7 @@ export function RoomsTab() {
                     else toast.warning("Done, but the room stays closed", { description: result.reason ?? undefined });
                   })}>Clean</Button>
               )}
+              {(r.status === "IN_PROGRESS" || r.status === "DONE") && <RoomUseLogger taskId={r.taskId} roomNumber={r.roomNumber} />}
             </div>
           ))}
         </section>
@@ -384,5 +386,82 @@ export function RoomsTab() {
         </section>
       )}
     </div>
+  );
+}
+
+
+/*
+ * The minibar, the linen and the amenities, logged by the attendant in the
+ * room (0306). The database offers only the venue's housekeeping items and
+ * takes the line only for a room on this person's sheet today; Inventory
+ * posts it to stock later, from the board.
+ */
+function RoomUseLogger({ taskId, roomNumber }: { taskId: string; roomNumber: string | null }) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<RoomUseItem[] | null>(null);
+  const [productId, setProductId] = useState("");
+  const [category, setCategory] = useState("MINIBAR");
+  const [quantity, setQuantity] = useState("1");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open || items) return;
+    fetchRoomUseItemsForMe().then(setItems).catch((e) => { toast.error(said(e)); setItems([]); });
+  }, [open, items]);
+
+  if (!open) {
+    return <Button variant="outline" className="h-11 min-w-28" onClick={() => setOpen(true)}>Log use</Button>;
+  }
+  const idp = `ru-${taskId}`;
+  return (
+    <form className="w-full space-y-3 rounded-md border p-3" onSubmit={async (e) => {
+      e.preventDefault();
+      const q = Number(quantity);
+      if (!productId || !(q > 0)) { toast.error("Choose an item and a quantity"); return; }
+      setSaving(true);
+      try {
+        await logMyRoomUse({ taskId, productId, category, quantity: q });
+        toast.success(`Logged on room ${roomNumber ?? ""}`);
+        setQuantity("1");
+      } catch (err) { toast.error(said(err)); }
+      finally { setSaving(false); }
+    }}>
+      {items === null ? <p className="text-sm text-muted-foreground">Reading the items…</p>
+        : items.length === 0 ? <p className="text-sm text-muted-foreground">No housekeeping items are set up yet. Ask a supervisor.</p>
+        : (
+          <>
+            <div className="space-y-1">
+              <Label htmlFor={`${idp}-item`}>Item</Label>
+              <select id={`${idp}-item`} className={selectClass} value={productId} onChange={(e) => {
+                setProductId(e.target.value);
+                const it = items.find((i) => i.productId === e.target.value);
+                if (it) setCategory(it.suggested);
+              }}>
+                <option value="">Choose…</option>
+                {items.map((i) => <option key={i.productId} value={i.productId}>{i.name}{i.unit ? ` (${i.unit})` : ""}</option>)}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor={`${idp}-cat`}>From</Label>
+                <select id={`${idp}-cat`} className={selectClass} value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="MINIBAR">Minibar</option>
+                  <option value="AMENITY">Amenities</option>
+                  <option value="LINEN">Linen</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor={`${idp}-qty`}>How many</Label>
+                <Input id={`${idp}-qty`} className="h-11 text-base" type="number" inputMode="decimal" min="0" step="any"
+                  value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+              </div>
+            </div>
+          </>
+        )}
+      <div className="flex gap-2">
+        <Button type="submit" className="h-11 flex-1" disabled={saving || !items?.length}>Log it</Button>
+        <Button type="button" variant="ghost" className="h-11" onClick={() => setOpen(false)}>Done</Button>
+      </div>
+    </form>
   );
 }
