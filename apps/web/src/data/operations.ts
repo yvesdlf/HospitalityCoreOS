@@ -2225,3 +2225,45 @@ export async function postRoomUse(orgId: string): Promise<number> {
   if (error) fail("postRoomUse", error);
   return Number(data ?? 0);
 }
+
+// ── Holds on a record's files (0305) ────────────────────────────────────────
+
+export interface RecordHold {
+  id: string; parentType: AttachmentParentType; parentId: string; reason: string;
+  placedByEmail: string | null; placedAt: string;
+  releasedAt: string | null; releasedByEmail: string | null; releaseReason: string | null;
+}
+
+function holdFromRow(r: any): RecordHold {
+  return {
+    id: r.id, parentType: r.parent_type, parentId: r.parent_id, reason: r.reason,
+    placedByEmail: r.placed_by_email ?? null, placedAt: r.placed_at,
+    releasedAt: r.released_at ?? null, releasedByEmail: r.released_by_email ?? null, releaseReason: r.release_reason ?? null,
+  };
+}
+
+/** The open hold on one record, if any. */
+export async function fetchOpenHold(parentType: AttachmentParentType, parentId: string): Promise<RecordHold | null> {
+  const { data, error } = await requireSupabase().from("record_holds").select("*")
+    .eq("parent_type", parentType).eq("parent_id", parentId).is("released_at", null).maybeSingle();
+  if (error) fail("fetchOpenHold", error);
+  return data ? holdFromRow(data) : null;
+}
+
+/** Every hold the reader can see, open first. */
+export async function fetchRecordHolds(): Promise<RecordHold[]> {
+  const { data, error } = await requireSupabase().from("record_holds").select("*")
+    .order("released_at", { ascending: true, nullsFirst: true }).order("placed_at", { ascending: false }).limit(200);
+  if (error) fail("fetchRecordHolds", error);
+  return (data ?? []).map(holdFromRow);
+}
+
+export async function placeRecordHold(parentType: AttachmentParentType, parentId: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("place_record_hold", { p_type: parentType, p_id: parentId, p_reason: reason });
+  if (error) fail("placeRecordHold", error);
+}
+
+export async function releaseRecordHold(holdId: string, reason: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("release_record_hold", { p_hold: holdId, p_reason: reason });
+  if (error) fail("releaseRecordHold", error);
+}
