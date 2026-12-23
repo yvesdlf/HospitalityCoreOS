@@ -31,13 +31,17 @@ export function SetupSteps() {
   const [facts, setFacts] = useState<SetupFacts | null>(null);
   const [saved, setSaved] = useState(() => (org ? readSaved(org.id) : { confirmed: [], hidden: false }));
 
+  // Keyed on who and where, not on the session and venue objects: those are
+  // replaced on every token refresh, and the steps do not change with a token.
+  const userId = session?.user.id ?? null;
+  const orgId = org?.id ?? null;
   useEffect(() => {
-    if (!isSupabaseConfigured || !session || !runsVenue || !org) return;
-    setSaved(readSaved(org.id));
+    if (!isSupabaseConfigured || !userId || !runsVenue || !orgId) return;
+    setSaved(readSaved(orgId));
     let live = true;
     fetchSetupFacts().then((f) => { if (live) setFacts(f); }).catch(() => {});
     return () => { live = false; };
-  }, [session, runsVenue, org]);
+  }, [userId, runsVenue, orgId]);
 
   const steps = useMemo(() => (facts ? setupSteps(facts, new Set(saved.confirmed)) : []), [facts, saved.confirmed]);
   if (!facts || !org || steps.length === 0) return null;

@@ -204,11 +204,19 @@ export const openAiCompatibleProvider: AiProvider = {
         temperature: request.temperature ?? 0.2,
         max_tokens: request.maxTokens ?? 2048,
         ...(request.json ? { response_format: { type: "json_object" } } : {}),
+        // A local thinking model (qwen3, deepseek-r1) otherwise spends the
+        // whole token allowance thinking and returns nothing. Ollama honours
+        // "none"; OpenAI itself rejects it, so it is sent only when asked.
+        ...(config.noThinking ? { reasoning_effort: "none" } : {}),
       },
       request.signal,
     );
 
-    const text = (data?.choices?.[0]?.message?.content ?? "").trim();
+    const choice = data?.choices?.[0];
+    const text = (choice?.message?.content ?? "").trim();
+    if (!text && choice?.finish_reason === "length") {
+      throw new AiError("bad-response", "The model used its whole answer allowance before replying, usually on thinking. Try a model without thinking, or a larger allowance.");
+    }
     if (!text) throw new AiError("bad-response", "The provider returned an empty answer.");
 
     return {

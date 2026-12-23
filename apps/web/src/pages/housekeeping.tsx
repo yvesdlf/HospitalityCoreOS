@@ -43,11 +43,15 @@ import {
   fetchLostProperty, fetchHousekeepingReplenishment,
   setRoomState, setRoomOccupancy, publishHousekeepingSheet,
   finishHousekeepingTask, inspectHousekeepingTask,
+  fetchActiveInspectionChecklists, inspectWithChecklist, saveInspectionChecklist,
   bookLostProperty, releaseLostProperty, fetchEmployees,
   type BoardRow, type RoomTypeRow, type WorkloadRow,
   type LostPropertyRow, type ReplenishmentRow,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { assess, checklistFor, keyFor, type Answers, type Checklist, type ChecklistItem } from "@/engine/inspection-checklist";
+import { useAuthStore } from "@/stores/auth-store";
+import { filterRooms, choices, NO_FILTER, NONE, type RoomFilter } from "@/engine/room-board-filter";
 import {
   proposeSheets, summariseBoard, cleanVariance,
   type RoomLike, type AttendantLike,
@@ -76,6 +80,12 @@ function ageOf(iso: string | null, now: number): string {
 
 export function HousekeepingPage() {
   const [board, setBoard] = useState<BoardRow[]>([]);
+  // HSK-002: filters on the board, kept for the session.
+  const [filter, setFilter] = useState<RoomFilter>(() => {
+    try { return { ...NO_FILTER, ...JSON.parse(sessionStorage.getItem("hcos.hk-filter") ?? "{}") }; } catch { return NO_FILTER; }
+  });
+  useEffect(() => { try { sessionStorage.setItem("hcos.hk-filter", JSON.stringify(filter)); } catch { /* private mode */ } }, [filter]);
+  const shown = useMemo(() => filterRooms(board, filter), [board, filter]);
   const [types, setTypes] = useState<RoomTypeRow[]>([]);
   const [workload, setWorkload] = useState<WorkloadRow[]>([]);
   const [lost, setLost] = useState<LostPropertyRow[]>([]);
@@ -246,6 +256,30 @@ export function HousekeepingPage() {
               sheets be balanced on minutes rather than on room count.
             </EmptyState>
           ) : (
+            <>
+            <div className="mb-3 flex flex-wrap items-end gap-2" role="search" aria-label="Filter rooms">
+              <Input aria-label="Find a room" placeholder="Room…" className="h-8 w-28"
+                value={filter.search} onChange={(e) => setFilter((f) => ({ ...f, search: e.target.value }))} />
+              {([
+                ["floor", "Floor", (v: string) => v === NONE ? "no floor" : `floor ${v}`],
+                ["state", "State", (v: string) => STATE_LABEL[v] ?? v.toLowerCase()],
+                ["occupancy", "Occupancy", (v: string) => v.toLowerCase()],
+                ["attendant", "Attendant", (v: string) => v === NONE ? "unassigned" : v],
+              ] as const).map(([key, label, show]) => (
+                <select key={key} aria-label={`Filter by ${label.toLowerCase()}`}
+                  className="h-8 rounded-md border bg-background px-2 text-sm"
+                  value={filter[key]} onChange={(e) => setFilter((f) => ({ ...f, [key]: e.target.value }))}>
+                  <option value="">{label}: all</option>
+                  {choices(board, key).map((c) => <option key={c.value} value={c.value}>{show(c.value)} ({c.count})</option>)}
+                </select>
+              ))}
+              {JSON.stringify(filter) !== JSON.stringify(NO_FILTER) && (
+                <Button variant="ghost" size="sm" onClick={() => setFilter(NO_FILTER)}>
+                  Show all {board.length}
+                </Button>
+              )}
+              <span className="text-xs text-muted-foreground" aria-live="polite">{shown.length} of {board.length} rooms</span>
+            </div>
             <div className="overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
@@ -259,7 +293,7 @@ export function HousekeepingPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {board.map((r) => {
+                  {shown.map((r) => {
                     const v = cleanVariance(r.standardMinutes ?? 0, r.actualMinutes);
                     return (
                       <TableRow key={r.roomId}>
@@ -347,6 +381,7 @@ export function HousekeepingPage() {
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
         </TabsContent>
 
@@ -400,6 +435,7 @@ export function HousekeepingPage() {
             You cannot inspect a room you cleaned. The database refuses it on the signed-in
             account, not on the name typed into the form.
           </p>
+          <ChecklistEditor roomTypes={types} />
         </TabsContent>
 
         {/* ── Team ─────────────────────────────────────────────────────── */}
@@ -615,23 +651,45 @@ function Loading() {
 function InspectDialog({ row, onClose, onDone }: {
   row: BoardRow | null; onClose: () => void; onDone: () => Promise<void>;
 }) {
+  const [lists, setLists] = useState<Checklist[] | null>(null);
+  const [answers, setAnswers] = useState<Answers>({});
   const [passed, setPassed] = useState(true);
   const [score, setScore] = useState("95");
   const [findings, setFindings] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { setPassed(true); setScore("95"); setFindings(""); }, [row]);
+  useEffect(() => {
+    setPassed(true); setScore("95"); setFindings(""); setAnswers({});
+    if (row) fetchActiveInspectionChecklists().then(setLists).catch(() => setLists([]));
+  }, [row]);
   if (!row || !row.taskId) return null;
+
+  const list = lists ? checklistFor(lists, row.roomTypeId) : null;
+  const a = list ? assess(list, answers) : null;
+  // With a checklist, the answers decide: nothing can pass over a failed
+  // critical item, and the database refuses it anyway.
+  const passing = a ? passed && a.canPass : passed;
+  const answer = (key: string, patch: Partial<Answers[string]>) =>
+    setAnswers((x) => ({ ...x, [key]: { passed: x[key]?.passed ?? null, note: x[key]?.note ?? "", ...patch } }));
 
   async function save() {
     setSaving(true);
     try {
-      await inspectHousekeepingTask({
-        taskId: row!.taskId!, passed,
-        score: score ? Number(score) : null,
-        findings: findings.trim() || null,
-      });
-      toast.success(passed ? "Passed. The room is sellable." : "Sent back to be done again.");
+      if (list) {
+        const r = await inspectWithChecklist({
+          taskId: row!.taskId!, passed: passing, checklistId: list.id, answers, findings: findings.trim() || null,
+        });
+        const extra = [r.followUpTask && "a new cleaning task was added for today",
+          r.workOrders > 0 && `${r.workOrders} maintenance job${r.workOrders === 1 ? "" : "s"} raised`].filter(Boolean).join(", ");
+        toast.success(passing ? "Passed. The room is sellable." : "Sent back to be done again.", extra ? { description: extra } : undefined);
+      } else {
+        await inspectHousekeepingTask({
+          taskId: row!.taskId!, passed,
+          score: score ? Number(score) : null,
+          findings: findings.trim() || null,
+        });
+        toast.success(passed ? "Passed. The room is sellable." : "Sent back to be done again.");
+      }
       onClose();
       await onDone();
     } catch (e) {
@@ -641,7 +699,7 @@ function InspectDialog({ row, onClose, onDone }: {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Inspect room {row.roomNumber}</DialogTitle>
           <DialogDescription>
@@ -650,26 +708,63 @@ function InspectDialog({ row, onClose, onDone }: {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          {list && a && (
+            <div className="space-y-2" data-testid="inspection-checklist">
+              <p className="text-xs text-muted-foreground">{list.name}, version {list.version}</p>
+              <ul className="divide-y rounded-md border">
+                {list.items.map((i) => {
+                  const v = answers[i.key];
+                  return (
+                    <li key={i.key} className="space-y-1 p-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="flex-1 text-sm">
+                          {i.label}
+                          {i.critical && <span className="ml-1 text-xs text-status-danger">critical</span>}
+                          {i.maintenance && <span className="ml-1 text-xs text-muted-foreground">maintenance</span>}
+                        </span>
+                        <Button size="sm" variant={v?.passed === true ? "default" : "outline"}
+                                aria-pressed={v?.passed === true} onClick={() => answer(i.key, { passed: true })}>OK</Button>
+                        <Button size="sm" variant={v?.passed === false ? "destructive" : "outline"}
+                                aria-pressed={v?.passed === false} onClick={() => answer(i.key, { passed: false })}>Not OK</Button>
+                      </div>
+                      {v?.passed === false && (
+                        <Input aria-label={`What is wrong: ${i.label}`} placeholder="What is wrong"
+                               value={v.note} onChange={(e) => answer(i.key, { note: e.target.value })} />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-sm">
+                {a.unanswered > 0 ? `${a.unanswered} still to answer.` : `Score ${a.score}.`}
+                {a.criticalFailed.length > 0 && " A critical item failed, so the room cannot pass."}
+                {a.maintenanceFailed.length > 0 && ` ${a.maintenanceFailed.length} maintenance job${a.maintenanceFailed.length === 1 ? "" : "s"} will be raised.`}
+              </p>
+            </div>
+          )}
           <div className="flex gap-2">
-            <Button variant={passed ? "default" : "outline"} onClick={() => setPassed(true)}>
+            <Button variant={passing ? "default" : "outline"} disabled={!!a && !a.canPass} onClick={() => setPassed(true)}>
               Pass
             </Button>
-            <Button variant={!passed ? "default" : "outline"} onClick={() => setPassed(false)}>
+            <Button variant={!passing ? "default" : "outline"} onClick={() => setPassed(false)}>
               Fail
             </Button>
           </div>
-          <div>
-            <Label htmlFor="insp-score">Score</Label>
-            <Input id="insp-score" inputMode="numeric" value={score}
-                   onChange={(e) => setScore(e.target.value)} />
-          </div>
+          {!list && (
+            <div>
+              <Label htmlFor="insp-score">Score</Label>
+              <Input id="insp-score" inputMode="numeric" value={score}
+                     onChange={(e) => setScore(e.target.value)} />
+            </div>
+          )}
           <div>
             <Label htmlFor="insp-findings">
-              Findings {!passed && <span className="text-status-danger">(required)</span>}
+              Findings {!passing && !list && <span className="text-status-danger">(required)</span>}
+              {list && <span className="text-muted-foreground"> (optional; failed items are written in for you)</span>}
             </Label>
             <Textarea id="insp-findings" value={findings}
                       onChange={(e) => setFindings(e.target.value)} />
-            {!passed && (
+            {!passing && !list && (
               <p className="mt-1 text-xs text-muted-foreground">
                 A failure with no finding is not something an attendant can act on, and it
                 is not evidence either.
@@ -679,10 +774,109 @@ function InspectDialog({ row, onClose, onDone }: {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>Record it</Button>
+          <Button onClick={save} disabled={saving || (!!a && a.unanswered > 0)}>Record it</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The venue's inspection checklists. Saving makes a new version and retires
+ * the old one, so an inspection already made still reads as it was answered.
+ */
+function ChecklistEditor({ roomTypes }: { roomTypes: RoomTypeRow[] }) {
+  const org = useAuthStore((s) => s.activeOrg);
+  const [lists, setLists] = useState<Checklist[]>([]);
+  const [editing, setEditing] = useState<{ familyId: string | null; name: string; roomTypeId: string | null; items: ChecklistItem[] } | null>(null);
+  const [newLabel, setNewLabel] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const load = () => fetchActiveInspectionChecklists().then(setLists).catch(() => setLists([]));
+  useEffect(() => { void load(); }, []);
+
+  async function save() {
+    if (!org || !editing) return;
+    setSaving(true);
+    try {
+      await saveInspectionChecklist(org.id, editing);
+      toast.success("Saved as a new version");
+      setEditing(null);
+      await load();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not save the checklist"); }
+    finally { setSaving(false); }
+  }
+
+  const typeName = (id: string | null) => (id ? roomTypes.find((t) => t.id === id)?.name ?? "a room type" : "every room");
+  const setItem = (k: string, patch: Partial<ChecklistItem>) =>
+    setEditing((e) => e && { ...e, items: e.items.map((i) => (i.key === k ? { ...i, ...patch } : i)) });
+
+  return (
+    <Card className="mt-4">
+      <CardHeader><CardTitle className="text-base">Inspection checklists</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        {!editing && (
+          <>
+            <ul className="space-y-1 text-sm">
+              {lists.map((l) => (
+                <li key={l.id} className="flex items-center gap-2">
+                  <span className="font-medium">{l.name}</span>
+                  <span className="text-muted-foreground">for {typeName(l.roomTypeId)} · version {l.version} · {l.items.length} items</span>
+                  <Button size="sm" variant="outline" className="ml-auto"
+                          onClick={() => setEditing({ familyId: l.familyId, name: l.name, roomTypeId: l.roomTypeId, items: l.items })}>Edit</Button>
+                </li>
+              ))}
+            </ul>
+            <Button size="sm" variant="outline" onClick={() => setEditing({ familyId: null, name: "", roomTypeId: null, items: [] })}>
+              New checklist
+            </Button>
+          </>
+        )}
+        {editing && (
+          <div className="space-y-3">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="cl-name">Name</Label>
+                <Input id="cl-name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+              </div>
+              <div>
+                <Label htmlFor="cl-type">For</Label>
+                <select id="cl-type" className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                        value={editing.roomTypeId ?? ""} onChange={(e) => setEditing({ ...editing, roomTypeId: e.target.value || null })}>
+                  <option value="">Every room</option>
+                  {roomTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </div>
+            </div>
+            <ul className="divide-y rounded-md border">
+              {editing.items.map((i) => (
+                <li key={i.key} className="flex flex-wrap items-center gap-3 p-2 text-sm">
+                  <Input aria-label="Item" className="min-w-48 flex-1" value={i.label} onChange={(e) => setItem(i.key, { label: e.target.value })} />
+                  <label className="flex items-center gap-1"><input type="checkbox" checked={i.critical} onChange={(e) => setItem(i.key, { critical: e.target.checked })} />Critical</label>
+                  <label className="flex items-center gap-1"><input type="checkbox" checked={i.maintenance} onChange={(e) => setItem(i.key, { maintenance: e.target.checked })} />Maintenance</label>
+                  <Button size="sm" variant="ghost" onClick={() => setEditing({ ...editing, items: editing.items.filter((x) => x.key !== i.key) })}>Remove</Button>
+                </li>
+              ))}
+            </ul>
+            <div className="flex gap-2">
+              <Input aria-label="New item" placeholder="Add an item" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
+              <Button variant="outline" disabled={!newLabel.trim()} onClick={() => {
+                setEditing({ ...editing, items: [...editing.items, { key: keyFor(newLabel, editing.items.map((x) => x.key)), label: newLabel.trim(), critical: false, maintenance: false }] });
+                setNewLabel("");
+              }}>Add</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A critical item that fails fails the room. A maintenance item that fails raises a job for Maintenance.
+              Saving keeps the old version, so past inspections still show what they were answered against.
+            </p>
+            <div className="flex gap-2">
+              <Button onClick={save} disabled={saving || !editing.name.trim() || editing.items.length === 0}>Save as a new version</Button>
+              <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

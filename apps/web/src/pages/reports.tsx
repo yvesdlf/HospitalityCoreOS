@@ -62,6 +62,7 @@ import {
 import {
   PeriodPicker, resolvePeriod, type PeriodChoice,
 } from "@/components/reports/period-picker";
+import { AttendantProductivity } from "@/components/reports/attendant-productivity";
 import { ChartBuilder } from "@/components/reports/chart-builder";
 import { ExportMenu } from "@/components/reports/export-menu";
 import type { ReportSheet } from "@/lib/report-export";
@@ -1490,6 +1491,7 @@ export function ReportsPage() {
               </TableBody>
             </Table>
           )}
+          <AttendantProductivity from={from} to={to} />
         </TabsContent>
 
         {/* ── HR cases (0133) ─────────────────────────────────────────────── */}

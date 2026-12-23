@@ -306,7 +306,7 @@ function RecipeDetailForm() {
           </Button>
         )}
         {!isNew && lines.length > 0 && (
-          <RecipeWhatIfDialog lines={lines} products={allProducts}
+          <RecipeWhatIfDialog lines={lines} products={allProducts} dish={name || "this dish"}
             nameOf={(l) => (l.productId ? getProduct(l.productId)?.name : l.subRecipeId ? getSubRecipe(l.subRecipeId)?.name : null) ?? "Ingredient"}
             wastePercent={Number(wastePercent)} inflationPercent={Number(inflationPercent)}
             menuPrice={Number(menuPrice) > 0 ? Number(menuPrice) : null} />

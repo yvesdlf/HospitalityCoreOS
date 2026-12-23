@@ -18,6 +18,7 @@
 // allowed.
 // ---------------------------------------------------------------------------
 
+import { venue } from "@/lib/venue";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
@@ -298,7 +299,7 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
                 <span className="text-xs text-status-warning">{t("portal.inbox.needsAck")}</span>
               )}
               <span className="text-xs text-muted-foreground">
-                {d.publishedAt ? new Date(d.publishedAt).toLocaleDateString() : ""}
+                {d.publishedAt ? new Date(d.publishedAt).toLocaleDateString(undefined, { timeZone: venue().timezone }) : ""}
               </span>
             </button>
           ))}
@@ -343,12 +344,12 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
               {openShifts.map((s) => (
                 <div key={s.id} className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm">
-                    {new Date(s.startsAt).toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" })}
+                    {new Date(s.startsAt).toLocaleDateString([], { timeZone: venue().timezone, weekday: "long", day: "numeric", month: "short" })}
                     {", "}
                     <span className="tabular-nums">
-                      {new Date(s.startsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      {new Date(s.startsAt).toLocaleTimeString([], { timeZone: venue().timezone, hour: "2-digit", minute: "2-digit" })}
                       {" – "}
-                      {new Date(s.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      {new Date(s.endsAt).toLocaleTimeString([], { timeZone: venue().timezone, hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </p>
                   <Button size="sm" variant="outline" onClick={async () => {
@@ -374,16 +375,16 @@ export function StaffPortalPage({ profile }: { profile: MyProfile }) {
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <div>
                 <p className="font-medium">
-                  {new Date(s.startsAt).toLocaleDateString([], {
+                  {new Date(s.startsAt).toLocaleDateString([], { timeZone: venue().timezone,
                     weekday: "long", day: "numeric", month: "short",
                   })}
                 </p>
                 {s.notes && <p className="text-sm text-muted-foreground">{s.notes}</p>}
               </div>
               <p className="tabular-nums">
-                {new Date(s.startsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {new Date(s.startsAt).toLocaleTimeString([], { timeZone: venue().timezone, hour: "2-digit", minute: "2-digit" })}
                 {" – "}
-                {new Date(s.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {new Date(s.endsAt).toLocaleTimeString([], { timeZone: venue().timezone, hour: "2-digit", minute: "2-digit" })}
                 {s.breakMinutes > 0 && (
                   <span className="ml-2 text-xs text-muted-foreground">
                     {t("portal.rota.break", { minutes: s.breakMinutes })}
@@ -506,7 +507,7 @@ function ReadDialog({ document: doc, onClose, onDone }: {
           <DialogTitle>{doc?.title}</DialogTitle>
           <DialogDescription>
             {doc && KIND_LABEL[doc.kind]}
-            {doc?.publishedAt && ` · ${new Date(doc.publishedAt).toLocaleDateString()}`}
+            {doc?.publishedAt && ` · ${new Date(doc.publishedAt).toLocaleDateString(undefined, { timeZone: venue().timezone })}`}
             {doc?.publishedByEmail && <> · {t("portal.doc.from", { email: doc.publishedByEmail })}</>}
           </DialogDescription>
         </DialogHeader>

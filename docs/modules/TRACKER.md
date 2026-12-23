@@ -129,13 +129,21 @@
 | PPL-005 | People (rostering, time, leave, payroll export) | Leave and holidays | P2 | L | P3 Intelligence |[x] |
 | PPL-006 | People (rostering, time, leave, payroll export) | Timesheet approval | P2 | M | P3 Intelligence |[x] |
 | PPL-007 | People (rostering, time, leave, payroll export) | Payroll export | P2 | L | P3 Intelligence |[x] |
-| PPL-008 | People (rostering, time, leave, payroll export) | Training and certificates | P3 | M | P3 Intelligence | [ ] |
+| PPL-008 | People (rostering, time, leave, payroll export) | Training and certificates | P3 | M | P3 Intelligence | [x] |
 | PPL-009 | People (rostering, time, leave, payroll export) | Branded payslip and roster PDFs | P2 | M | P3 Intelligence | [ ] |
-| HSK-001 | Housekeeping (hotel module) | Extract requirements | P2 | S | P4 Scale | [ ] |
+| HSK-001 | Housekeeping (hotel module) | Extract requirements | P2 | S | P4 Scale | [x] |
 | HSK-002 | Housekeeping (hotel module) | Room status board | P3 | L | P4 Scale | [ ] |
-| HSK-003 | Housekeeping (hotel module) | Cleaning tasks | P3 | M | P4 Scale | [ ] |
-| HSK-004 | Housekeeping (hotel module) | Inspection checklists | P3 | M | P4 Scale | [ ] |
-| HSK-005 | Housekeeping (hotel module) | Productivity KPI | P3 | S | P4 Scale | [ ] |
+| HSK-003 | Housekeeping (hotel module) | Cleaning tasks | P3 | M | P4 Scale | [x] |
+| HSK-004 | Housekeeping (hotel module) | Inspection checklists | P3 | M | P4 Scale | [x] |
+| HSK-005 | Housekeeping (hotel module) | Productivity KPI | P3 | S | P4 Scale | [x] |
+| HSK-006 | Housekeeping (hotel module) | Switch housekeeping off per venue | P3 | S | P4 Scale | [ ] |
+| HSK-007 | Housekeeping (hotel module) | Out of order separate from out of service | P3 | S | P4 Scale | [ ] |
+| HSK-008 | Housekeeping (hotel module) | Public areas on a cleaning frequency | P3 | M | P4 Scale | [ ] |
+| HSK-009 | Housekeeping (hotel module) | Today's movements screen | P3 | M | P4 Scale | [ ] |
+| HSK-010 | Housekeeping (hotel module) | Room priority on the board | P3 | S | P4 Scale | [ ] |
+| HSK-011 | Housekeeping (hotel module) | Suggested balanced assignments | P3 | M | P4 Scale | [ ] |
+| HSK-012 | Housekeeping (hotel module) | Minibar, linen and amenities posted to stock | P3 | M | P4 Scale | [ ] |
+| HSK-013 | Housekeeping (hotel module) | Lost and found: photo, disposal list, release proof | P3 | S | P4 Scale | [ ] |
 | INS-001 | Insights and reporting | Metrics layer and METRICS.md | P1 | L | P2 Operations |[x] |
 | INS-002 | Insights and reporting | sales_lines and CSV import | P1 | L | P2 Operations | [x] |
 | INS-003 | Insights and reporting | Theoretical consumption posting | P1 | L | P2 Operations |[x] |
@@ -144,7 +152,7 @@
 | INS-006 | Insights and reporting | Forecast | P2 | L | P2 Operations | [x] |
 | INS-007 | Insights and reporting | Metric alerts | P2 | M | P2 Operations |[x] |
 | INS-008 | Insights and reporting | Report builder and exports | P3 | L | P2 Operations | [ ] |
-| INS-009 | Insights and reporting | BI API | P3 | M | P2 Operations | [ ] |
+| INS-009 | Insights and reporting | BI API | P3 | M | P2 Operations | [x] |
 | NOT-001 | Notifications, tasks and checklists | notify() function | P1 | L | P2 Operations |[x] |
 | NOT-002 | Notifications, tasks and checklists | Inbox, push, email, digest | P1 | L | P2 Operations |[x] |
 | NOT-003 | Notifications, tasks and checklists | Tasks table and UI | P1 | M | P2 Operations | [x] |
@@ -169,12 +177,12 @@
 | INT-008 | Integrations hub | Weather and events adapters | P2 | M | P3 Intelligence |[x] |
 | INT-009 | Integrations hub | MCP server | P3 | L | P3 Intelligence | [ ] |
 | AI-001 | AI import and assistant | Workbook import tool | P0 | L | P3 Intelligence |[x] |
-| AI-002 | AI import and assistant | Provider abstraction | P2 | M | P3 Intelligence | [ ] |
-| AI-003 | AI import and assistant | Photo and PDF import | P2 | L | P3 Intelligence | [ ] |
-| AI-004 | AI import and assistant | Text and URL import | P2 | M | P3 Intelligence | [ ] |
-| AI-005 | AI import and assistant | Assistant core | P3 | L | P3 Intelligence | [ ] |
-| AI-006 | AI import and assistant | Substitution and cost suggestions | P3 | M | P3 Intelligence | [ ] |
-| AI-007 | AI import and assistant | AI audit | P2 | S | P3 Intelligence | [ ] |
+| AI-002 | AI import and assistant | Provider abstraction | P2 | M | P3 Intelligence | [x] |
+| AI-003 | AI import and assistant | Photo and PDF import | P2 | L | P3 Intelligence | [x] |
+| AI-004 | AI import and assistant | Text and URL import | P2 | M | P3 Intelligence | [x] |
+| AI-005 | AI import and assistant | Assistant core | P3 | L | P3 Intelligence | [x] |
+| AI-006 | AI import and assistant | Substitution and cost suggestions | P3 | M | P3 Intelligence | [x] |
+| AI-007 | AI import and assistant | AI audit | P2 | S | P3 Intelligence | [x] |
 | BRD-001 | Branding and branded documents | HospitalityMark component | P0 | S | P2 Operations | [ ] |
 | BRD-002 | Branding and branded documents | Sidebar venue block | P1 | M | P2 Operations | [ ] |
 | BRD-003 | Branding and branded documents | venue_branding schema and bucket | P1 | L | P2 Operations | [ ] |

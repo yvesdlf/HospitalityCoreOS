@@ -58,8 +58,8 @@ Priority: P0 must for first release, P1 next, P2 later. Size: S under half a day
 - Security: state impact in the PR
 - PROGRESS line: `PPL-007 Payroll export: done`
 
-## [ ] PPL-008 Training and certificates
-- Priority: P3 | Size: M | Status: not started
+## [x] PPL-008 Training and certificates
+- Priority: P3 | Size: M | Status: done (courses with material, quizzes marked against the course's pass mark, certificate issued with the course's expiry and chased (0034, 0083, 0269); 0285 fixed a member-employee's own pass being refused; test 201)
 - Depends on: identity-rbac, insights-reporting
 - Acceptance: Modules, quiz, certificate with expiry
 - Tests: unit tests; RLS tests if a table is touched

@@ -13,6 +13,7 @@
 import { providerById } from "./providers";
 import { guardAnswer } from "./safety";
 import { AiError, type AiRequest, type AiResponse } from "./types";
+import { askVenue, type VenueDeps } from "./venue";
 
 export interface AiConfig {
   providerId: string;
@@ -27,7 +28,12 @@ export interface AiConfig {
    * is the only place the platform's key exists — a key the browser can read
    * is a key the venue has been given.
    */
-  keySource?: "OWN_KEY" | "PLATFORM";
+  keySource?: "OWN_KEY" | "PLATFORM" | "VENUE";
+  /**
+   * Supplied for VENUE: the links the appointed administrator entered
+   * (Administration > Connections), tried in their order.
+   */
+  venue?: VenueDeps;
   /** Supplied for PLATFORM; the caller's session is what the allowance is on. */
   platform?: {
     functionUrl: string;
@@ -46,6 +52,12 @@ export async function runAi(
   config: AiConfig,
 ): Promise<GuardedResponse> {
   if (config.keySource === "PLATFORM") return runOnPlatformKey(request, config);
+  if (config.keySource === "VENUE") {
+    if (!config.venue) throw new AiError("no-key", "The venue's AI links are not available here.");
+    const answer = await askVenue(request, config.venue);
+    const guarded = guardAnswer(answer.text);
+    return { ...answer, text: guarded.text, substituted: guarded.substituted };
+  }
 
   if (!config.apiKey?.trim()) {
     throw new AiError(
@@ -82,6 +94,9 @@ export async function runAi(
     apiKey: config.apiKey.trim(),
     model: config.model.trim() || provider.defaultModel,
     baseUrl: config.baseUrl?.trim() || undefined,
+    // A model on this machine through Ollama's port is the one place a
+    // thinking model is likely, and the only one known to accept "none".
+    noThinking: isLocalOllama(config.baseUrl),
   });
 
   const guarded = guardAnswer(raw.text);
@@ -170,4 +185,13 @@ export async function testConnection(config: AiConfig): Promise<string> {
     config,
   );
   return res.model;
+}
+
+/** An Ollama on this machine or the local network: its usual port, or localhost. */
+export function isLocalOllama(baseUrl?: string): boolean {
+  if (!baseUrl) return false;
+  try {
+    const u = new URL(baseUrl);
+    return u.port === "11434" || ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  } catch { return false; }
 }

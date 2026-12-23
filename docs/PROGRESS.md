@@ -3321,3 +3321,235 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - Test 199 has 20 checks. Falsified: the read policy without appointment, no write guard, removal ignored, anyone appointing, and the guard firing before the venue is filled in. Each went red. Test 153's refusal text was updated.
 - Found in the browser, not by the first test: the guard trigger sorted before set_org_id, so an appointed administrator adding a link from the app (which sends no venue) was refused. The test had named the venue explicitly. The trigger was renamed to sort after set_org_id, and a test now inserts without a venue.
 - Browser, with a throwaway owner (deleted after): appointed self, added a Xero link with a key (saved, never shown in the page) and an Ollama link at http://localhost:11434.
+
+## 2026-12-21 The venue's own AI, with a fallback and an audit (AI-002, AI-007)
+- AI-002 Provider abstraction: done
+- AI-007 AI audit: done
+- 0283 adds the VENUE key source. 0284 adds:
+  - ai_routes(org): the venue's active AI links in the administrator's order (settings.priority, then oldest). No keys are returned. Only a local model's address is.
+  - start_venue_ai_call / record_venue_ai_call: a claim row before the call and an outcome row after it, both in ai_usage with the person who asked, the link and the task. One outcome per claim, through the new outcome_of column. Unknown tokens stay unknown rather than becoming zero. Only chefs, admins and owners may ask.
+- New function ai-venue makes one call through one link (Anthropic, OpenAI, OpenAI-compatible "other", or Ollama reached from the server). The key is read from the vault as the service role and never returned or logged. The provider's error text is not forwarded.
+- engine/ai/venue.ts walks the links in order. Server links go through ai-venue. A local Ollama is called from the browser, because a cloud function cannot reach the venue's machine, and it still claims and records. It has 5 unit tests.
+- Settings > Assistant has a third choice, "The venue's AI links". The assistant and recipe import both honour it.
+- Outside links: the AI group now has Model, "Order to try" and, for Other, an API address.
+- Two existing bugs fixed:
+  - The key-source choice was never saved (persist() left it out), so "shared key" reset on reload.
+  - The assistant ignored the key source entirely, so a venue on the shared key was told to add a key.
+- Test 200: 17 checks. Falsified: a server link's address leaking from ai_routes, a viewer asking, someone else writing an outcome, and a turned-off link being used. Each went red.
+- End to end against the local Ollama (qwen 4B) with a throwaway owner, deleted after. Links: a broken server link (order 1), Ollama via the server (order 2) and Ollama from the browser (order 3).
+  - The broken link failed with NETWORK_ERROR and fell back to the second, which answered "ready".
+  - With the server links off, the browser link answered.
+  - The ledger showed a claim and an outcome row for each attempt, all naming the person.
+- To make the new function load, the local stack was restarted (supabase stop/start). Its data was kept: one user and one venue.
+- Noticed, not changed: a venue with any AI usage cannot be deleted, because ai_usage's append-only trigger blocks the cascade. That may be the intended retention. It needs a decision before venue deletion is offered.
+
+## 2026-12-21 Recipe import from a web page (AI-004)
+- AI-004 Text and URL import: done
+- Recipe import, under "Paste a recipe", gains "Or a recipe page's web address". The page's own schema.org JSON-LD is read first, which is exact and needs no AI. Only a page without it goes to the AI, as text. The preview notes say which happened.
+- engine/recipe-from-page.ts handles @graph, HowToSection, mixed fractions, ½, decimal commas and units. A line it cannot read keeps its text, with the quantity blank rather than zero. 5 tests.
+- New function fetch-page fetches the page server-side, because the browser is blocked by CORS. Guards:
+  - signed-in venue members only;
+  - http and https only, on ports 80 and 443;
+  - the host must not be, or resolve to, a private, loopback, link-local or carrier-grade NAT address, checked on every redirect hop;
+  - 10 seconds, 2 MB, HTML only.
+- engine/public-address.ts is copied to the function by sync-edge-engine. 18 tests.
+- Checked live:
+  - a BBC Good Food recipe: 6 lines, 4 with quantities, 5 steps, plain flour 100 g;
+  - refused: localhost, 127.0.0.1:55321 (the API), 169.254.169.254 (cloud metadata), 10.0.0.1, host.docker.internal on 80 and 11434, [::1], file://, and port 8443.
+- The local stack was restarted again to load the new function. Its data was kept.
+
+## 2026-12-21 Recipe import from a photo or PDF (AI-003)
+- AI-003 Photo and PDF import: done
+- Recipe import has a new "Choose a photo or PDF" button.
+  - A PDF with its own text layer is read as text, which is exact and cheap and works with any model.
+  - Only a scan goes as page pictures, capped at 4 pages, and the preview says how many later pages were left out.
+  - Photos are shrunk to 1600 px as JPEG in the browser before sending.
+  - The text-or-pictures choice is in engine/recipe-source.ts (4 tests). pdf.js (pdfjs-dist, Apache-2.0) is loaded only when a PDF is chosen.
+- Each line now carries a confidence (high, medium or low) from the model. The review lists "Not sure at all" lines, then "Fairly sure, check" lines, above the importer's own problems. An unknown label is dropped rather than guessed.
+- The venue's server link now forwards photos (Anthropic and OpenAI-compatible formats), up to 4.
+- Bug found: a local thinking model (qwen3.5 on Ollama) spent the whole token allowance thinking and returned an empty answer. Local Ollama calls now send reasoning_effort "none", from the browser and from the server. OpenAI rejects that value, so it is only sent to Ollama. An empty answer cut off by the limit now says so, instead of "empty answer".
+- Checked against the local qwen3.5 4B:
+  - a generated recipe PDF was read as text in 13 s;
+  - a photo of the same card was read as a picture in 16 s;
+  - both returned 6 lines with confidence labels.
+- Found on the way: on the text path the small model invented units ("10 tbsp shallots") and still marked them "high". The confidence is the model's own claim, so the review copy says every line must still be checked against the original. Nothing is written until the cook applies the preview, and unknown ingredients are reported, never created.
+
+## 2026-12-21 Substitutes with cost, energy and allergen impact (AI-006)
+- AI-006 Substitution and cost suggestions: done
+- A recipe's "What if" dialog (RCP-007) has "Suggest" on each product line. Candidates:
+  - come only from the catalogue: active products in the same category, similar names first;
+  - each shows the cost change for the line (decimal, only for the same unit, otherwise "not comparable"), the energy change (otherwise "unknown", never 0), and any allergen added or removed. An added allergen is shown in red.
+- Picking one puts it into the what-if, so the cost of goods, food cost and margin update. A line under the totals gives the whole recipe's energy change and any allergen the swaps would add. Nothing is saved.
+- "Ask the AI for ideas" sends the dish, the ingredient and the stocked names. The model returns names only. They are matched to the catalogue, and anything not stocked is listed as not costed. The figures are always the catalogue's, never the model's.
+- engine/substitute-suggest.ts has 5 tests (decimal cost, unit refusal, unknown energy, added allergen, ranking, matching ideas).
+- Checked in the browser on the sample catalogue: Beef Tenderloin offered Ground Beef (−Rp 140.481, +211 kcal) and Lamb Rack. Picking Ground Beef moved the cost of goods from Rp 199.101 to Rp 53.001 and the energy by +211 kcal. No page errors.
+- The AI module's tickets are done except AI-005 (assistant core).
+
+## 2026-12-21 The assistant answers within what this person may open (AI-005)
+- AI-005 Assistant core: done
+- engine/ai/assistant-scope.ts has 4 tests. It enforces three things on the app side, not by asking the model:
+  - The model is told only the screens this person can read, from their section access. A cook without Administration is not offered it and is not told it exists.
+  - A link in an answer is kept only if it points at one of those screens. Outside addresses and protocol-relative ones become plain text, because an answer that read a pasted email could otherwise carry a phishing link with the app's authority. A bare "/inventory" naming an allowed screen becomes a link to it.
+  - The recipe or product on screen is summarised from what the app already loaded for this person under row-level security, with the venue's currency. Allergens are given by written name, and "none recorded" is said as that, not as "contains none".
+- The prompt no longer names the product, since the name is not settled (BRD on hold). Bold (**x**) renders instead of printing asterisks.
+- An own-key OpenAI-compatible link to a local Ollama (port 11434 or localhost) is also told not to think, the same fix as AI-003.
+- Checked on the local qwen3.5 4B with the sample catalogue, on a recipe page. Asked for the allergens, food cost and where to check stock, it answered "Milk", "27.8 %" and a working Inventory link. Before the currency was added, it had invented "€".
+
+## 2026-12-21 Training and certificates checked, and a pass that was refused (PPL-008)
+- PPL-008 Training and certificates: done
+- Most of this had been built under other tickets:
+  - courses with training material (0034, the staff comms tab);
+  - multiple-choice and written quizzes marked against the course's own pass mark (0034, 0035, 0083);
+  - a certificate issued on completion with the course's expiry (0034), chased at 90, 30 and 7 days (0269);
+  - exams sat in the staff portal.
+- What was missing was a test of the issue itself. Test 201 is it, with 14 checks, and it found a defect on its first run:
+  - A venue member who is also an employee without People edit access, such as a sous chef, passed their own exam and was refused: "you do not have edit access to People". The completion update hit the section guard, and the whole attempt rolled back. The screen reported an error, and the rota kept refusing someone who had passed.
+  - Portal-only staff were unaffected, because the guard waves non-members through.
+- 0285 fixes it narrowly:
+  - mark_quiz_attempt sets the transaction-local hcos.own_exam_pass to the employee, only on their own verified pass, and clears it afterwards.
+  - The People guard on training_assignments (UPDATE) and employee_certifications (INSERT) skips only rows for that employee while the setting is on.
+  - The trigger names are unchanged.
+- Falsified both ways: the guard without the exception turns 6 checks red; the exception for anyone turns "cannot write themselves a certificate" red.
+- Tests 25, 66, 29, 190, 192 and 02 still pass.
+
+## 2026-12-21 Housekeeping on the venue's day, rooms per attendant hour, board filters (HSK-005, HSK-002 part)
+- HSK-005 Productivity KPI: done
+- Defect fixed (0286): housekeeping_workload and unit_overview turned a shift's start into a UTC date, then compared it with current_date, which has been the venue's date since 0082. In Bali a 06:00 shift starts at 22:00 UTC the day before, so a morning attendant showed 0 minutes rostered, auto-assignment had nobody to give rooms to, and the overview's "shifts today" missed every shift before 08:00. Both views now read the shift's day in the venue's time zone.
+- **Gap, partly fixed since (0287, below):** the same explicit `AT TIME ZONE 'UTC'` date cast is in about twenty more views and functions. Views: labour_cost_daily, payroll_hours_daily, cost_of_goods_daily, production_usage_actual and _theoretical, prep_label, prep_shelf_life. Functions: enforce_housekeeping_assignment, enforce_shift_rules, pour_variance, post_sales_consumption, the *_report functions, import_pos_item_sales, timesheet_week_approved, timesheet_approval_rules. Some compare instants, where UTC is harmless. Others put a night's labour or takings on the wrong day for a venue east of UTC. Pay is among them, so each needs its own look and its own test rather than a sweep.
+- housekeeping_productivity(from, to): rooms finished per rostered hour, per attendant.
+  - Hours are the published rota, less breaks, counted only on days the attendant had housekeeping work.
+  - Rooms with nothing on the rota give no rate, not zero or infinity.
+  - Invoker rights.
+- Reports > Housekeeping shows it per attendant. The venue figure is total rooms over total hours, not an average of rates, which would weight a part-timer's single room like a full-timer's week (engine/housekeeping-productivity.ts, 3 tests).
+- Test 202 has 5 checks. Putting back the UTC view turns "a 06:00 shift in Bali counts for today" red (0 instead of 480). Tests 03, 21 and 12 still pass.
+- HSK-002, in part: the room board has filters by floor, state, occupancy, attendant and room number, each choice with its count, kept for the session (engine/room-board-filter.ts, 2 tests). Not seen in a browser: the sample mode has no rooms and the sandbox has none. Offline is still to do, so HSK-002 stays open.
+
+## 2026-12-21 A night's labour, a day's overtime and its cost of goods fall on the venue's day (0287)
+- labour_cost_daily, payroll_hours_daily and cost_of_goods_daily put each punch and stock movement on its UTC date. For a venue east of UTC, everything before midnight UTC (08:00 in Bali) landed on the day before:
+  - **Pay:** a 06:00 to 12:00 and a 13:00 to 17:00 shift on one Bali day were split across two UTC dates and paid with no overtime instead of 2 hours. The holiday test in the same view already used the venue's day, so the two disagreed.
+  - **Profit per day and the takings comparison** put the morning's labour and usage beside the wrong day's takings.
+- All three now read the day in the organisation's own time zone, not the session's, because payroll is also built by the UTC scheduler. org_timezone(org) is definer rights, so an invoker view never gets a null day and drops a punch. For a UTC venue, including every fixture and the default, nothing changes.
+- Test 203 has 5 checks. Putting the UTC views back turns three red (6+4 hours on two days, 0 overtime, the waste on the previous day). Tests 13, 14, 20, 55, 57, 76, 79 and 187 still pass.
+- **Still open from the list above:** production_usage_actual and _theoretical, prep_label, prep_shelf_life, unit_overview's other columns, enforce_housekeeping_assignment, enforce_shift_rules, pour_variance, post_sales_consumption, the *_report functions, import_pos_item_sales. (The timesheet week was fixed in 0288, below.)
+  - The rota rules (2003/88/EC rest periods) compare instants and are likely right as they are.
+  - The timesheet week and the reports are next most likely to matter.
+
+## 2026-12-21 A timesheet week is the venue's week (0288)
+- timesheet_approval_rules and timesheet_week_approved (0257) dated punches in UTC. In Bali, Monday's 06:00 punch is Sunday 22:00 UTC, so:
+  - it was approved in the week before, and the approved total disagreed with the timesheet on screen;
+  - it was locked by the wrong week, so a correction was refused while its own week was still open;
+  - an open Monday-morning punch did not stop its own week being approved.
+- Both now use org_timezone (0287). They are the 0257 bodies with only that changed.
+- Test 204 has 6 checks. The UTC bodies turn three red (8 hours in the wrong week, 8 instead of 16, a lock from the wrong week). Test 179 still passes (21).
+
+## 2026-12-21 The rest of the days that were UTC's (0289)
+- These turned an instant into a UTC date where the day means the venue's. East of UTC, anything before 00:00 UTC fell on the day before:
+  - **prep_label / prep_shelf_life:** a prep made at 07:00 in Bali was labelled as made yesterday with its use-by a day early, and it expired at 08:00 local instead of midnight. A use-by is a legal statement (1169/2011), so it is wrong even when it errs safe.
+  - **enforce_housekeeping_assignment:** refused rooms to an attendant whose shift starts before 08:00 local ("not rostered").
+  - **enforce_shift_rules:** compared a shift's UTC day with approved leave. The 2003/88/EC rest checks compare instants and are unchanged.
+  - **post_sales_consumption:** stamped the period's usage at 23:59:59 UTC on its last day, which is the next morning in Bali, so it went into the next period.
+  - **production_usage_actual and _theoretical, pour_variance, and the requests, production, maintenance, housekeeping and HR-case reports:** the day each thing is counted under, and the period filter.
+- import_pos_item_sales keeps its UTC check, since a day's tolerance already covers every venue's tomorrow.
+- Test 205 has 3 checks; the UTC bodies turn all three red. The affected suites still pass: 08, 141, 146, 22, 23, 34, 43, 52, 54, 69 to 73, 03, 05, 12, 142, 172, 189, 30, 86, 87. Test 30 only errors in my single-transaction runner, which merges its two transactions; run.sh runs files whole.
+- After 0286 to 0289, no view or function in public spells out `at time zone 'UTC'` to make a day, apart from import_pos_item_sales and the "produced at … UTC" stamp. That sweep only looked for the literal text, so 0290 (below) picks up what it missed.
+- **Not proved by a watched-red test:** pour_variance, production_usage_*, post_sales_consumption's stamp, and the requests, production, maintenance and HR-case reports. They are the same one-line change as the proved ones, and their existing suites pass.
+- The same mistake in the app: four screens took "today" from `toISOString()`, which is UTC. They now use venueToday(), the venue's date (lib/today.ts):
+  - the till import's default business date, which before 08:00 in Bali defaulted to yesterday;
+  - the sales forecast's today;
+  - which public holidays count as past;
+  - a new menu's active-from date.
+  Date arithmetic on already-chosen dates (rota weeks, report ranges) was left alone.
+
+## 2026-12-21 Today is the venue's today: date columns and the housekeeping report (0290)
+- **housekeeping_report:** 0289 left it as `current_date - <venue's date>`, which mixes two clocks when the report is rendered by the scheduler (UTC). There, before 08:00 in Bali, a room changed that morning read -1 days. Inside an API request, 0082 already makes the two clocks agree. Both sides now use the venue's today. (Found on review of 0289.)
+- **Fifteen date columns defaulted to current_date:** received_on on lots, receipts and invoices; opened_on; found_on; read_on; valid_from; and others.
+  - **Correction (2026-12-22):** 0082 already puts every API request in the venue's time zone, so through the app these defaults were the venue's day. The wrong day came only from writes with no request: scheduler jobs, functions run by the system, and imports run as postgres. The original note here overstated it.
+  - The trigger is still the right fix. It does not depend on the session, and a person at two venues gets each row's own venue's day.
+  - The defaults are replaced by one trigger, fill_venue_day, named a0_ so it fires before the triggers that read the date. It fills a blank date with venue_today(org). A date that was given is kept.
+- Test 206 has 6 checks:
+  - leave on the venue's day (the enforce_shift_rules change in 0289, now proved);
+  - a blank date is the venue's today, in whichever zone differs from UTC's date when the suite runs;
+  - no column defaults to current_date.
+  The 0289 rota body and the old default turn four checks red.
+- **Still open (counted, not fixed):** about 27 functions and 25 views use `current_date` for "today". For a venue far from UTC that is the wrong day for part of each day, for example overdue badges and "due this week". Each needs its venue in scope, so they are left for a careful pass rather than a regex. Expression indexes were checked: none uses a time-zone expression.
+- 38 suites on the fifteen tables pass. Six suites (102, 106, 148, 149, 62 and 30) fail in my single-transaction runner whether or not 0290 is applied. They depend on run.sh running each file on its own; CI runs them on an empty database.
+
+## 2026-12-21 INS-009 BI API: done (0291)
+- **What it is:** Power BI and Tableau read takings (SALES) and cost of goods (COST_OF_GOODS) through `GET /functions/v1/bi-feed/<sales|cost-of-goods>?from=&to=[&format=csv]` with `Authorization: Bearer <key>`.
+  - Both tools send a Bearer header (checked 2026-12-21). Power BI needs a fixed base address with RelativePath for scheduled refresh, which this layout gives. Tableau's route is its REST API Connector, because WDC 3.0 is deprecated.
+  - A key in the address is refused, not ignored.
+- **Keys:** only the appointed connection administrator (0282) makes and revokes them, under Administration > Connections.
+  - Only the SHA-256 is stored; the secret is shown once.
+  - Each key is scoped to datasets and has an expiry. A revocation needs a reason and is stamped.
+  - The hash column is not granted to anyone.
+- **No pay-derived data, decided on yves's behalf:** labour cost and profit per unit read the PAY section, and 0169 makes every pay read traceable to a person. A key belongs to nobody, so the scope check refuses LABOUR.
+- **bi_read** (definer, granted to service_role only; bi-feed calls it with the service key, since test 23 forbids anything callable before sign-in) filters by the key's own venue and never by a venue the caller names. A call with an unknown key is not logged.
+  - It returns a refusal as a value, so the call ledger keeps refused calls.
+  - Caps: 366 days and 50,000 rows per call, with a truncated flag (in a header for CSV).
+- **bi_calls** is append-only but leaves with its venue. ai_usage blocks that cascade, the gap noted earlier; this ledger does not.
+- **Proved:** test 207 has 17 checks. Removing the venue filter, the revoked check, the expiry check or the cascade exception each turns its check red. 7 unit tests cover request parsing, status codes and CSV.
+  - CSV quoting stops a leading = + - @ from running as a formula; a negative number is left alone.
+- **Live:** a key made on the screen by a throwaway appointed administrator read its venue's takings as CSV (200, row count in a header). A wrong key gave 401, an out-of-scope dataset 403, and a key in the address 400. The probe venue and user were deleted afterwards.
+- `supabase/config.toml` sets `verify_jwt = false` for bi-feed only. The function has to be loaded with `supabase stop && supabase start`.
+
+## 2026-12-21 HSK-004 Inspection checklists: done (0292)
+- Versioned room inspection checklists (housekeeping_checklists). A change saves a new version and retires the old one, and nothing is edited or deleted. Every venue starts with an eight-item "Room inspection" list through organization_seeders. Its items and which of them are critical or maintenance were decided on yves's behalf.
+- An inspection against a checklist:
+  - answers every item and keeps a copy of the items;
+  - cannot pass with a critical item failed;
+  - takes its score from the answers;
+  - writes its findings from the failed items.
+- What fails becomes work, in the same transaction:
+  - A failed room gets a new cleaning task for the venue's today. It goes back to the same attendant if they are rostered, otherwise it is unassigned.
+  - Each failed maintenance item raises a work order (source INSPECTION) in the inspector's name, even if the inspector has no Maintenance access. Their claims are cleared for that one insert, as 0155 does.
+- Test 208 has 15 checks. Dropping the follow-up trigger, the critical rule or the claims clearing each turns checks red. Suites 03, 86, 71, 02 and 202 still pass. There are 4 unit tests.
+- Seen in a browser (2026-12-22), as a throwaway venue owner: the default 8-item list showed. With a critical and a maintenance item failed, Pass was disabled and the screen read "Score 75 … 1 maintenance job will be raised". Recording it gave a pending re-clean task and a work order in the inspector's name. The probe venue and user were deleted afterwards. The checklist editor itself was not exercised.
+- 2026-12-22, from review of 0292:
+  - A checklist meant for another room type is refused (test 208, 17 checks).
+  - The re-clean task's fallback to unassigned now catches only the assignment refusals (plain raise_exception), not every error.
+  - **Gap, named and not closed:** an inspection with no checklist is still accepted and can pass a room on a typed score. Requiring one needs the demo seed's 145 inspections and suites 03 and 86 rewritten first.
+  - **Not tested:** the fallback to unassigned when the attendant is no longer rostered.
+- INS-009 change after CI: unknown-key calls are no longer logged. No venue could see those rows and nobody could delete them (test 207, 19 checks).
+
+## 2026-12-22 Today on the boards is the venue's today, for the scheduler too (0293)
+- I had missed 0082: it sets each API request's session to the venue's time zone, so `current_date` in a view was already right for a single-venue user. It was wrong in two places:
+  - in UTC scheduler runs. A scheduled report (0155) gets its period on the venue's calendar, and inside it only profit_trend's is_open flag reads the session's date, a one-day edge that is left as it is;
+  - for a person at two venues, whose request takes one venue's zone.
+- Ten views now name the row's own venue's day: housekeeping_board, my_rooms, rooms_to_inspect, housekeeping_workload, housekeeping_replenishment, calibration_due, maintenance_due, employee_task_board, unit_overview and venue_overview.
+- The `starts_at::date` casts 0286 introduced, which relied on the session zone, now name the venue's zone.
+- Test 209 runs in a UTC session, as the scheduler does, using a zone whose date differs from UTC's at that moment:
+  - a task dated the venue's today is on the board, the inspection list and the workload;
+  - a task due today reads 0 days;
+  - the overview's date is the venue's today.
+- With the 0082 hook the earlier 0287–0289 fixes stand: they replaced explicit `AT TIME ZONE 'UTC'`, which ignored the session. So does 0291/0292's use of venue_today.
+- **Still on the session's date, and right for API calls through 0082:** the remaining roughly 40 current_date uses (chase_*, reference stems, supplier windows, reports). The chase_* functions run from the scheduler and need their "already chased" marks moved with them, so they are a separate change.
+
+## 2026-12-22 An attendant is told which rooms are theirs (HSK-003, 0294/0295)
+- HSK-003 Cleaning tasks: done.
+- Rooms were already given out under the shared engine's rules: the rota decides who may take one, and My day lists them (NOT-004). What was missing was the notice every other assignment sends.
+- Changes to housekeeping_tasks now send ROOMS_ASSIGNED and ROOMS_WITHDRAWN through notify_recipients. They go to the employee, so they reach the staff portal and not the managers' bell.
+  - One notice per person, day and statement, so handing out a floor is one notice, not fourteen. These are statement triggers with transition tables.
+  - A re-clean from an inspection is named as one.
+  - A task dated before the venue's today tells nobody. A finished room that is cancelled is not "withdrawn".
+- The portal's "Rota changes this week" card lists them (en and id).
+- Test 210 has 15 checks, including a re-clean labelled as one and an unrostered re-clean sent to nobody. Falsified four ways, each red: no date filter, per-row notices, finished rooms counted as withdrawn, and the re-clean label not matched.
+- Seen in a browser: a throwaway venue with an attendant (linked by work email) was given two rooms and then had one taken. The portal card showed both lines beside the shift notice. The probe was deleted.
+- **Found, then fixed:** the staff portal showed every shift, clock-in and publish date in the browser's zone. A portal user is not a member, so the venue settings never loaded and fell back to the browser. They now load the zone through venue_timezone() (0082's definer function), and the portal's twelve time and date formats name it. Checked in a browser set to New York for a Bali venue: "Next shift Wed 07:00 AM", which matches the rota notice. A leave carry-over date (a calendar date, not an instant) is left as it was.
+
+## 2026-12-22 HSK-001 Extract requirements: done (checked 2026-12-23)
+- The housekeeping SPEC was reconstructed from migrations 0056 to 0295. I then checked it against Gap Brief Part 2 §1, §4.1–4.3 and §7.2, which is in `docs/programme/` (I had wrongly said it was outside the repo).
+- Eight gaps are now tickets HSK-006 to HSK-013: a per-venue switch, out of order versus out of service, public-area frequencies, today's movements, room priority, suggested assignments, minibar/linen to stock, and lost-and-found proof.
+- It records the database-enforced rules, the named checklist gap, and the hotel-timing decision (in DECISIONS).
+- HSK-002 (offline) is the only open housekeeping ticket.
+
+## 2026-12-22 CI on PR 113: what was red, and why
+- **Profit by outlet was slow (0296).** unit_profit_daily computed "goods nobody gave an outlet" as a subquery that rescanned and re-checked every stock movement for each outlet and day. It now aggregates once and joins.
+  - The output is identical: same 210 rows, same hash on a scratch copy of the demo venue.
+  - The query time fell from 1.3 s to 0.55 s.
+  - The keyboard suite's drill-through test had been finding the reports page still loading.
+- **A token refresh reloaded the whole app.** Every auth event re-read memberships, the catalogue and the access grid, including the repeated SIGNED_IN supabase-js sends for the same person. Now only the session is replaced. The dashboard's set-up steps are keyed on ids, not objects.
+  - Their member count asked for a column that does not exist, so the steps never showed. Fixed.
+- **Tests 202 and 205 depended on the hour.** They went red between 16:00 and 24:00 UTC, when Bali's date is a day ahead. Both now use venue_today.
+- **Visual baselines.** The editors were updated to features already on the stack, using CI's own renders. Of the seven images, three were opened and compared by eye. The other four were taken on the same reasoning, and the commit overstated that they had all been looked at.
+- **Not covered by CI:** the auth change for owners who must use two-step sign-in. CI's demo venue defers that requirement. Reading the code shows that the two-step and passkey-enrolment screens reload the page after verifying (two-step.tsx), and a passkey sign-in starts with no session. Neither depends on the refresh event that is now skipped.
+- A scratch database (`hcos_scratch`, beside the sandbox) was built from the migrations and the demo seeds to profile the reports. The sandbox itself was not touched. Stubs stood in for pg_cron and vault there.

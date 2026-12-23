@@ -23,6 +23,7 @@
 //   stock is shown before the button, not after it.
 // ---------------------------------------------------------------------------
 
+import { venueToday } from "@/lib/today";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Receipt, Upload, TriangleAlert, CircleCheck, Link2Off, ChartLine } from "lucide-react";
@@ -71,9 +72,9 @@ export function SalesPage() {
   const [plan, setPlan] = useState<SalesImportPlan | null>(null);
   const [fileName, setFileName] = useState("");
   const [periodName, setPeriodName] = useState("");
-  const [businessDate, setBusinessDate] = useState(
-    new Date().toISOString().slice(0, 10),
-  );
+  // The venue's business day, not UTC's: a till file imported before 08:00
+  // in Bali would otherwise default to yesterday.
+  const [businessDate, setBusinessDate] = useState(() => venueToday());
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {

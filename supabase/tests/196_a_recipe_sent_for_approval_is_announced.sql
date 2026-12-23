@@ -31,13 +31,16 @@ create temp view t196 as
 set local role authenticated;
 
 select '── nobody named: the owners and admins hear ─────────────────────';
+-- Only the suite's own people are compared. CI loads the demo seed, whose
+-- Demo Kitchen has a second owner (demo@), and that owner rightly hears too.
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
-select t.expect_value($$select string_agg(email || ':' || named, ' ') from approval_contacts((select id from organizations where name = 'Demo Kitchen'))$$,
+select t.expect_value($$select string_agg(email || ':' || named, ' ' order by email) from approval_contacts((select id from organizations where name = 'Demo Kitchen'))
+   where email like '%@test.local'$$,
   'the screen can say who approves, and that nobody is named', 'owner@test.local:false');
 select t.expect_ok($$select set_recipe_status('c0000000-0000-4000-8000-000000196001', 'PENDING', 'New braise for the set menu')$$,
   'the cook sends the dish for approval');
 reset role;
-select t.expect_value($$select string_agg(u.email || ' | ' || subject || ' | ' || body, '; ') from t196 join auth.users u on u.id = audience_user_id where kind = 'RECIPE_SUBMITTED'$$,
+select t.expect_value($$select string_agg(u.email || ' | ' || subject || ' | ' || body, '; ') from t196 join auth.users u on u.id = audience_user_id where kind = 'RECIPE_SUBMITTED' and u.email like '%@test.local'$$,
   'the owner is told it is waiting, by whom, with the note',
   'owner@test.local | T196 Rendang is waiting for your approval | staff@test.local sent T196 Rendang for approval. Note: New braise for the set menu');
 
@@ -57,7 +60,8 @@ select :'demo', d.id, 'chef@test.local', d.id
   from departments d where d.code = 'KITCHEN' and d.org_id = :'demo';
 set local role authenticated;
 select t.act_as('a0000000-0000-0000-0000-000000000004', 'staff@test.local');
-select t.expect_value($$select string_agg(email || ':' || named, ' ') from approval_contacts((select id from organizations where name = 'Demo Kitchen'))$$,
+select t.expect_value($$select string_agg(email || ':' || named, ' ' order by email) from approval_contacts((select id from organizations where name = 'Demo Kitchen'))
+   where email like '%@test.local'$$,
   'the screen names the executive chef', 'chef@test.local:true');
 select t.expect_ok($$select set_recipe_status('c0000000-0000-4000-8000-000000196002', 'PENDING', null)$$, 'the cook sends another');
 reset role;

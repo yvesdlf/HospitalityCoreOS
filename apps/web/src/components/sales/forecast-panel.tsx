@@ -29,6 +29,7 @@
 //   than showing a dash that reads like "no error".
 // ---------------------------------------------------------------------------
 
+import { venueToday } from "@/lib/today";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChartLine, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -60,8 +61,9 @@ function said(err: unknown): string {
   return text.replace(/^\w+(\([^)]*\))? failed: /, "");
 }
 
+// The venue's day: before 08:00 in Bali the UTC date is still yesterday.
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return venueToday();
 }
 
 /** A date that reads like a day of the week, because that is the method. */

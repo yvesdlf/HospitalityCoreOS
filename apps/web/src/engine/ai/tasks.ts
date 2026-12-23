@@ -74,6 +74,12 @@ export interface ParsedRecipeLine {
   ingredient: string;
   quantity: number | null;
   unit: string | null;
+  /**
+   * How sure the reading is of this line (AI-003). A photo of a handwritten
+   * card is not a typed page, and the review should say which lines to look
+   * at hardest. Absent where the source was exact (a page's own markup).
+   */
+  confidence?: "high" | "medium" | "low";
 }
 
 export interface ParsedRecipe {
@@ -99,7 +105,7 @@ Return ONLY JSON of this shape:
   "category": string | null,
   "yieldQty": number | null,
   "yieldUnit": string | null,
-  "lines": [{ "ingredient": string, "quantity": number | null, "unit": string | null }],
+  "lines": [{ "ingredient": string, "quantity": number | null, "unit": string | null, "confidence": "high" | "medium" | "low" }],
   "method": [string],
   "notes": [string]
 }
@@ -111,6 +117,10 @@ Rules:
 - Quantity is a number in the unit given. "1 kg" is 1 with unit "kg", never
   1000. Converting here loses the unit the kitchen actually buys in.
 - A range ("2-3 shallots") takes the lower figure and notes the range.
+- "confidence" is how sure you are of that line as read: "low" for a smudged,
+  cropped or half-legible line, or a quantity you had to infer; "medium" for a
+  line you read but could be wrong about; "high" only when it is plainly
+  printed or written. Be honest: a low the cook checks beats a high they trust.
 - Anything ambiguous or unreadable goes in notes. Do not guess a quantity to
   make the shape complete — a null the app can flag beats a number nobody can
   trace.`,
@@ -139,6 +149,8 @@ export function parseRecipeResponse(raw: string): ParsedRecipe | null {
       ingredient: String(l?.ingredient ?? l?.name ?? "").trim(),
       quantity: looseNumber(l?.quantity ?? l?.qty),
       unit: l?.unit ? String(l.unit).trim() : null,
+      ...(["high", "medium", "low"].includes(String(l?.confidence).toLowerCase())
+        ? { confidence: String(l.confidence).toLowerCase() as "high" | "medium" | "low" } : {}),
     }))
     .filter((l: ParsedRecipeLine) => l.ingredient !== "");
 
@@ -357,15 +369,25 @@ export function assistRequest(input: {
   pageContext: string;
   history: { role: "user" | "assistant"; text: string }[];
   images?: string[];
+  /** AI-005: the screens this person can open, as "- Label: /path" lines. */
+  screens?: string;
+  /** AI-005: the record on screen, from what the app loaded for this person. */
+  onScreen?: string;
 }): AiRequest {
   return {
     system: `${SAFETY_PREAMBLE}
 
-You are assisting somebody using CulinaryCoreOS, a recipe costing and
-hospitality management app. They are currently on this screen:
+You are assisting somebody using a hospitality management app (the product's
+name is not settled, so do not name it). They are currently on this screen:
 
 ${input.pageContext}
+${input.onScreen ? `\nWhat they can see there:\n${input.onScreen}\n` : ""}${input.screens ? `
+The screens this person can open:
+${input.screens}
 
+When a screen would answer the question, link it as [Label](/path), using only
+paths from that list. Do not mention screens that are not on it.
+` : ""}
 Answer about what they are looking at. Keep it short — they are at work. If the
 answer depends on data you were not given, say which screen or figure would
 answer it rather than guessing.`,
@@ -376,4 +398,28 @@ answer it rather than guessing.`,
     temperature: 0.3,
     maxTokens: 1200,
   };
+}
+
+// ── AI-006: substitution ideas ──────────────────────────────────────────────
+// The model proposes names only. They are matched against the venue's own
+// catalogue (engine/substitute-suggest.ts); the cost and nutrition shown are
+// the catalogue's figures, never the model's.
+
+export function substitutionIdeasRequest(dish: string, ingredient: string, stockedNames: string[]): AiRequest {
+  return {
+    system: `${SAFETY_PREAMBLE}
+
+A chef wants something to use instead of one ingredient in a dish. Suggest up
+to five culinary substitutes, preferring ones from the list of what the venue
+stocks. Return ONLY JSON: { "ideas": [string] }. Names only; no quantities,
+prices or allergen claims.`,
+    messages: [{ role: "user", text: `Dish: ${dish}\nReplace: ${ingredient}\nStocked: ${stockedNames.slice(0, 300).join("; ")}` }],
+    json: true, temperature: 0.2, maxTokens: 400,
+  };
+}
+
+export function parseIdeas(raw: string): string[] {
+  const data = extractJson<any>(raw);
+  const list = Array.isArray(data) ? data : Array.isArray(data?.ideas) ? data.ideas : [];
+  return list.map((s: unknown) => String(s ?? "").trim()).filter(Boolean).slice(0, 5);
 }

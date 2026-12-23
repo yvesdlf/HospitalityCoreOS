@@ -203,7 +203,15 @@ export async function fetchVenueSettings(
 ): Promise<import("@/lib/venue").VenueSettings> {
   const db = requireSupabase();
   const { data: orgId } = await db.rpc("auth_default_org_id");
-  if (!orgId) return fallback;
+  if (!orgId) {
+    // A staff portal user is not a member (AGENTS.md §7), so there is no
+    // venue to read settings from. Their rota and clock still need the
+    // venue's time zone, or a shift at 07:00 in the venue reads 15:00 on a
+    // phone set to another zone. venue_timezone() is the definer function
+    // 0082 gave them for that.
+    const { data: tz } = await db.rpc("venue_timezone");
+    return typeof tz === "string" && tz ? { ...fallback, timezone: tz } : fallback;
+  }
   const [org, params] = await Promise.all([
     db.from("organizations").select("currency_code, timezone, nutrition_reference_code, hidden_list_fields").eq("id", orgId).maybeSingle(),
     db.from("venue_parameters").select("code, value")

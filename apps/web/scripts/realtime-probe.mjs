@@ -116,14 +116,37 @@ const strangerPassword = "realtime-probe-password-123";
     email: strangerEmail, password: strangerPassword,
   });
   if (signInError) {
-    const { error: signUpError } = await stranger.client.auth.signUp({
+    const { data: up, error: signUpError } = await stranger.client.auth.signUp({
       email: strangerEmail, password: strangerPassword,
     });
     if (signUpError) {
       console.error(`could not create the other venue's user: ${signUpError.message}`);
       process.exit(2);
     }
+    // Sign-up asks for an emailed confirmation (0278, PR 111), so it returns
+    // no session. Without one the "stranger" watched as nobody, got the
+    // unauthorised notices a signed-out client gets, and the check below
+    // read those as a leak. The address is confirmed through the admin API
+    // instead, then signed in, so the stranger really is another venue's
+    // member.
+    if (!up.session) {
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (!serviceKey) {
+        console.error("sign-up needs confirming: set SUPABASE_SERVICE_ROLE_KEY (local stack only)");
+        process.exit(2);
+      }
+      const res = await fetch(`${url}/auth/v1/admin/users/${up.user.id}`, {
+        method: "PUT",
+        headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, "content-type": "application/json" },
+        body: JSON.stringify({ email_confirm: true }),
+      });
+      if (!res.ok) { console.error(`could not confirm the other venue's user: ${res.status}`); process.exit(2); }
+      const { error: again } = await stranger.client.auth.signInWithPassword({ email: strangerEmail, password: strangerPassword });
+      if (again) { console.error(`could not sign the other venue's user in: ${again.message}`); process.exit(2); }
+    }
   }
+  const { data: who } = await stranger.client.auth.getSession();
+  if (!who.session) { console.error("the other venue's user has no session; the tenancy check would mean nothing"); process.exit(2); }
 }
 
 const signedOut = watcher("signed-out");

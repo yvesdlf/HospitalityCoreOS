@@ -154,9 +154,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { data } = await supabase!.auth.getSession();
     await applySession(data.session, set);
 
-    supabase!.auth.onAuthStateChange((_event, session) => {
-      // Fires on sign-in, sign-out and token refresh. Re-running the load
-      // keeps memberships correct if the identity changed.
+    supabase!.auth.onAuthStateChange((event, session) => {
+      // Kept for the browser suites' failure report: which auth events fired
+      // and when. Ten entries, nothing personal.
+      const w = window as unknown as { __hcosAuthEvents?: string[] };
+      w.__hcosAuthEvents = [...(w.__hcosAuthEvents ?? []), `${new Date().toISOString().slice(11, 19)} ${event}`].slice(-10);
+      // A token refresh for the person already signed in changes the token
+      // and nothing else. Re-running the whole load for it re-read every
+      // membership, the catalogue, the access grid and the venue settings,
+      // and handed every screen a new session and venue object, so anything
+      // keyed on them (the set-up steps on the dashboard) fetched again.
+      // supabase-js also repeats SIGNED_IN for the same person, when the tab
+      // regains focus or the session is recovered (seen twice in a second on
+      // a plain sign-in), which is the same case.
+      const { session: current, activeOrg } = useAuthStore.getState();
+      if ((event === "TOKEN_REFRESHED" || event === "SIGNED_IN") && session && activeOrg
+          && current?.user.id === session.user.id) {
+        set({ session });
+        return;
+      }
+      // Sign-in, sign-out, a different person: re-running the load keeps
+      // memberships correct if the identity changed.
       void applySession(session, set);
     });
   },

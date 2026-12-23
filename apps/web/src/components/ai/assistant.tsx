@@ -22,10 +22,17 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useAiStore } from "@/stores/ai-store";
+import { useAiStore, platformCall, venueCall } from "@/stores/ai-store";
 import { runAi } from "@/engine/ai/client";
 import { assistRequest } from "@/engine/ai/tasks";
 import { AiError } from "@/engine/ai/types";
+import { screensFor, screensForPrompt, safeLinks, describeRecipe, describeProduct, type Level } from "@/engine/ai/assistant-scope";
+import { useAccessStore } from "@/stores/access-store";
+import { useRecipeStore } from "@/stores/recipe-store";
+import { useProductStore } from "@/stores/product-store";
+import { useSubRecipeStore } from "@/stores/sub-recipe-store";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { venue } from "@/lib/venue";
 
 interface Turn {
   role: "user" | "assistant";
@@ -138,13 +145,35 @@ export function Assistant() {
 
   const { pathname } = useLocation();
   const page = describePage(pathname);
+  // AI-005: only the screens this person can open, and only what is on screen.
+  const levels = useAccessStore((s) => s.levels) as Record<string, Level>;
+  const screens = screensFor(levels, !isSupabaseConfigured);
+  const recipes = useRecipeStore((s) => s.recipes);
+  const products = useProductStore((s) => s.products);
+  const subRecipes = useSubRecipeStore((s) => s.subRecipes);
+  function onScreen(): string | undefined {
+    const rec = pathname.match(/^\/recipes\/([^/]+)$/);
+    if (rec) {
+      const r = recipes.find((x) => x.id === rec[1]);
+      if (r) return describeRecipe(r, (pid, sid) =>
+        (pid ? products.find((p) => p.id === pid)?.name : sid ? subRecipes.find((x) => x.id === sid)?.name : null) ?? "ingredient", venue().currency);
+    }
+    const prod = pathname.match(/^\/products\/([^/]+)$/);
+    if (prod) {
+      const p = products.find((x) => x.id === prod[1]);
+      if (p) return describeProduct(p, venue().currency);
+    }
+    return undefined;
+  }
 
   const providerId = useAiStore((s) => s.providerId);
   const apiKey = useAiStore((s) => s.apiKey);
   const model = useAiStore((s) => s.model);
   const baseUrl = useAiStore((s) => s.baseUrl);
   const enabled = useAiStore((s) => s.enabled);
-  const ready = enabled && apiKey.trim() !== "";
+  const keySource = useAiStore((s) => s.keySource);
+  // The shared key and the venue's links hold no key in this browser.
+  const ready = enabled && (keySource !== "OWN_KEY" || apiKey.trim() !== "");
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
@@ -181,8 +210,12 @@ export function Assistant() {
           pageContext: `${page.label} — ${page.context}`,
           history,
           images: mine.images,
+          screens: screensForPrompt(screens),
+          onScreen: onScreen(),
         }),
-        { providerId, apiKey, model, baseUrl },
+        // Was own-key only: a venue on the shared key was told to add a key.
+        { providerId, apiKey, model, baseUrl, keySource,
+          platform: platformCall("assistant"), venue: venueCall("assistant") },
       );
       setTurns((t) => [
         ...t,
@@ -289,7 +322,15 @@ export function Assistant() {
                       ))}
                     </div>
                   ) : null}
-                  <p className="whitespace-pre-wrap">{t.text}</p>
+                  <p className="whitespace-pre-wrap">
+                    {t.role === "assistant"
+                      ? safeLinks(t.text, screens).map((seg, n) => seg.to
+                        ? <Link key={n} to={seg.to} className="underline underline-offset-2" onClick={() => setOpen(false)}>{seg.text}</Link>
+                        // **bold**, the one piece of markdown models use
+                        // whatever they are told; shown, not printed.
+                        : <span key={n}>{seg.text.split(/\*\*([^*\n]+)\*\*/).map((part, k) => k % 2 ? <strong key={k}>{part}</strong> : part)}</span>)
+                      : t.text}
+                  </p>
                   {t.substituted?.length ? (
                     <p className="mt-2 flex gap-1.5 rounded border border-status-warning/40 bg-status-warning-soft p-2 text-xs text-status-warning">
                       <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />

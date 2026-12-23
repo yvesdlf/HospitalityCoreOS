@@ -462,3 +462,27 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Only an owner appoints who holds the keys. Nobody is appointed by default, so the owner appoints first and may appoint themselves.
 - Simphony counts as a keyed link (it holds the Oracle password). It stays configured in the existing panel, where it runs, and is now visible only to appointees.
 - Ollama over plain http is allowed, because a model on the venue's own machine or network rarely has a certificate.
+
+## 2026-12-21 The venue's own AI, decided on yves's behalf
+- Fallback order is set by the appointed administrator ("Order to try"), then oldest first. That answers the AI spec's open "default provider and fallback order" per venue.
+- A local Ollama is called from the browser, because only the venue's machine can reach it. Its calls are still claimed and recorded.
+- Chefs, admins and owners may use the venue's AI. Viewers may not.
+- The default Anthropic model is claude-sonnet-5-5. Other providers need a model named.
+- 2026-12-21: page import reads schema.org markup before any AI, and fetches only public addresses on the standard ports (decided on yves's behalf).
+
+## 2026-12-21 A venue's day comes from its own time zone setting (decided on yves's behalf)
+- Any date the system derives from a moment uses the venue's own time zone: organizations.timezone, read through org_timezone(org). This covers pay days, overtime, timesheet weeks, use-by dates, report days and blank dates. It does not use the browser's zone or the database session's.
+  - The scheduler and emailed reports run in UTC, and a person can work at two venues in different zones. 0082 already sets an API request's session to the venue's zone; naming the row's own venue makes the answer independent of the session.
+  - The labour law the rota enforces (2003/88/EC) is about the venue's working day.
+- A venue with no zone set reads as UTC, which is what everything did before.
+- Payroll runs already built are not rebuilt. A venue east or west of UTC may see a different daily overtime figure on its next run, and that new figure is the correct one.
+
+## 2026-12-21 Reporting-tool keys read no pay (decided on yves's behalf)
+- Power BI and Tableau keys can read takings and cost of goods only. Labour cost and profit per unit come from pay, and every pay read has to be traceable to a person (0169). A key is nobody, so it reads no pay.
+- If an owner wants labour in Power BI, that needs a scope of its own and a person named as accountable for its reads. It is a later decision for the owner, not a default.
+
+## 2026-12-22 Housekeeping ships with the app (decided on yves's behalf)
+- The housekeeping SPEC left "hotel scope timing" open.
+- Housekeeping is built through HSK-005. A venue with no rooms sees empty boards and nothing else changes, so holding it back would only hide finished work.
+- It ships with the rest of the app. A PMS link stays out of scope until a venue asks for one.
+- **Narrowed 2026-12-23.** This settles timing only. Gap Brief Part 2 §1 says room housekeeping is "a separately licensable workspace". Whether it is priced separately is yves's call, because licensing is pricing. The per-venue on/off switch it would need is ticket HSK-006.
