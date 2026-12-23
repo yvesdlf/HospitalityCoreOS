@@ -486,3 +486,12 @@ The ticket names react-i18next. lib/i18n/core.ts already does lookup, interpolat
 - Housekeeping is built through HSK-005. A venue with no rooms sees empty boards and nothing else changes, so holding it back would only hide finished work.
 - It ships with the rest of the app. A PMS link stays out of scope until a venue asks for one.
 - **Narrowed 2026-12-23.** This settles timing only. Gap Brief Part 2 §1 says room housekeeping is "a separately licensable workspace". Whether it is priced separately is yves's call, because licensing is pricing. The per-venue on/off switch it would need is ticket HSK-006.
+
+## 2026-12-23 How AI agents reach the venue (INT-009, decided on yves's behalf)
+- **Who turns it on.** The appointed connection administrator, per venue. It is off by default. This is the same person who holds the venue's other outside links (0282).
+- **Who makes keys.** Each member makes keys for themself only. A key is that person: their venue, sections and units, and nobody else's. The administrator can revoke any key but cannot make one for somebody else, because then an agent would act for a person who never agreed to it.
+- **How long a key lasts.** At most 90 days. Only its hash is stored.
+- **Sign-in level.** An agent is a first-step sign-in. It never carries the person's second step, so where a venue requires two steps, the agent reads only (0204).
+- **Postings need a person.** On the agent path every table refuses every write. The agent leaves a proposal; the person does it in the app with the usual controls and then marks it done, or declines it. The database refuses to let an agent settle its own proposal.
+- **v1 scope.** 9 read tools and 2 proposal kinds: waste and a purchase requisition. Takings and approvals are never proposable.
+- **Protocol.** MCP over HTTP: the stateless 2026-07-28 revision, plus the 2025 `initialize` handshake that most clients still use. The key goes in the Authorization header. OAuth is optional in the spec and is not built; a client that insists on OAuth cannot connect yet.

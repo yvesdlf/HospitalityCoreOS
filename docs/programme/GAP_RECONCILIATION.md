@@ -279,6 +279,8 @@ Edge Functions. Pricing, security and the AI roadmap all hang off it.
   trigger trusts a client-supplied `actor_id` — **an MCP server today would
   expose a forgeable approval path to an automated caller.** Do not build it
   before that is fixed.
+  *Resolved:* 0085 stamps `auth.uid()` over the row's `actor_id`. The MCP server
+  (INT-009, 0297) was built after that, and an agent cannot write at all.
 
 ## 7. The genuine gap list, ordered by what it unblocks
 
