@@ -79,3 +79,8 @@ verify_enabled = true
 # itself, through bi_read (0291).
 [functions.bi-feed]
 verify_jwt = false
+
+# An AI agent has no Supabase session either. Its key is checked by
+# agent_identity (0297), and every tool runs as the key's person.
+[functions.mcp]
+verify_jwt = false

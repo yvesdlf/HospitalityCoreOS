@@ -44,6 +44,7 @@ import { useRecipeStore } from "@/stores/recipe-store";
 import { Percent, MessageSquare, Sparkles, Receipt } from "lucide-react";
 import { PlanPanel } from "@/components/settings/plan-panel";
 import { AiSettingsCard } from "@/components/ai/ai-settings-card";
+import { MyAgentsCard } from "@/components/ai/agents";
 import { VenueClockCard } from "@/components/settings/venue-clock-card";
 import { VenueNutritionCard } from "@/components/settings/venue-nutrition-card";
 import { FieldsShownCard } from "@/components/settings/fields-shown-card";
@@ -349,8 +350,9 @@ export function SettingsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="assistant" className="mt-4">
+        <TabsContent value="assistant" className="mt-4 space-y-4">
           <AiSettingsCard />
+          <MyAgentsCard />
         </TabsContent>
 
         <TabsContent value="tax" className="mt-4">

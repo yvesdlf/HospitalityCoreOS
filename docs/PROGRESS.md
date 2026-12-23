@@ -3553,3 +3553,17 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - **Visual baselines.** The editors were updated to features already on the stack, using CI's own renders. Of the seven images, three were opened and compared by eye. The other four were taken on the same reasoning, and the commit overstated that they had all been looked at.
 - **Not covered by CI:** the auth change for owners who must use two-step sign-in. CI's demo venue defers that requirement. Reading the code shows that the two-step and passkey-enrolment screens reload the page after verifying (two-step.tsx), and a passkey sign-in starts with no session. Neither depends on the refresh event that is now skipped.
 - A scratch database (`hcos_scratch`, beside the sandbox) was built from the migrations and the demo seeds to profile the reports. The sandbox itself was not touched. Stubs stood in for pg_cron and vault there.
+
+## 2026-12-23 INT-009 MCP server: done
+- **Database (0297).** Agent keys per person. An on/off switch per venue for the connection administrator. agent_identity() turns a key into the person's claims at aal1. An append-only call ledger, and proposals.
+  - A statement trigger on all 270 tables refuses every write on the agent path.
+  - Test 211 has 35 checks. Stock, takings and approval writes are each made first by the person (accepted), then by their agent (refused).
+  - Watched red: with the guard dropped, those checks fail, and a new table without the guard fails the coverage check.
+- **Endpoint (supabase/functions/mcp).** Dual-era MCP over HTTP, with 9 read tools and 2 propose tools. Each tool runs as the person in a transaction over SUPABASE_DB_URL (deno-postgres, MIT).
+  - Tested end to end against a throwaway venue: both handshakes, the reads, a proposal, the header checks, and the 401, 403 and 405 refusals. The venue and its user were deleted afterwards, and the sandbox is still at 1 user, 1 venue.
+- **Screens.** Administration > Connections has the switch, the live keys and every call. Settings > Assistant has my keys, how to connect, the proposals waiting for me, and what my agents did. Checked in the browser, including marking a proposal done.
+- **Gaps.**
+  - Not proved in CI: the endpoint itself. CI has no edge runtime step; the database rules it relies on are in test 211.
+  - A proposal's "Record it in Stock" button opens the screen but does not pre-fill it.
+  - There is no OAuth for clients that require it.
+  - agent_guard_all() must be called by any migration that adds a table; test 211 goes red until it is.

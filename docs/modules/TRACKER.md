@@ -175,7 +175,7 @@
 | INT-006 | Integrations hub | WhatsApp supplier orders | P3 | L | P3 Intelligence | [ ] |
 | INT-007 | Integrations hub | SevenRooms adapter | P3 | L | P3 Intelligence | [ ] |
 | INT-008 | Integrations hub | Weather and events adapters | P2 | M | P3 Intelligence |[x] |
-| INT-009 | Integrations hub | MCP server | P3 | L | P3 Intelligence | [ ] |
+| INT-009 | Integrations hub | MCP server | P3 | L | P3 Intelligence | [x] |
 | AI-001 | AI import and assistant | Workbook import tool | P0 | L | P3 Intelligence |[x] |
 | AI-002 | AI import and assistant | Provider abstraction | P2 | M | P3 Intelligence | [x] |
 | AI-003 | AI import and assistant | Photo and PDF import | P2 | L | P3 Intelligence | [x] |
