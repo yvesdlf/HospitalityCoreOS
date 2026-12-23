@@ -40,6 +40,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignaturePad } from "@/components/shared/signature-pad";
 import { PublicAreasTab } from "@/components/housekeeping/public-areas-tab";
+import { LogRoomUseButton, RoomUsePanel } from "@/components/housekeeping/room-use";
 import {
   fetchHousekeepingBoard, fetchRoomTypes, fetchHousekeepingWorkload,
   fetchLostProperty, fetchHousekeepingReplenishment,
@@ -424,6 +425,7 @@ export function HousekeepingPage() {
                             onInspect={() => setInspecting(r)}
                             onOutOfService={() => setOutOfService(r)}
                           />
+                          <LogRoomUseButton roomId={r.roomId} roomNumber={r.roomNumber} />
                         </TableCell>
                       </TableRow>
                     );
@@ -623,7 +625,7 @@ export function HousekeepingPage() {
             </div>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
-            Items are held ninety days. Somebody else's property is not the venue's to
+            Items are held for the venue's hold period. Somebody else's property is not the venue's to
             clear out because a cupboard is full — disposing early is possible and has to
             be written down.
           </p>
@@ -667,6 +669,7 @@ export function HousekeepingPage() {
             Amenities and linen are ordinary stock, counted in the same ledger as the
             kitchen. Reordering goes through Purchasing like any other buy.
           </p>
+          <RoomUsePanel rooms={board.map((b) => ({ roomId: b.roomId, roomNumber: b.roomNumber }))} />
         </TabsContent>
       </Tabs>
 

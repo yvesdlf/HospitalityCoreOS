@@ -2187,3 +2187,41 @@ export async function assignHousekeepingTask(taskId: string, employeeId: string 
   const { error } = await requireSupabase().from("housekeeping_tasks").update({ assigned_to: employeeId }).eq("id", taskId);
   if (error) fail("assignHousekeepingTask", error);
 }
+
+// ── Room use: minibar, linen, amenities (HSK-012, 0302) ─────────────────────
+
+export type RoomUseCategory = "AMENITY" | "MINIBAR" | "LINEN";
+
+export interface RoomUseRow {
+  id: string; roomId: string; productId: string; productName: string; category: RoomUseCategory;
+  quantity: number; unit: string | null; usedOn: string; recordedByEmail: string | null;
+  posted: boolean; correctsId: string | null;
+}
+
+export async function fetchRoomUse(sinceDay: string): Promise<RoomUseRow[]> {
+  const { data, error } = await requireSupabase().from("room_consumption")
+    .select("id, room_id, product_id, category, quantity, unit, used_on, recorded_by_email, stock_movement_id, corrects_id, products(name)")
+    .gte("used_on", sinceDay).order("recorded_at", { ascending: false }).limit(500);
+  if (error) fail("fetchRoomUse", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, roomId: r.room_id, productId: r.product_id, productName: r.products?.name ?? "?",
+    category: r.category, quantity: Number(r.quantity), unit: r.unit ?? null, usedOn: r.used_on,
+    recordedByEmail: r.recorded_by_email ?? null, posted: r.stock_movement_id != null, correctsId: r.corrects_id ?? null,
+  }));
+}
+
+export async function logRoomUse(input: {
+  roomId: string; productId: string; category: RoomUseCategory; quantity: number; correctsId?: string | null; note?: string | null;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("room_consumption").insert({
+    room_id: input.roomId, product_id: input.productId, category: input.category,
+    quantity: input.quantity, corrects_id: input.correctsId ?? null, note: input.note ?? null,
+  });
+  if (error) fail("logRoomUse", error);
+}
+
+export async function postRoomUse(orgId: string): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("post_room_consumption", { p_org: orgId });
+  if (error) fail("postRoomUse", error);
+  return Number(data ?? 0);
+}
