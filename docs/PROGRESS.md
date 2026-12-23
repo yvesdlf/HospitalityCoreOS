@@ -3623,3 +3623,17 @@ The working list is `docs/IMPLEMENTATION_CHECKLIST.md`. The detail is there.
 - **Room use from the portal (0306).** An attendant logs minibar, linen and amenities from their room card in the staff portal. It is allowed only for a room on their own sheet today, and only for the venue's housekeeping items: the consumables list, items already logged, or a minibar, amenity or linen category. Portal users still cannot read the catalogue. Inventory posts the lines as before.
   - Test 219: 11 checks. With the checks taken out of the function, 6 went red.
 - **CI.** allergens-offline.spec.ts (ALG-003) is now in the accessibility and keyboard step. It had never been run by CI.
+
+## 2026-12-23 More reports can be scheduled (0307, INS-008 done)
+- Fifteen reports can be scheduled, up from three:
+  - Pay: financial summary, labour productivity, payroll.
+  - Revenue: sales by channel, sales by weekday.
+  - Departments: maintenance, housekeeping, production, traceability, handover, HR cases, requests.
+- One server renderer draws any of them. It calls the report's own function as the person who made the schedule and writes the function's declared columns, leaving out ids.
+- A text cell starting =, +, @ or a tab gets a leading apostrophe, so a spreadsheet won't run it as a formula.
+- A schedule needs read access to its report's section. Before this, Pay was required for every schedule.
+- The reports find their venue from the maker's chosen venue. A transaction-local hcos.report_org now comes first, honoured only for a member, so a run reads the schedule's venue.
+- INS-008 PROGRESS line: `INS-008 Report builder and exports: done`.
+- Test 220: 11 checks. With the section check taken out of the policy and the formula guard removed, 2 went red. The id filter is doubled (by type and by name), so removing one leaves the check green.
+- Test 163 changed: an unknown report key is now refused by the policy, before the constraint.
+- Test 137 "nobody is granted access" fails locally. It fails with or without this change, so it is unrelated; CI has the demo seed.

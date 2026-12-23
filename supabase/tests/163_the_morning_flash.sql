@@ -33,7 +33,9 @@ select '── scheduled, it runs as its author ──────────�
 select t.act_as('a0000000-0000-0000-0000-000000000002', 'chef@test.local');
 select t.expect_refused($$insert into report_schedules (org_id, report_key, cadence, at_hour)
     values ((select id from organizations where name = 'Demo Kitchen'), 'sales', 'DAILY', 7)$$,
-  'only the three known reports can be scheduled', 'report_schedules_report_key_check');
+  -- 0307: the insert policy looks the key up in report_catalogue(), so an
+  -- unknown key is refused there, before the check constraint is reached.
+  'only the catalogue''s reports can be scheduled', 'row-level security');
 select t.fixture($$insert into report_schedules (id, org_id, report_key, cadence, at_hour)
     values ('b0000000-0000-4000-8000-000000163002', (select id from organizations where name = 'Demo Kitchen'), 'flash', 'DAILY', 7)$$);
 reset role;

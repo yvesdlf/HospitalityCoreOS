@@ -151,7 +151,7 @@
 | INS-005 | Insights and reporting | Daily flash report | P2 | M | P2 Operations |[x] |
 | INS-006 | Insights and reporting | Forecast | P2 | L | P2 Operations | [x] |
 | INS-007 | Insights and reporting | Metric alerts | P2 | M | P2 Operations |[x] |
-| INS-008 | Insights and reporting | Report builder and exports | P3 | L | P2 Operations | [ ] |
+| INS-008 | Insights and reporting | Report builder and exports | P3 | L | P2 Operations | [x] |
 | INS-009 | Insights and reporting | BI API | P3 | M | P2 Operations | [x] |
 | NOT-001 | Notifications, tasks and checklists | notify() function | P1 | L | P2 Operations |[x] |
 | NOT-002 | Notifications, tasks and checklists | Inbox, push, email, digest | P1 | L | P2 Operations |[x] |

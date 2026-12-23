@@ -8,15 +8,33 @@
 import { requireSupabase } from "@/lib/supabase";
 import { currentOrgId, fail } from "./_shared";
 
-export type ScheduledReport = "profit" | "labour" | "flash";
+export type ScheduledReport =
+  | "profit" | "labour" | "flash" | "summary" | "productivity" | "payroll"
+  | "sales_channels" | "sales_weekday" | "maintenance" | "housekeeping"
+  | "production" | "traceability" | "handover" | "hr_cases" | "requests";
 export type Cadence = "DAILY" | "WEEKLY" | "MONTHLY";
 
+// The same list as report_catalogue() (0307), which decides; test 220 keeps
+// the database's two lists in step. Offering one here that the maker cannot
+// read is harmless: the database refuses it and says so.
 export const SCHEDULED_REPORTS: Record<ScheduledReport, string> = {
   profit: "Profit by outlet",
   labour: "Labour against revenue",
   // INS-005: yesterday's sales, covers, labour and waste, with the submitted
   // daily log (LOG-009). Best scheduled daily, for the morning.
   flash: "Morning flash",
+  summary: "Financial summary",
+  productivity: "Labour productivity",
+  payroll: "Payroll",
+  sales_channels: "Sales by channel",
+  sales_weekday: "Sales by weekday",
+  maintenance: "Maintenance by asset",
+  housekeeping: "Housekeeping by room",
+  production: "Production",
+  traceability: "Traceability (lots received)",
+  handover: "Handover coverage",
+  hr_cases: "HR cases",
+  requests: "Requests by type",
 };
 
 export interface ReportSchedule {
