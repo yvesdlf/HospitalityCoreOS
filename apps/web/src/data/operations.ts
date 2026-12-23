@@ -903,6 +903,10 @@ export interface BoardRow {
   standardMinutes: number | null; actualMinutes: number | null;
   attendant: string | null;
   jobsOpen: number; jobsBlocking: number;
+  /** Out of order (broken) rather than out of service (held back); only while OUT_OF_SERVICE. */
+  outOfOrder: boolean;
+  /** Today's guest flags: VIP, EARLY_ARRIVAL, LATE_CHECKOUT. Yesterday's are not returned. */
+  guestFlags: string[];
 }
 
 /**
@@ -937,6 +941,7 @@ export async function fetchHousekeepingBoard(): Promise<BoardRow[]> {
       actualMinutes: r.actual_minutes === null ? null : Number(r.actual_minutes),
       attendant: r.attendant ?? null,
       jobsOpen: Number(r.jobs_open ?? 0), jobsBlocking: Number(r.jobs_blocking ?? 0),
+      outOfOrder: r.out_of_order === true, guestFlags: r.guest_flags ?? [],
     }))
     .sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true }));
 }
@@ -958,13 +963,14 @@ export async function createRoom(input: {
  * it names the job, which is what the person has to chase.
  */
 export async function setRoomState(
-  roomId: string, state: string, outOfServiceReason?: string | null,
+  roomId: string, state: string, outOfServiceReason?: string | null, outOfOrder = false,
 ): Promise<void> {
   const db = requireSupabase();
   const { data: auth } = await db.auth.getUser();
   const { error } = await db.from("rooms").update({
     state,
     out_of_service_reason: state === "OUT_OF_SERVICE" ? (outOfServiceReason ?? null) : null,
+    out_of_order: state === "OUT_OF_SERVICE" && outOfOrder,
     state_changed_by_email: auth.user?.email ?? null,
   }).eq("id", roomId);
   if (error) fail("setRoomState", error);
@@ -972,17 +978,30 @@ export async function setRoomState(
 
 /**
  * Occupancy is recorded, not known — there is no property management system
- * behind it. The stamp is written here so every screen can say how old it is.
+ * behind it. The database stamps when and by whom (0298), so every screen can
+ * say how old it is; a stamp sent from here would only be a claim.
  */
 export async function setRoomOccupancy(roomId: string, occupancy: string): Promise<void> {
-  const db = requireSupabase();
-  const { data: auth } = await db.auth.getUser();
-  const { error } = await db.from("rooms").update({
-    occupancy,
-    occupancy_set_at: new Date().toISOString(),
-    occupancy_set_by_email: auth.user?.email ?? null,
-  }).eq("id", roomId);
+  const { error } = await requireSupabase().from("rooms").update({ occupancy }).eq("id", roomId);
   if (error) fail("setRoomOccupancy", error);
+}
+
+/** Today's guest flags. The database records the day, so they lapse at midnight (0298). */
+export async function setRoomGuestFlags(roomId: string, flags: string[]): Promise<void> {
+  const { error } = await requireSupabase().from("rooms").update({ guest_flags: flags }).eq("id", roomId);
+  if (error) fail("setRoomGuestFlags", error);
+}
+
+/** Whether a module is on for the venue. On unless an owner switched it off (0298). */
+export async function fetchModuleEnabled(orgId: string, module: "HOUSEKEEPING"): Promise<boolean> {
+  const { data, error } = await requireSupabase().rpc("module_enabled", { p_org: orgId, p_module: module });
+  if (error) fail("fetchModuleEnabled", error);
+  return data !== false;
+}
+
+export async function setVenueModule(orgId: string, module: "HOUSEKEEPING", enabled: boolean, reason: string | null): Promise<void> {
+  const { error } = await requireSupabase().rpc("set_venue_module", { p_org: orgId, p_module: module, p_enabled: enabled, p_reason: reason });
+  if (error) fail("setVenueModule", error);
 }
 
 export interface HousekeepingTaskRow {
@@ -1108,22 +1127,52 @@ export async function fetchLostProperty(): Promise<LostPropertyRow[]> {
 export async function bookLostProperty(input: {
   description: string; foundInRoomId: string | null;
   foundByEmployeeId: string | null; storageRef: string | null;
-}): Promise<void> {
-  const { error } = await requireSupabase().from("lost_property").insert({
+}): Promise<string> {
+  const { data, error } = await requireSupabase().from("lost_property").insert({
     description: input.description, found_in_room_id: input.foundInRoomId,
     found_by_employee_id: input.foundByEmployeeId, storage_ref: input.storageRef,
-  });
+  }).select("id").single();
   if (error) fail("bookLostProperty", error);
+  return data!.id as string;
+}
+
+/** A photo of the item, or of its handover or the claimant's signature (0300). Returns the attachment id. */
+export async function attachLostPropertyImage(itemId: string, file: File, caption: string | null): Promise<string> {
+  const [row] = await uploadAttachments("LOST_PROPERTY", itemId, [{ file, durationSeconds: null, caption }]);
+  return row.id;
+}
+
+export interface LostPropertyDue { id: string; reference: string | null; description: string; holdUntil: string; daysPastHold: number; storageRef: string | null }
+
+/** Held items past the venue's hold period: the disposal list (Gap Brief §4.3). */
+export async function fetchLostPropertyDue(): Promise<LostPropertyDue[]> {
+  const { data, error } = await requireSupabase().from("lost_property_due").select("*").order("hold_until");
+  if (error) fail("fetchLostPropertyDue", error);
+  return (data ?? []).map((r: any) => ({ id: r.id, reference: r.reference, description: r.description,
+    holdUntil: r.hold_until, daysPastHold: Number(r.days_past_hold), storageRef: r.storage_ref ?? null }));
+}
+
+export async function fetchLostPropertyHoldDays(orgId: string): Promise<number> {
+  const { data, error } = await requireSupabase().from("organizations").select("lost_property_hold_days").eq("id", orgId).single();
+  if (error) fail("fetchLostPropertyHoldDays", error);
+  return Number(data?.lost_property_hold_days ?? 90);
+}
+
+export async function setLostPropertyHoldDays(orgId: string, days: number): Promise<void> {
+  const { error } = await requireSupabase().from("organizations").update({ lost_property_hold_days: days }).eq("id", orgId);
+  if (error) fail("setLostPropertyHoldDays", error);
 }
 
 export async function releaseLostProperty(input: {
   id: string; status: "RETURNED" | "DISPOSED" | "DONATED";
   releasedTo: string | null; releaseNote: string | null;
+  /** Required for RETURNED: an image attached to this item (0300). */
+  releaseProofId?: string | null;
 }): Promise<void> {
   const db = requireSupabase();
   const { data: auth } = await db.auth.getUser();
   const { error } = await db.from("lost_property").update({
-    status: input.status, released_to: input.releasedTo,
+    status: input.status, released_to: input.releasedTo, release_proof_id: input.releaseProofId ?? null,
     release_note: input.releaseNote, released_by_email: auth.user?.email ?? null,
   }).eq("id", input.id);
   if (error) fail("releaseLostProperty", error);
@@ -1163,7 +1212,7 @@ export async function fetchHousekeepingReplenishment(): Promise<ReplenishmentRow
  * after it.
  */
 
-export type AttachmentParentType = "WORK_ORDER" | "HACCP_RECORD" | "STOCK_MOVEMENT" | "REQUEST" | "GOODS_RECEIPT" | "CHECKLIST_RUN" | "INCIDENT";
+export type AttachmentParentType = "WORK_ORDER" | "HACCP_RECORD" | "STOCK_MOVEMENT" | "REQUEST" | "GOODS_RECEIPT" | "CHECKLIST_RUN" | "INCIDENT" | "LOST_PROPERTY";
 
 export interface MediaLimit {
   mimeType: string;
@@ -2084,4 +2133,95 @@ export async function inspectWithChecklist(input: {
     .select("follow_up_task_id, work_order_ids").eq("id", (data as any).id).single();
   if (e2) fail("inspectWithChecklist", e2);
   return { followUpTask: !!(after as any)?.follow_up_task_id, workOrders: ((after as any)?.work_order_ids ?? []).length };
+}
+
+// ── Public areas cleaned on a schedule (HSK-008, 0301) ──────────────────────
+
+export interface PublicAreaSchedule {
+  id: string; locationId: string; everyDays: number; timesPerDay: number;
+  standardMinutes: number; startsOn: string; active: boolean; note: string | null;
+}
+
+export interface PublicAreaTask {
+  id: string; locationId: string; status: string; note: string | null;
+  standardMinutes: number; assignedTo: string | null;
+}
+
+export async function fetchPublicAreaSchedules(): Promise<PublicAreaSchedule[]> {
+  const { data, error } = await requireSupabase().from("public_area_schedules").select("*");
+  if (error) fail("fetchPublicAreaSchedules", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, locationId: r.location_id, everyDays: r.every_days, timesPerDay: r.times_per_day,
+    standardMinutes: r.standard_minutes, startsOn: r.starts_on, active: Boolean(r.active), note: r.note ?? null,
+  }));
+}
+
+export async function fetchPublicAreaTasksToday(day: string): Promise<PublicAreaTask[]> {
+  const { data, error } = await requireSupabase().from("housekeeping_tasks")
+    .select("id, location_id, status, note, standard_minutes, assigned_to")
+    .eq("kind", "PUBLIC_AREA").eq("task_date", day).neq("status", "CANCELLED");
+  if (error) fail("fetchPublicAreaTasksToday", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, locationId: r.location_id, status: r.status, note: r.note ?? null,
+    standardMinutes: r.standard_minutes, assignedTo: r.assigned_to ?? null,
+  }));
+}
+
+export async function savePublicAreaSchedule(input: {
+  locationId: string; everyDays: number; timesPerDay: number; standardMinutes: number; active: boolean;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("public_area_schedules").upsert({
+    location_id: input.locationId, every_days: input.everyDays, times_per_day: input.timesPerDay,
+    standard_minutes: input.standardMinutes, active: input.active,
+  }, { onConflict: "location_id" });
+  if (error) fail("savePublicAreaSchedule", error);
+}
+
+export async function raisePublicAreaTasks(orgId: string): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("raise_my_public_area_tasks", { p_org: orgId });
+  if (error) fail("raisePublicAreaTasks", error);
+  return Number(data ?? 0);
+}
+
+export async function assignHousekeepingTask(taskId: string, employeeId: string | null): Promise<void> {
+  const { error } = await requireSupabase().from("housekeeping_tasks").update({ assigned_to: employeeId }).eq("id", taskId);
+  if (error) fail("assignHousekeepingTask", error);
+}
+
+// ── Room use: minibar, linen, amenities (HSK-012, 0302) ─────────────────────
+
+export type RoomUseCategory = "AMENITY" | "MINIBAR" | "LINEN";
+
+export interface RoomUseRow {
+  id: string; roomId: string; productId: string; productName: string; category: RoomUseCategory;
+  quantity: number; unit: string | null; usedOn: string; recordedByEmail: string | null;
+  posted: boolean; correctsId: string | null;
+}
+
+export async function fetchRoomUse(sinceDay: string): Promise<RoomUseRow[]> {
+  const { data, error } = await requireSupabase().from("room_consumption")
+    .select("id, room_id, product_id, category, quantity, unit, used_on, recorded_by_email, stock_movement_id, corrects_id, products(name)")
+    .gte("used_on", sinceDay).order("recorded_at", { ascending: false }).limit(500);
+  if (error) fail("fetchRoomUse", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, roomId: r.room_id, productId: r.product_id, productName: r.products?.name ?? "?",
+    category: r.category, quantity: Number(r.quantity), unit: r.unit ?? null, usedOn: r.used_on,
+    recordedByEmail: r.recorded_by_email ?? null, posted: r.stock_movement_id != null, correctsId: r.corrects_id ?? null,
+  }));
+}
+
+export async function logRoomUse(input: {
+  roomId: string; productId: string; category: RoomUseCategory; quantity: number; correctsId?: string | null; note?: string | null;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("room_consumption").insert({
+    room_id: input.roomId, product_id: input.productId, category: input.category,
+    quantity: input.quantity, corrects_id: input.correctsId ?? null, note: input.note ?? null,
+  });
+  if (error) fail("logRoomUse", error);
+}
+
+export async function postRoomUse(orgId: string): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("post_room_consumption", { p_org: orgId });
+  if (error) fail("postRoomUse", error);
+  return Number(data ?? 0);
 }

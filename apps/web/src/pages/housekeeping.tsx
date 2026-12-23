@@ -38,23 +38,28 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SignaturePad } from "@/components/shared/signature-pad";
+import { PublicAreasTab } from "@/components/housekeeping/public-areas-tab";
+import { LogRoomUseButton, RoomUsePanel } from "@/components/housekeeping/room-use";
 import {
   fetchHousekeepingBoard, fetchRoomTypes, fetchHousekeepingWorkload,
   fetchLostProperty, fetchHousekeepingReplenishment,
-  setRoomState, setRoomOccupancy, publishHousekeepingSheet,
+  setRoomState, setRoomOccupancy, setRoomGuestFlags, publishHousekeepingSheet,
   finishHousekeepingTask, inspectHousekeepingTask,
   fetchActiveInspectionChecklists, inspectWithChecklist, saveInspectionChecklist,
-  bookLostProperty, releaseLostProperty, fetchEmployees,
+  bookLostProperty, releaseLostProperty, fetchEmployees, attachLostPropertyImage,
+  fetchLostPropertyDue, fetchLostPropertyHoldDays, setLostPropertyHoldDays, type LostPropertyDue,
   type BoardRow, type RoomTypeRow, type WorkloadRow,
   type LostPropertyRow, type ReplenishmentRow,
 } from "@/data/repository";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { assess, checklistFor, keyFor, type Answers, type Checklist, type ChecklistItem } from "@/engine/inspection-checklist";
 import { useAuthStore } from "@/stores/auth-store";
+import { useOrgId } from "@/hooks/use-org-id";
 import { filterRooms, choices, NO_FILTER, NONE, type RoomFilter } from "@/engine/room-board-filter";
 import {
   proposeSheets, summariseBoard, cleanVariance,
-  type RoomLike, type AttendantLike,
+  type RoomLike, type AttendantLike, type ProposedTask, type SheetProposal,
 } from "@/engine/housekeeping";
 
 const STATE_TONE: Record<string, StatusTone> = {
@@ -69,6 +74,22 @@ const STATE_LABEL: Record<string, string> = {
   DIRTY: "Dirty", IN_PROGRESS: "Being cleaned", CLEAN: "Clean, not inspected",
   INSPECTED: "Inspected", OUT_OF_SERVICE: "Out of service",
 };
+
+// Gap Brief Part 2 §4.1: the board shows early arrival, VIP and late checkout.
+// They are today's facts; the database drops them at the venue's midnight.
+const GUEST_FLAGS: { code: string; label: string }[] = [
+  { code: "EARLY_ARRIVAL", label: "Early arrival" },
+  { code: "VIP", label: "VIP" },
+  { code: "LATE_CHECKOUT", label: "Late checkout" },
+];
+// Flagged rooms first, early arrivals before VIPs before late checkouts: the
+// order a supervisor would send someone round in.
+function priorityOf(flags: string[]): number {
+  if (flags.includes("EARLY_ARRIVAL")) return 0;
+  if (flags.includes("VIP")) return 1;
+  if (flags.includes("LATE_CHECKOUT")) return 2;
+  return 3;
+}
 
 function ageOf(iso: string | null, now: number): string {
   if (!iso) return "never set";
@@ -85,10 +106,15 @@ export function HousekeepingPage() {
     try { return { ...NO_FILTER, ...JSON.parse(sessionStorage.getItem("hcos.hk-filter") ?? "{}") }; } catch { return NO_FILTER; }
   });
   useEffect(() => { try { sessionStorage.setItem("hcos.hk-filter", JSON.stringify(filter)); } catch { /* private mode */ } }, [filter]);
-  const shown = useMemo(() => filterRooms(board, filter), [board, filter]);
+  const [proposal, setProposal] = useState<{ plan: SheetProposal; attendants: AttendantLike[] } | null>(null);
+  const shown = useMemo(
+    () => [...filterRooms(board, filter)].sort((a, b) => priorityOf(a.guestFlags) - priorityOf(b.guestFlags)),
+    [board, filter],
+  );
   const [types, setTypes] = useState<RoomTypeRow[]>([]);
   const [workload, setWorkload] = useState<WorkloadRow[]>([]);
   const [lost, setLost] = useState<LostPropertyRow[]>([]);
+  const [due, setDue] = useState<LostPropertyDue[]>([]);
   const [stock, setStock] = useState<ReplenishmentRow[]>([]);
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,11 +137,11 @@ export function HousekeepingPage() {
     if (!isSupabaseConfigured) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [b, t, w, l, s, emp] = await Promise.all([
+      const [b, t, w, l, s, emp, d] = await Promise.all([
         fetchHousekeepingBoard(), fetchRoomTypes(), fetchHousekeepingWorkload(),
-        fetchLostProperty(), fetchHousekeepingReplenishment(), fetchEmployees(),
+        fetchLostProperty(), fetchHousekeepingReplenishment(), fetchEmployees(), fetchLostPropertyDue(),
       ]);
-      setBoard(b); setTypes(t); setWorkload(w); setLost(l); setStock(s);
+      setBoard(b); setTypes(t); setWorkload(w); setLost(l); setStock(s); setDue(d);
       setPeople(emp.map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}` })));
       setReadAt(Date.now());
     } catch (e) {
@@ -175,9 +201,14 @@ export function HousekeepingPage() {
       toast.error("Nothing could be assigned. Check the rota and open jobs.");
       return;
     }
+    // A suggestion, not a decision (Gap Brief §4.2): the supervisor sees the
+    // split and can move rooms before anything is published or anyone told.
+    setProposal({ plan, attendants });
+  }
 
+  async function publishProposal(tasks: ProposedTask[], unassignedCount: number) {
     const result = await publishHousekeepingSheet(
-      plan.tasks.map((t) => ({
+      tasks.map((t) => ({
         roomId: t.roomId, kind: t.kind,
         standardMinutes: t.standardMinutes, employeeId: t.employeeId,
       })),
@@ -186,11 +217,12 @@ export function HousekeepingPage() {
 
     if (result.refused.length > 0) {
       toast.error(`${result.created} assigned, ${result.refused.length} refused: ${result.refused[0].message}`);
-    } else if (plan.unassigned.length > 0) {
-      toast.success(`${result.created} rooms assigned. ${plan.unassigned.length} could not be — see the sheet.`);
+    } else if (unassignedCount > 0) {
+      toast.success(`${result.created} rooms assigned. ${unassignedCount} could not be — see the sheet.`);
     } else {
       toast.success(`${result.created} rooms assigned.`);
     }
+    setProposal(null);
     await load();
   }
 
@@ -238,6 +270,9 @@ export function HousekeepingPage() {
           </TabsTrigger>
           <TabsTrigger value="team">
             <Users className="size-4" />Team
+          </TabsTrigger>
+          <TabsTrigger value="areas">
+            <Sparkles className="size-4" />Public areas
           </TabsTrigger>
           <TabsTrigger value="lost">
             <Search className="size-4" />Lost property ({lost.filter((l) => l.status === "HELD").length})
@@ -302,10 +337,27 @@ export function HousekeepingPage() {
                           <div className="text-xs text-muted-foreground">
                             {r.roomTypeName ?? "no type"}
                           </div>
+                          <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label={`Today's guest flags for room ${r.roomNumber}`}>
+                            {GUEST_FLAGS.map((f) => {
+                              const on = r.guestFlags.includes(f.code);
+                              return (
+                                <button key={f.code} type="button" aria-pressed={on}
+                                  className={`rounded-full border px-2 text-[11px] leading-5 ${on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                                  onClick={async () => {
+                                    try {
+                                      await setRoomGuestFlags(r.roomId, on ? r.guestFlags.filter((x) => x !== f.code) : [...r.guestFlags, f.code]);
+                                      await load();
+                                    } catch (err) { toast.error(err instanceof Error ? err.message : "Refused"); }
+                                  }}>
+                                  {f.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <StatusChip tone={STATE_TONE[r.state]}>
-                            {STATE_LABEL[r.state] ?? r.state}
+                            {r.state === "OUT_OF_SERVICE" && r.outOfOrder ? "Out of order" : STATE_LABEL[r.state] ?? r.state}
                           </StatusChip>
                           {r.outOfServiceReason && (
                             <div className="mt-1 text-xs text-muted-foreground">
@@ -374,6 +426,7 @@ export function HousekeepingPage() {
                             onInspect={() => setInspecting(r)}
                             onOutOfService={() => setOutOfService(r)}
                           />
+                          <LogRoomUseButton roomId={r.roomId} roomNumber={r.roomNumber} />
                         </TableCell>
                       </TableRow>
                     );
@@ -493,7 +546,23 @@ export function HousekeepingPage() {
         </TabsContent>
 
         {/* ── Lost property ────────────────────────────────────────────── */}
+        <TabsContent value="areas" className="mt-4">
+          <PublicAreasTab people={people} />
+        </TabsContent>
+
         <TabsContent value="lost" className="mt-4">
+          <LostPropertyHold onChanged={load} />
+          {due.length > 0 && (
+            <div className="mb-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm" role="status">
+              <p className="font-medium">Past their hold, still here ({due.length})</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                {due.map((d) => (
+                  <li key={d.id}>{d.reference} · {d.description}{d.storageRef ? ` · ${d.storageRef}` : ""} · held until {d.holdUntil} ({d.daysPastHold} day{d.daysPastHold === 1 ? "" : "s"} ago)</li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs text-muted-foreground">Each can now be disposed of or donated with Release. Nothing is thrown away automatically.</p>
+            </div>
+          )}
           {lost.length > 0 && (
             <div className="mb-3 flex justify-end">
               <Button size="sm" variant="outline" onClick={() => setBooking(true)}>
@@ -511,7 +580,7 @@ export function HousekeepingPage() {
                 </Button>
               }
             >
-              An item found in a room is held ninety days and gets a reference.
+              An item found in a room is held for the venue's hold period and gets a reference.
               Returning it records who it went to; disposing of it early has to
               say why.
             </EmptyState>
@@ -557,7 +626,7 @@ export function HousekeepingPage() {
             </div>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
-            Items are held ninety days. Somebody else's property is not the venue's to
+            Items are held for the venue's hold period. Somebody else's property is not the venue's to
             clear out because a cupboard is full — disposing early is possible and has to
             be written down.
           </p>
@@ -601,6 +670,7 @@ export function HousekeepingPage() {
             Amenities and linen are ordinary stock, counted in the same ledger as the
             kitchen. Reordering goes through Purchasing like any other buy.
           </p>
+          <RoomUsePanel rooms={board.map((b) => ({ roomId: b.roomId, roomNumber: b.roomNumber }))} />
         </TabsContent>
       </Tabs>
 
@@ -608,6 +678,10 @@ export function HousekeepingPage() {
       <BookDialog open={booking} rooms={board} people={people}
                   onClose={() => setBooking(false)} onDone={load} />
       <OutOfServiceDialog row={outOfService} onClose={() => setOutOfService(null)} onDone={load} />
+      {proposal && (
+        <SheetReviewDialog plan={proposal.plan} attendants={proposal.attendants}
+          onClose={() => setProposal(null)} onPublish={publishProposal} />
+      )}
     </div>
   );
 }
@@ -880,19 +954,85 @@ function ChecklistEditor({ roomTypes }: { roomTypes: RoomTypeRow[] }) {
   );
 }
 
+function SheetReviewDialog({ plan, attendants, onClose, onPublish }: {
+  plan: SheetProposal; attendants: AttendantLike[]; onClose: () => void;
+  onPublish: (tasks: ProposedTask[], unassignedCount: number) => Promise<void>;
+}) {
+  const [tasks, setTasks] = useState<ProposedTask[]>(plan.tasks);
+  const [saving, setSaving] = useState(false);
+  const minutesFor = (id: string) => (attendants.find((a) => a.employeeId === id)?.minutesAssigned ?? 0)
+    + tasks.filter((t) => t.employeeId === id).reduce((n, t) => n + t.standardMinutes, 0);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Today's sheets: suggested split</DialogTitle>
+          <DialogDescription>
+            Balanced on cleaning minutes within each person's rostered time, so a departure counts for more than a
+            stayover. Move a room if you know better. Nobody is told until you publish.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="space-y-1 text-sm" aria-label="Minutes per attendant">
+          {attendants.map((a) => {
+            const m = minutesFor(a.employeeId);
+            return (
+              <li key={a.employeeId} className={m > a.minutesRostered ? "text-destructive" : ""}>
+                {a.name}: {m} of {a.minutesRostered} min{m > a.minutesRostered ? " (over their rota; the database will refuse the extra rooms)" : ""}
+              </li>
+            );
+          })}
+        </ul>
+        <Table>
+          <TableHeader><TableRow><TableHead>Room</TableHead><TableHead>Clean</TableHead><TableHead>Attendant</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {tasks.map((t, i) => (
+              <TableRow key={t.roomId}>
+                <TableCell>{t.roomNumber}</TableCell>
+                <TableCell className="text-xs">{t.kind.toLowerCase().replace("_", " ")} · {t.standardMinutes} min</TableCell>
+                <TableCell>
+                  <select aria-label={`Attendant for room ${t.roomNumber}`} className="h-8 rounded-md border bg-background px-2 text-sm"
+                    value={t.employeeId}
+                    onChange={(e) => {
+                      const a = attendants.find((x) => x.employeeId === e.target.value)!;
+                      setTasks((ts) => ts.map((x, j) => (j === i ? { ...x, employeeId: a.employeeId, attendantName: a.name } : x)));
+                    }}>
+                    {attendants.map((a) => <option key={a.employeeId} value={a.employeeId}>{a.name}</option>)}
+                  </select>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {plan.unassigned.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Not assigned: {plan.unassigned.map((u) => `${u.roomNumber} (${u.reason})`).join(", ")}.
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button disabled={saving} onClick={async () => { setSaving(true); try { await onPublish(tasks, plan.unassigned.length); } finally { setSaving(false); } }}>
+            Publish {tasks.length} room{tasks.length === 1 ? "" : "s"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function OutOfServiceDialog({ row, onClose, onDone }: {
   row: BoardRow | null; onClose: () => void; onDone: () => Promise<void>;
 }) {
   const [reason, setReason] = useState("");
+  const [broken, setBroken] = useState(true);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setReason(""); }, [row]);
+  useEffect(() => { setReason(""); setBroken(true); }, [row]);
   if (!row) return null;
 
   async function save() {
     setSaving(true);
     try {
-      await setRoomState(row!.roomId, "OUT_OF_SERVICE", reason.trim());
-      toast.success("Out of service");
+      await setRoomState(row!.roomId, "OUT_OF_SERVICE", reason.trim(), broken);
+      toast.success(broken ? "Out of order" : "Out of service");
       onClose();
       await onDone();
     } catch (e) {
@@ -910,6 +1050,17 @@ function OutOfServiceDialog({ row, onClose, onDone }: {
             stays unsellable for three weeks and nobody remembers what for.
           </DialogDescription>
         </DialogHeader>
+        <fieldset className="space-y-1 text-sm">
+          <legend className="font-medium">Which</legend>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="oos-kind" checked={broken} onChange={() => setBroken(true)} />
+            <span><strong>Out of order</strong>: something is broken and needs fixing before the room can be sold.</span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="oos-kind" checked={!broken} onChange={() => setBroken(false)} />
+            <span><strong>Out of service</strong>: held back on purpose, such as a deep clean or a closed floor.</span>
+          </label>
+        </fieldset>
         <div>
           <Label htmlFor="oos-reason">Why</Label>
           <Textarea id="oos-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -931,6 +1082,7 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
   const [roomId, setRoomId] = useState("");
   const [finder, setFinder] = useState("");
   const [storage, setStorage] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -941,12 +1093,16 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
   async function save() {
     setSaving(true);
     try {
-      await bookLostProperty({
+      const id = await bookLostProperty({
         description: description.trim(),
         foundInRoomId: roomId || null,
         foundByEmployeeId: finder || null,
         storageRef: storage.trim() || null,
       });
+      if (photo) {
+        try { await attachLostPropertyImage(id, photo, "found"); }
+        catch (e) { toast.error("Booked in, but the photo was not saved", { description: e instanceof Error ? e.message : String(e) }); }
+      }
       toast.success("Booked in");
       onClose();
       await onDone();
@@ -992,6 +1148,11 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
             <Label htmlFor="lf-store">Where it is stored</Label>
             <Input id="lf-store" value={storage} onChange={(e) => setStorage(e.target.value)} />
           </div>
+          <div>
+            <Label htmlFor="lf-photo">Photo of the item</Label>
+            <Input id="lf-photo" type="file" accept="image/*" capture="environment"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -1002,19 +1163,53 @@ function BookDialog({ open, rooms, people, onClose, onDone }: {
   );
 }
 
+function LostPropertyHold({ onChanged }: { onChanged: () => Promise<void> }) {
+  const orgId = useOrgId();
+  const org = orgId ? { id: orgId } : null;
+  const [days, setDays] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  useEffect(() => {
+    if (!org) return;
+    void fetchLostPropertyHoldDays(org.id).then((d) => { setDays(d); setDraft(String(d)); }).catch(() => setDays(null));
+  }, [orgId]);
+  if (!org || days === null) return null;
+  const n = Number(draft);
+  return (
+    <div className="mb-3 flex flex-wrap items-end gap-2 text-sm">
+      <div>
+        <Label htmlFor="lf-hold">Hold found items for (days)</Label>
+        <Input id="lf-hold" type="number" min={1} max={3650} className="h-8 w-24" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </div>
+      <Button size="sm" variant="outline" disabled={!Number.isInteger(n) || n < 1 || n > 3650 || n === days}
+        onClick={async () => {
+          try { await setLostPropertyHoldDays(org.id, n); setDays(n); toast.success(`Items found from now on are held ${n} days`); await onChanged(); }
+          catch (e) { toast.error("Not changed", { description: e instanceof Error ? e.message : String(e) }); }
+        }}>Save</Button>
+      <span className="text-xs text-muted-foreground">Applies to items booked in from now on; items already held keep their date.</span>
+    </div>
+  );
+}
+
 function ReleaseButton({ item, onDone }: {
   item: LostPropertyRow; onDone: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
+  const [proofKind, setProofKind] = useState<"signature" | "photo">("signature");
   const [saving, setSaving] = useState(false);
 
   async function save(status: "RETURNED" | "DISPOSED" | "DONATED") {
     setSaving(true);
     try {
+      // Gap Brief §4.3: a return needs the claimant's name and a signature or
+      // photo. The image is attached to this item first; the database checks it.
+      const releaseProofId = status === "RETURNED" && proof
+        ? await attachLostPropertyImage(item.id, proof, proofKind === "signature" ? "claimant's signature" : "handover photo")
+        : null;
       await releaseLostProperty({
-        id: item.id, status,
+        id: item.id, status, releaseProofId,
         releasedTo: to.trim() || null, releaseNote: note.trim() || null,
       });
       toast.success("Recorded");
@@ -1041,6 +1236,21 @@ function ReleaseButton({ item, onDone }: {
                 <Input id="rel-to" value={to} onChange={(e) => setTo(e.target.value)}
                        placeholder="Name, and how they were identified" />
               </div>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Proof of handover (needed to return it)</legend>
+                <div className="flex gap-4 text-sm">
+                  <label className="flex items-center gap-1"><input type="radio" checked={proofKind === "signature"}
+                    onChange={() => { setProofKind("signature"); setProof(null); }} />Signature</label>
+                  <label className="flex items-center gap-1"><input type="radio" checked={proofKind === "photo"}
+                    onChange={() => { setProofKind("photo"); setProof(null); }} />Photo</label>
+                </div>
+                {proofKind === "signature"
+                  ? (proof
+                      ? <p className="text-xs">Signature taken. <button type="button" className="underline" onClick={() => setProof(null)}>Sign again</button></p>
+                      : <SignaturePad label="The claimant signs here" onDone={(png) => setProof(png)} />)
+                  : <Input type="file" accept="image/*" capture="environment" aria-label="Photo of the handover"
+                      onChange={(e) => setProof(e.target.files?.[0] ?? null)} />}
+              </fieldset>
               <div>
                 <Label htmlFor="rel-note">Note</Label>
                 <Textarea id="rel-note" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -1053,7 +1263,7 @@ function ReleaseButton({ item, onDone }: {
               <Button variant="outline" onClick={() => void save("DISPOSED")} disabled={saving}>
                 Dispose
               </Button>
-              <Button onClick={() => void save("RETURNED")} disabled={saving || to.trim() === ""}>
+              <Button onClick={() => void save("RETURNED")} disabled={saving || to.trim() === "" || !proof}>
                 Return to owner
               </Button>
             </DialogFooter>

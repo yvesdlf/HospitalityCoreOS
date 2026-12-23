@@ -1,3 +1,4 @@
+import { useModuleStore, hiddenPaths } from "@/stores/module-store";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -82,6 +83,7 @@ const navigationItems = [
 const PER_GROUP = 6;
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+  const housekeeping = useModuleStore((s) => s.housekeeping);
   const canSeeCosts = useCanSeeCosts();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -218,7 +220,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         )}
 
         <CommandGroup heading="Navigation">
-          {navigationItems.map((item) => (
+          {navigationItems.filter((i) => !hiddenPaths({ housekeeping }).includes(i.to)).map((item) => (
             <CommandItem
               key={item.to}
               value={item.label}

@@ -108,8 +108,11 @@ select t.expect_fail($$
   update lost_property set status='RETURNED', released_by_email='sup@test.local'
    where description='T-ring'$$,
   'a return must name who it went to');
-select t.expect_rows($$
+-- Naming the claimant is no longer enough on its own: 0300 asks for a
+-- signature or a handover photo on the item too. Test 213 proves the return
+-- that has both.
+select t.expect_fail($$
   update lost_property set status='RETURNED', released_to='Mrs A, passport 1234',
          released_by_email='sup@test.local' where description='T-ring'$$,
-  'a return that names the claimant is recorded', 1);
+  'a return that names the claimant still needs proof of the handover');
 rollback;

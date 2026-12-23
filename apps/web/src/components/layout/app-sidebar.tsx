@@ -1,3 +1,5 @@
+import { useOrgId } from "@/hooks/use-org-id";
+import { useModuleStore, hiddenPaths } from "@/stores/module-store";
 import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
@@ -177,6 +179,11 @@ export function AppSidebar() {
   const location = useLocation();
   const current = groupOf(location.pathname);
   const unread = useUnreadStore((s) => s.count);
+  const orgId = useOrgId();
+  const housekeeping = useModuleStore((s) => s.housekeeping);
+  const loadModules = useModuleStore((s) => s.load);
+  useEffect(() => { void loadModules(orgId); }, [loadModules, orgId]);
+  const hidden = hiddenPaths({ housekeeping });
   const refreshUnread = useUnreadStore((s) => s.refresh);
   // On every navigation as well as on a timer: opening a page is the moment
   // somebody looks at the badge.
@@ -229,7 +236,7 @@ export function AppSidebar() {
           {/* A label, not a heading: every page owns its single h1. */}
           <p className="px-2 pb-3 text-lg font-semibold">{current.label}</p>
           <ul className="space-y-0.5">
-            {current.items.map((item) => (
+            {current.items.filter((i) => !hidden.includes(i.to)).map((item) => (
               <li key={item.title}>
                 <NavLink
                   to={item.to}

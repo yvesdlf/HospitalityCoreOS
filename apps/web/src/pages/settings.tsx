@@ -51,6 +51,7 @@ import { FieldsShownCard } from "@/components/settings/fields-shown-card";
 import { PeopleDataInvitesCard } from "@/components/settings/people-data-invites-card";
 import { ApprovalLimitsCard } from "@/components/settings/approval-limits-card";
 import { SampleDataCard } from "@/components/settings/sample-data-card";
+import { ModulesCard } from "@/components/settings/modules-card";
 import { IntegrationsTab } from "@/components/settings/integrations-tab";
 import { TwoStepCard } from "@/components/auth/two-step";
 import { fetchMfaRequirement } from "@/data/mfa";
@@ -367,6 +368,7 @@ export function SettingsPage() {
             <VenueNutritionCard canManage={canManage} />
             <FieldsShownCard canManage={canManage} />
             <PeopleDataInvitesCard isOwner={myRole === "OWNER"} />
+            <ModulesCard isOwner={myRole === "OWNER"} />
             <SampleDataCard isOwner={myRole === "OWNER"} />
           </div>
         </TabsContent>
