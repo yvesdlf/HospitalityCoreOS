@@ -2134,3 +2134,56 @@ export async function inspectWithChecklist(input: {
   if (e2) fail("inspectWithChecklist", e2);
   return { followUpTask: !!(after as any)?.follow_up_task_id, workOrders: ((after as any)?.work_order_ids ?? []).length };
 }
+
+// ── Public areas cleaned on a schedule (HSK-008, 0301) ──────────────────────
+
+export interface PublicAreaSchedule {
+  id: string; locationId: string; everyDays: number; timesPerDay: number;
+  standardMinutes: number; startsOn: string; active: boolean; note: string | null;
+}
+
+export interface PublicAreaTask {
+  id: string; locationId: string; status: string; note: string | null;
+  standardMinutes: number; assignedTo: string | null;
+}
+
+export async function fetchPublicAreaSchedules(): Promise<PublicAreaSchedule[]> {
+  const { data, error } = await requireSupabase().from("public_area_schedules").select("*");
+  if (error) fail("fetchPublicAreaSchedules", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, locationId: r.location_id, everyDays: r.every_days, timesPerDay: r.times_per_day,
+    standardMinutes: r.standard_minutes, startsOn: r.starts_on, active: Boolean(r.active), note: r.note ?? null,
+  }));
+}
+
+export async function fetchPublicAreaTasksToday(day: string): Promise<PublicAreaTask[]> {
+  const { data, error } = await requireSupabase().from("housekeeping_tasks")
+    .select("id, location_id, status, note, standard_minutes, assigned_to")
+    .eq("kind", "PUBLIC_AREA").eq("task_date", day).neq("status", "CANCELLED");
+  if (error) fail("fetchPublicAreaTasksToday", error);
+  return (data ?? []).map((r: any) => ({
+    id: r.id, locationId: r.location_id, status: r.status, note: r.note ?? null,
+    standardMinutes: r.standard_minutes, assignedTo: r.assigned_to ?? null,
+  }));
+}
+
+export async function savePublicAreaSchedule(input: {
+  locationId: string; everyDays: number; timesPerDay: number; standardMinutes: number; active: boolean;
+}): Promise<void> {
+  const { error } = await requireSupabase().from("public_area_schedules").upsert({
+    location_id: input.locationId, every_days: input.everyDays, times_per_day: input.timesPerDay,
+    standard_minutes: input.standardMinutes, active: input.active,
+  }, { onConflict: "location_id" });
+  if (error) fail("savePublicAreaSchedule", error);
+}
+
+export async function raisePublicAreaTasks(orgId: string): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("raise_my_public_area_tasks", { p_org: orgId });
+  if (error) fail("raisePublicAreaTasks", error);
+  return Number(data ?? 0);
+}
+
+export async function assignHousekeepingTask(taskId: string, employeeId: string | null): Promise<void> {
+  const { error } = await requireSupabase().from("housekeeping_tasks").update({ assigned_to: employeeId }).eq("id", taskId);
+  if (error) fail("assignHousekeepingTask", error);
+}

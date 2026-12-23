@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignaturePad } from "@/components/shared/signature-pad";
+import { PublicAreasTab } from "@/components/housekeeping/public-areas-tab";
 import {
   fetchHousekeepingBoard, fetchRoomTypes, fetchHousekeepingWorkload,
   fetchLostProperty, fetchHousekeepingReplenishment,
@@ -267,6 +268,9 @@ export function HousekeepingPage() {
           </TabsTrigger>
           <TabsTrigger value="team">
             <Users className="size-4" />Team
+          </TabsTrigger>
+          <TabsTrigger value="areas">
+            <Sparkles className="size-4" />Public areas
           </TabsTrigger>
           <TabsTrigger value="lost">
             <Search className="size-4" />Lost property ({lost.filter((l) => l.status === "HELD").length})
@@ -539,6 +543,10 @@ export function HousekeepingPage() {
         </TabsContent>
 
         {/* ── Lost property ────────────────────────────────────────────── */}
+        <TabsContent value="areas" className="mt-4">
+          <PublicAreasTab people={people} />
+        </TabsContent>
+
         <TabsContent value="lost" className="mt-4">
           <LostPropertyHold onChanged={load} />
           {due.length > 0 && (
